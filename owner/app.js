@@ -1,0 +1,1491 @@
+// DialScent by Auly — Production Owner Portal
+// Live Supabase Integration (2-Role SRS Schema: Client & Owner)
+
+const sb = (window.supabase && window.DIALSCENT_SUPABASE_URL && window.DIALSCENT_SUPABASE_PUBLISHABLE_KEY)
+  ? window.supabase.createClient(window.DIALSCENT_SUPABASE_URL, window.DIALSCENT_SUPABASE_PUBLISHABLE_KEY)
+  : null;
+
+function getManilaNow() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(new Date());
+  const map = {};
+  parts.forEach(p => { map[p.type] = p.value; });
+  return {
+    year: Number(map.year),
+    month: Number(map.month), // 1..12
+    day: Number(map.day),
+    hour: Number(map.hour === '24' ? '0' : map.hour),
+    isoDate: `${map.year}-${map.month}-${map.day}`
+  };
+}
+
+const initNow = getManilaNow();
+
+const ALL_TIME_SLOTS = [
+  '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM',
+  '3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM'
+];
+
+const SCREEN_META = {
+  login: { title: 'Welcome <span class="accent">back</span>', subtitle: 'Sign in to manage DialScent by Auly.', ctaLabel: 'Log in' },
+  dashboard: { title: '', subtitle: 'Breathe in the calm today.', ctaLabel: '+ Issue Card Code' },
+  appointments: { title: 'Appointments', subtitle: 'Manage daily bookings, therapist assignments, and stamps.', ctaLabel: '+ New Booking' },
+  services: { title: 'Services &amp; <span class="accent">Schedules</span>', subtitle: 'Manage official spa treatments, rates, and therapist hours.', ctaLabel: '+ Add Service' },
+  loyalty: { title: 'Loyalty &amp; <span class="accent">Card Codes</span>', subtitle: 'Create card codes, credit stamps, and redeem rewards.', ctaLabel: '+ New Card Code' },
+  reports: { title: 'Clients &amp; <span class="accent">Reports</span>', subtitle: 'Visit history, popular services, and repeat guests.', ctaLabel: 'Export CSV' },
+  settings: { title: 'Spa Settings', subtitle: 'Update spa hours, address, contact info, and password.', ctaLabel: '' }
+};
+
+const state = {
+  currentScreen: 'login',
+  ownerProfile: null,
+  apptStatusFilter: 'all',
+  selectedDate: initNow.isoDate,
+  calYear: initNow.year,
+  calMonth: initNow.month - 1, // 0..11
+  selectedApptId: null,
+  serviceCategoryFilter: 'Massage Menu',
+  editingServiceId: null,
+  deletingServiceId: null,
+  editingTherapistId: null,
+  deletingTherapistId: null,
+  deletingCardCode: null,
+  selectedLoyaltyClientId: null,
+  profiles: [],
+  loyaltyCards: [],
+  appointments: [],
+  services: [],
+  therapists: [],
+  cardCodes: [],
+  auditLog: [],
+  alerts: [],
+  settings: null,
+  realtimeChannel: null
+};
+
+// =========================================================================
+// HELPERS
+// =========================================================================
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatPhp(num) {
+  return '₱' + Number(num || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function pgToTime(t) {
+  if (!t) return '';
+  const [hhStr, mmStr] = String(t).split(':');
+  let h = Number(hhStr);
+  const m = mmStr || '00';
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ampm}`;
+}
+
+function timeToPg(label) {
+  const m = String(label || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!m) return '14:00:00';
+  let h = Number(m[1]);
+  const min = m[2];
+  const ampm = m[3].toUpperCase();
+  if (ampm === 'PM' && h !== 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  return `${String(h).padStart(2, '0')}:${min}:00`;
+}
+
+function buildShiftLabel(startHHMM, endHHMM) {
+  return `${pgToTime(startHHMM + ':00')} – ${pgToTime(endHHMM + ':00')}`;
+}
+
+function formatPrettyDate(dateStr) {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  const dt = new Date(y || 2026, (m || 1) - 1, d || 1);
+  return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatShortDate(ts) {
+  if (!ts) return '—';
+  const [y, m, d] = String(ts).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatTimestamp(ts) {
+  if (!ts) return '—';
+  return new Date(ts).toLocaleString('en-US', {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+  });
+}
+
+function getGreetingPrefix() {
+  const hr = getManilaNow().hour;
+  if (hr < 12) return 'Good morning';
+  if (hr < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function iconSvg(name) {
+  if (name === 'leaf') return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
+  if (name === 'droplet') return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>';
+  return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1-1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toastEl');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function pillClass(status) {
+  if (status === 'pending') return 'pill-pending';
+  if (status === 'confirmed') return 'pill-confirmed';
+  if (status === 'completed') return 'pill-completed';
+  return 'pill-canceled';
+}
+
+// =========================================================================
+// AUTH & NAVIGATION
+// =========================================================================
+
+function toggleSidebar() {
+  const collapsed = document.body.classList.toggle('sidebar-collapsed');
+  const hideBtn = document.getElementById('sidebarHideBtn');
+  const openBtn = document.getElementById('sidebarOpenBtn');
+  if (hideBtn) hideBtn.setAttribute('aria-expanded', String(!collapsed));
+  if (openBtn) openBtn.setAttribute('aria-expanded', String(!collapsed));
+}
+
+function toggleLoginPassword() {
+  const inp = document.getElementById('loginPassword');
+  if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function switchScreen(screenId) {
+  if (!state.ownerProfile && screenId !== 'login') {
+    screenId = 'login';
+  }
+  state.currentScreen = screenId;
+  document.body.classList.toggle('login-mode', screenId === 'login');
+
+  document.querySelectorAll('.screen-view').forEach(el => {
+    el.classList.toggle('active', el.id === `view-${screenId}`);
+  });
+  document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.screen === screenId);
+  });
+
+  const meta = SCREEN_META[screenId] || SCREEN_META.dashboard;
+  const titleEl = document.getElementById('pageTitle');
+  if (titleEl) {
+    if (screenId === 'dashboard') {
+      const name = (state.ownerProfile?.full_name || 'Owner').split(/\s+/)[0];
+      titleEl.innerHTML = `${getGreetingPrefix()}, <span class="accent">${escapeHtml(name)}</span>`;
+    } else {
+      titleEl.innerHTML = meta.title;
+    }
+  }
+  document.getElementById('pageSubtitle').textContent = meta.subtitle;
+  const cta = document.getElementById('topPrimaryCta');
+  if (cta) {
+    cta.textContent = meta.ctaLabel;
+    cta.style.display = meta.ctaLabel ? 'inline-flex' : 'none';
+  }
+  document.getElementById('topbarDateText').textContent = formatPrettyDate(getManilaNow().isoDate);
+}
+
+function handleTopCta() {
+  if (state.currentScreen === 'dashboard' || state.currentScreen === 'loyalty') {
+    generateNewCardCode(state.currentScreen === 'dashboard');
+  } else if (state.currentScreen === 'appointments') {
+    openBookingModal();
+  } else if (state.currentScreen === 'services') {
+    openServiceModal();
+  } else if (state.currentScreen === 'reports') {
+    exportReportsCsv();
+  }
+}
+
+async function verifyOwnerProfileAndEnter(user, showWelcome = true) {
+  const { data: profile, error } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('auth_user_id', user.id)
+    .maybeSingle();
+
+  if (error || !profile || profile.role !== 'owner') {
+    await sb.auth.signOut();
+    showToast('Access restricted: Owner account required.');
+    switchScreen('login');
+    return false;
+  }
+
+  state.ownerProfile = profile;
+  const name = profile.full_name || 'Owner';
+  document.getElementById('sidebarOwnerName').textContent = name;
+  document.getElementById('ownerAvatarInitial').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('logoutSuccessBanner').classList.remove('show');
+
+  await loadAllFromSupabase();
+  subscribeOwnerRealtime();
+  switchScreen('dashboard');
+  if (showWelcome) showToast(`Welcome back, ${name.split(/\s+/)[0]}!`);
+  return true;
+}
+
+async function handleAdminLogin(e) {
+  e.preventDefault();
+  if (!sb) return showToast('Supabase configuration missing.');
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    document.getElementById('loginPassword').value = '';
+    await verifyOwnerProfileAndEnter(data.user, true);
+  } catch (err) {
+    showToast(err.message || 'Sign in failed.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Log in';
+  }
+}
+
+async function handleForgotPassword() {
+  if (!sb) return;
+  const email = document.getElementById('loginEmail').value.trim();
+  if (!email) return showToast('Enter your Owner email first.');
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin.startsWith('http')
+      ? `${window.location.origin}${window.location.pathname}`
+      : undefined
+  });
+  if (error) return showToast(error.message);
+  showToast('Password reset link sent to your email.');
+}
+
+async function changeOwnerPassword(e) {
+  e.preventDefault();
+  const p1 = document.getElementById('ownerNewPwd').value;
+  const p2 = document.getElementById('ownerConfirmPwd').value;
+  if (p1.length < 8) return showToast('Password must be at least 8 characters.');
+  if (p1 !== p2) return showToast('Passwords do not match.');
+
+  const btn = document.getElementById('ownerSavePwdBtn');
+  btn.disabled = true;
+  btn.textContent = 'Updating...';
+  try {
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) throw error;
+    document.getElementById('ownerNewPwd').value = '';
+    document.getElementById('ownerConfirmPwd').value = '';
+    showToast('Owner password updated successfully.');
+  } catch (err) {
+    showToast(err.message || 'Could not update password.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Update Password';
+  }
+}
+
+function openLogoutModal() {
+  document.getElementById('logoutModal').classList.add('open');
+}
+function closeLogoutModal() {
+  document.getElementById('logoutModal').classList.remove('open');
+}
+
+async function confirmAdminLogout() {
+  closeLogoutModal();
+  if (state.realtimeChannel && sb) {
+    sb.removeChannel(state.realtimeChannel);
+    state.realtimeChannel = null;
+  }
+  if (sb) await sb.auth.signOut();
+  state.ownerProfile = null;
+  switchScreen('login');
+  document.getElementById('logoutSuccessBanner').classList.add('show');
+}
+
+// =========================================================================
+// SUPABASE DATA LOADING & REALTIME
+// =========================================================================
+
+async function loadAllFromSupabase() {
+  const [
+    profRes, svcRes, therRes, apptRes, cardRes, codeRes, txRes, notifRes, setRes
+  ] = await Promise.all([
+    sb.from('profiles').select('*').order('full_name'),
+    sb.from('services').select('*').order('category').order('name'),
+    sb.from('therapist_schedules').select('id, therapist_name, shift_label, work_start, work_end, is_available').order('therapist_name'),
+    sb.from('appointments').select('*').order('appointment_date', { ascending: true }).order('start_time', { ascending: true }),
+    sb.from('loyalty_cards').select('*'),
+    sb.from('card_codes').select('*').order('issued_at', { ascending: false }),
+    sb.from('loyalty_transactions').select('*').order('created_at', { ascending: false }),
+    sb.from('notifications').select('*').eq('user_id', state.ownerProfile.id).order('created_at', { ascending: false }).limit(20),
+    sb.from('spa_settings').select('*').eq('id', 1).maybeSingle()
+  ]);
+
+  const firstErr = [profRes, svcRes, therRes, apptRes, cardRes, codeRes, txRes, notifRes, setRes].find(r => r.error)?.error;
+  if (firstErr) {
+    console.error('Load error:', firstErr);
+    showToast('Error loading data: ' + firstErr.message);
+    return false;
+  }
+
+  state.profiles = profRes.data || [];
+  const profileById = new Map(state.profiles.map(p => [p.id, p]));
+
+  state.loyaltyCards = (cardRes.data || []).map(lc => ({
+    ...lc,
+    client_name: profileById.get(lc.client_id)?.full_name || 'Client'
+  }));
+  const cardByClientId = new Map(state.loyaltyCards.map(lc => [lc.client_id, lc]));
+
+  state.services = (svcRes.data || []).map(s => ({
+    id: s.id,
+    code: s.code,
+    name: s.name,
+    category: s.category,
+    rateText: s.rate_text,
+    durationMins: s.duration_mins,
+    pricePhp: Number(s.price_php || 0),
+    active: s.is_active,
+    tint: s.tint || 'tint-sage',
+    icon: s.icon || 'leaf'
+  }));
+
+  state.therapists = (therRes.data || []).map(t => ({
+    id: t.id,
+    name: t.therapist_name,
+    shiftLabel: t.shift_label,
+    workStart: String(t.work_start || '10:00:00').slice(0, 5),
+    workEnd: String(t.work_end || '22:00:00').slice(0, 5),
+    available: Boolean(t.is_available)
+  }));
+
+  state.appointments = (apptRes.data || []).map(a => {
+    const card = a.client_id ? cardByClientId.get(a.client_id) : null;
+    return {
+      id: a.id,
+      bookingCode: a.booking_code,
+      clientId: a.client_id,
+      client: a.client_name,
+      phone: a.client_phone || '—',
+      serviceId: a.service_id,
+      service: a.service_name,
+      duration: a.duration_label || '1 hr',
+      pricePhp: Number(a.price_php || 0),
+      therapistId: a.therapist_id || null,
+      therapist: a.therapist_name || 'Assigned at Spa',
+      date: a.appointment_date,
+      time: pgToTime(a.start_time),
+      status: a.status,
+      stamped: Boolean(a.stamp_credited),
+      clientStamps: card ? `${card.stamp_count}/10` : '—'
+    };
+  });
+
+  state.cardCodes = (codeRes.data || []).map(c => ({
+    id: c.id,
+    code: c.code,
+    state: c.is_used ? 'used' : 'unused',
+    client: c.redeemed_by ? (profileById.get(c.redeemed_by)?.full_name || 'Client') : '—'
+  }));
+
+  state.auditLog = (txRes.data || []).map(tx => ({
+    id: tx.id,
+    ts: formatTimestamp(tx.created_at),
+    client: profileById.get(tx.client_id)?.full_name || 'Client',
+    action: tx.action_type === 'reward_redeemed' ? 'Reward redeemed' : 'Stamp earned',
+    delta: tx.action_type === 'reward_redeemed'
+      ? `-10 Stamps (${tx.stamps_after}/10)`
+      : `+1 Stamp (${tx.stamps_after}/10)`,
+    owner: tx.verified_by_name || 'Owner'
+  }));
+
+  state.alerts = (notifRes.data || []).map(n => ({
+    id: n.id,
+    title: n.title,
+    detail: n.detail,
+    color: n.accent_color || '#3f6b47',
+    isRead: Boolean(n.is_read),
+    time: formatTimestamp(n.created_at)
+  }));
+
+  state.settings = setRes.data || null;
+  if (state.settings) {
+    document.getElementById('setSpaName').value = state.settings.spa_name || '';
+    document.getElementById('setHours').value = state.settings.operating_hours || '';
+    document.getElementById('setAddress').value = state.settings.address || '';
+    document.getElementById('setPhone').value = state.settings.phone || '';
+    document.getElementById('setFacebook').value = state.settings.facebook_page || '';
+    document.getElementById('setRewardRule').value = state.settings.reward_rule || '';
+    document.getElementById('setGuide').value = state.settings.loyalty_guide || '';
+    document.getElementById('settingsUpdatedAt').textContent = state.settings.updated_at
+      ? `Last saved ${formatTimestamp(state.settings.updated_at)}`
+      : 'Synced with Supabase';
+  }
+
+  if (!state.selectedLoyaltyClientId && state.loyaltyCards.length) {
+    state.selectedLoyaltyClientId = state.loyaltyCards[0].client_id;
+  }
+
+  ensureBookingTimeOptions();
+  syncTherapistDropdowns();
+  renderAll();
+  return true;
+}
+
+function subscribeOwnerRealtime() {
+  if (!sb || !state.ownerProfile) return;
+  if (state.realtimeChannel) sb.removeChannel(state.realtimeChannel);
+
+  const reload = () => { loadAllFromSupabase(); };
+  state.realtimeChannel = sb
+    .channel('owner-live-sync')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'loyalty_cards' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'card_codes' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'loyalty_transactions' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_schedules' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'spa_settings' }, reload)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'notifications',
+      filter: `user_id=eq.${state.ownerProfile.id}`
+    }, (payload) => {
+      loadAllFromSupabase();
+      if (payload?.new?.title) showToast(payload.new.title);
+    })
+    .subscribe();
+}
+
+function syncTherapistDropdowns() {
+  const filterEl = document.getElementById('apptTherapistFilter');
+  if (filterEl) {
+    const prev = filterEl.value || 'all';
+    filterEl.innerHTML = `<option value="all">All Therapists</option>` +
+      state.therapists.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+    filterEl.value = (prev === 'all' || state.therapists.some(t => t.id === prev)) ? prev : 'all';
+  }
+  const bookSel = document.getElementById('newBookTherapist');
+  if (bookSel) {
+    const prev = bookSel.value || '';
+    const avail = state.therapists.filter(t => t.available);
+    bookSel.innerHTML = `<option value="">Assigned at Spa</option>` +
+      avail.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.shiftLabel)})</option>`).join('');
+    bookSel.value = avail.some(t => t.id === prev) ? prev : '';
+  }
+}
+
+function ensureBookingTimeOptions() {
+  const timeEl = document.getElementById('newBookTime');
+  if (timeEl && !timeEl.options.length) {
+    timeEl.innerHTML = ALL_TIME_SLOTS.map(s => `<option>${s}</option>`).join('');
+  }
+}
+
+// =========================================================================
+// CALENDAR
+// =========================================================================
+
+function buildCalendarCells(year, month0) {
+  const todayIso = getManilaNow().isoDate;
+  const firstDow = new Date(year, month0, 1).getDay();
+  const daysInMonth = new Date(year, month0 + 1, 0).getDate();
+  const countMap = {};
+  state.appointments.forEach(a => {
+    if (a.status !== 'canceled') {
+      countMap[a.date] = (countMap[a.date] || 0) + 1;
+    }
+  });
+
+  let html = '<div class="cal-day-empty"></div>'.repeat(firstDow);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month0 + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isSelected = iso === state.selectedDate;
+    const isToday = iso === todayIso;
+    const cnt = countMap[iso] || 0;
+    html += `
+      <button type="button" class="cal-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" onclick="selectDate('${iso}')">
+        ${d}
+        ${cnt ? '<span class="cal-dot"></span>' : ''}
+      </button>
+    `;
+  }
+  return html;
+}
+
+function renderCalendars() {
+  const label = new Date(state.calYear, state.calMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const dayCount = state.appointments.filter(a => a.date === state.selectedDate && a.status !== 'canceled').length;
+  const summary = `${dayCount} booking${dayCount === 1 ? '' : 's'} on selected day`;
+  const gridHtml = buildCalendarCells(state.calYear, state.calMonth);
+
+  ['dashCalMonthLabel', 'calMonthLabel'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = label; });
+  ['dashCalDaysGrid', 'calDaysGrid'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = gridHtml; });
+  ['dashCalSummary', 'calDaySummary'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = summary; });
+}
+
+function selectDate(iso) {
+  state.selectedDate = iso;
+  renderDashboard();
+  renderAppointments();
+  renderServices();
+}
+
+function changeCalMonth(delta) {
+  state.calMonth += delta;
+  if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
+  if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
+  renderCalendars();
+}
+
+function jumpToToday() {
+  const now = getManilaNow();
+  state.calYear = now.year;
+  state.calMonth = now.month - 1;
+  selectDate(now.isoDate);
+}
+
+// =========================================================================
+// DASHBOARD & NOTIFICATIONS
+// =========================================================================
+
+function renderDashboard() {
+  const dayAppts = state.appointments.filter(a => a.date === state.selectedDate);
+  const activeDay = dayAppts.filter(a => a.status !== 'canceled');
+  const pendingDay = dayAppts.filter(a => a.status === 'pending').length;
+  const confirmedDay = dayAppts.filter(a => a.status === 'confirmed').length;
+  const allPending = state.appointments.filter(a => a.status === 'pending').length;
+
+  const badge = document.getElementById('pendingNavBadge');
+  if (badge) {
+    badge.textContent = allPending;
+    badge.style.display = allPending > 0 ? 'inline-flex' : 'none';
+  }
+
+  const activeCards = state.loyaltyCards.filter(c => c.card_status === 'active').length;
+  const lockedCards = state.loyaltyCards.filter(c => c.card_status === 'locked').length;
+  const rewardReady = state.loyaltyCards.filter(c => c.card_status === 'active' && c.stamp_count >= 10).length;
+  const unusedCodes = state.cardCodes.filter(c => c.state === 'unused').length;
+  const activeServices = state.services.filter(s => s.active).length;
+  const availTherapists = state.therapists.filter(t => t.available).length;
+
+  document.getElementById('kpiTotalAppts').textContent = activeDay.length;
+  document.getElementById('kpiApptsFoot').textContent = `${pendingDay} pending · ${confirmedDay} confirmed`;
+  document.getElementById('kpiActiveCards').textContent = activeCards;
+  document.getElementById('kpiActiveCardsFoot').textContent = `${rewardReady} ready for FREE 30 mins Sauna Bath`;
+  document.getElementById('kpiActiveServices').textContent = activeServices;
+  document.getElementById('kpiTherapistsFoot').textContent = `${availTherapists} therapist${availTherapists === 1 ? '' : 's'} available`;
+
+  document.getElementById('dashActiveCardCount').textContent = activeCards;
+  document.getElementById('dashLockedCardCount').textContent = lockedCards;
+  document.getElementById('dashRewardReadyCount').textContent = rewardReady;
+  document.getElementById('dashUnusedCodesFoot').textContent = `${unusedCodes} unused code${unusedCodes === 1 ? '' : 's'}`;
+
+  const isToday = state.selectedDate === getManilaNow().isoDate;
+  document.getElementById('dashBookingsTitle').textContent = isToday ? "Today's Bookings" : `Bookings · ${formatPrettyDate(state.selectedDate)}`;
+  document.getElementById('dashBookingsSub').textContent = dayAppts.length
+    ? `Showing ${Math.min(4, dayAppts.length)} of ${dayAppts.length} · Confirm bookings or credit stamps`
+    : 'No bookings scheduled for this date yet';
+
+  document.getElementById('dashboardQueueBody').innerHTML = dayAppts.length ? dayAppts.slice(0, 4).map(a => `
+    <tr class="clickable" onclick="openApptInSchedule('${a.id}')">
+      <td class="nowrap"><strong>${escapeHtml(a.time)}</strong></td>
+      <td class="nowrap cell-main">${escapeHtml(a.client)}</td>
+      <td>${escapeHtml(a.service)}</td>
+      <td class="nowrap"><span class="pill ${pillClass(a.status)}">${escapeHtml(a.status)}</span></td>
+      <td class="nowrap" onclick="event.stopPropagation();">${renderQuickActionBtn(a)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--ink-muted);">No bookings on this day yet.</td></tr>`;
+
+  document.getElementById('dashboardAlertList').innerHTML = state.alerts.length ? state.alerts.slice(0, 4).map(al => `
+    <div class="alert-item">
+      <span class="alert-dot" style="background:${escapeHtml(al.color)};"></span>
+      <div style="flex:1; min-width:0;">
+        <div class="alert-title">${escapeHtml(al.title)}</div>
+        <div class="alert-meta">${escapeHtml(al.detail)}</div>
+      </div>
+      <span class="alert-time">${escapeHtml(al.time)}</span>
+    </div>
+  `).join('') : `<div style="padding:14px 0; font-size:12px; color:var(--ink-muted);">No updates yet. New client bookings and card activations will appear here.</div>`;
+
+  // Notification popover
+  const unread = state.alerts.filter(a => !a.isRead).length;
+  document.getElementById('notifUnreadDot').style.display = unread > 0 ? 'block' : 'none';
+  document.getElementById('notifCountPill').textContent = `${unread} new`;
+  document.getElementById('notifMarkAllBtn').style.display = unread > 0 ? 'inline-flex' : 'none';
+  document.getElementById('notifPopoverList').innerHTML = state.alerts.length ? state.alerts.slice(0, 8).map(al => `
+    <div class="alert-item" style="${al.isRead ? 'opacity:0.7;' : ''}">
+      <span class="alert-dot" style="background:${escapeHtml(al.color)};"></span>
+      <div style="min-width:0;">
+        <div class="alert-title">${escapeHtml(al.title)}</div>
+        <div class="alert-meta">${escapeHtml(al.detail)} · ${escapeHtml(al.time)}</div>
+      </div>
+    </div>
+  `).join('') : `<div style="padding:12px 0; font-size:12px; color:var(--ink-muted); text-align:center;">No notifications yet.</div>`;
+
+  renderCalendars();
+}
+
+async function markAllOwnerNotifsRead() {
+  if (!sb || !state.ownerProfile) return;
+  const { error } = await sb
+    .from('notifications')
+    .update({ is_read: true })
+    .eq('user_id', state.ownerProfile.id)
+    .eq('is_read', false);
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+}
+
+function renderQuickActionBtn(a) {
+  if (a.status === 'pending') return `<button class="btn-secondary btn-sm" onclick="updateApptStatus('${a.id}', 'confirmed')">Confirm</button>`;
+  if (a.status === 'confirmed') return `<button class="btn-primary btn-sm" onclick="updateApptStatus('${a.id}', 'completed')">Complete</button>`;
+  if (a.status === 'completed' && !a.stamped && a.clientId) return `<button class="btn-primary btn-sm" onclick="creditApptStamp('${a.id}')">+1 Stamp</button>`;
+  if (a.stamped) return `<span style="font-size:11.5px; color:var(--green-deep); font-weight:600;">✓ Stamped</span>`;
+  return `<span style="font-size:11.5px; color:var(--ink-muted);">—</span>`;
+}
+
+// =========================================================================
+// APPOINTMENTS CRUD + CLIENT NOTIFICATIONS
+// =========================================================================
+
+function openApptInSchedule(id) {
+  const appt = state.appointments.find(a => a.id === id);
+  if (appt) state.selectedDate = appt.date;
+  state.selectedApptId = id;
+  switchScreen('appointments');
+  renderAppointments();
+}
+
+function renderAppointments() {
+  renderCalendars();
+  const q = document.getElementById('apptSearchInput').value.trim().toLowerCase();
+  const therFilter = document.getElementById('apptTherapistFilter')?.value || 'all';
+  const dayAppts = state.appointments.filter(a => a.date === state.selectedDate);
+
+  document.getElementById('apptDayHeading').textContent = formatPrettyDate(state.selectedDate);
+  const allBtn = document.querySelector('#apptStatusPills [data-status="all"]');
+  if (allBtn) allBtn.textContent = `All (${dayAppts.length})`;
+
+  const filtered = dayAppts.filter(a => {
+    const okStatus = state.apptStatusFilter === 'all' || a.status === state.apptStatusFilter;
+    const okTher = therFilter === 'all' || a.therapistId === therFilter;
+    const okQ = !q || a.client.toLowerCase().includes(q) || a.service.toLowerCase().includes(q) || a.therapist.toLowerCase().includes(q) || (a.bookingCode || '').toLowerCase().includes(q);
+    return okStatus && okTher && okQ;
+  });
+
+  document.getElementById('apptTableBody').innerHTML = filtered.length ? filtered.map(a => `
+    <tr class="clickable ${a.id === state.selectedApptId ? 'row-selected' : ''}" onclick="state.selectedApptId='${a.id}'; renderAppointments();">
+      <td class="nowrap"><strong>${escapeHtml(a.time)}</strong></td>
+      <td class="nowrap cell-main">${escapeHtml(a.client)}</td>
+      <td>${escapeHtml(a.service)}</td>
+      <td class="nowrap"><span class="pill ${pillClass(a.status)}">${escapeHtml(a.status)}</span></td>
+    </tr>
+  `).join('') : `<tr><td colspan="4" style="text-align:center; padding:28px; color:var(--ink-muted);">No bookings match for this date.</td></tr>`;
+
+  const sel = filtered.find(a => a.id === state.selectedApptId) || filtered[0];
+  const pill = document.getElementById('inspStatusPill');
+  const box = document.getElementById('apptInspectorContent');
+
+  if (!sel) {
+    pill.textContent = '—';
+    pill.className = 'pill pill-locked';
+    box.innerHTML = '<div style="font-size:12.5px; color:var(--ink-muted); padding:20px 0; text-align:center;">Select a booking to view details and manage status.</div>';
+    return;
+  }
+
+  state.selectedApptId = sel.id;
+  pill.textContent = sel.status;
+  pill.className = `pill ${pillClass(sel.status)}`;
+
+  box.innerHTML = `
+    <div style="background:var(--bg-canvas); border:1px solid var(--border-card); border-radius:14px; padding:12px 14px;">
+      <div style="display:flex; justify-content:space-between; align-items:baseline;">
+        <span style="font-size:11.5px; color:var(--ink-muted);">${escapeHtml(sel.time)} · ${escapeHtml(sel.duration)}</span>
+        <strong style="color:var(--magenta); font-size:13.5px;">${formatPhp(sel.pricePhp)}</strong>
+      </div>
+      <div style="font-size:15px; font-weight:600; margin-top:4px;">${escapeHtml(sel.client)}</div>
+      <div style="font-size:12px; color:var(--ink-secondary);">${escapeHtml(sel.phone)} · Stamps: ${escapeHtml(sel.clientStamps)}</div>
+      ${sel.bookingCode ? `<div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">Ref: ${escapeHtml(sel.bookingCode)}</div>` : ''}
+      <div style="font-size:12.5px; font-weight:600; color:var(--magenta); margin-top:8px; padding-top:8px; border-top:1px solid var(--border-card);">${escapeHtml(sel.service)}</div>
+    </div>
+
+    <div>
+      <label class="form-label" for="inspTherapistSelect" style="display:block; margin-bottom:6px;">Assigned Therapist</label>
+      <select class="select-control" id="inspTherapistSelect" style="width:100%;" onchange="reassignTherapist('${sel.id}', this.value)">
+        <option value="" ${!sel.therapistId ? 'selected' : ''}>Assigned at Spa</option>
+        ${state.therapists.map(t => `<option value="${escapeHtml(t.id)}" ${sel.therapistId === t.id ? 'selected' : ''}>${escapeHtml(t.name)} (${escapeHtml(t.shiftLabel)})</option>`).join('')}
+      </select>
+    </div>
+
+    <div>
+      <div class="form-label" style="margin-bottom:6px;">Update Status</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+        <button class="btn-secondary btn-sm" style="justify-content:center;" onclick="updateApptStatus('${sel.id}', 'confirmed')">Confirm</button>
+        <button class="btn-primary btn-sm" style="justify-content:center;" onclick="updateApptStatus('${sel.id}', 'completed')">Complete</button>
+        <button class="btn-danger-soft btn-sm" style="justify-content:center;" onclick="updateApptStatus('${sel.id}', 'canceled')">Cancel</button>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border-card); padding-top:12px;">
+      ${sel.stamped
+        ? `<div class="pill pill-confirmed" style="width:100%; justify-content:center; padding:10px; font-size:12.5px;">✓ Loyalty Stamp Credited</div>`
+        : sel.status === 'completed' && sel.clientId
+          ? `<button class="btn-primary" style="width:100%; justify-content:center;" onclick="creditApptStamp('${sel.id}')">Verify Visit (+1 Stamp)</button>`
+          : `<button class="btn-secondary" style="width:100%; justify-content:center; opacity:0.65;" disabled>${sel.clientId ? 'Complete Visit First to Credit Stamp' : 'Walk-in (no linked Client account)'}</button>`
+      }
+    </div>
+  `;
+}
+
+async function updateApptStatus(id, nextStatus) {
+  const appt = state.appointments.find(a => a.id === id);
+  if (!appt) return;
+  const { error } = await sb.from('appointments').update({ status: nextStatus }).eq('id', id);
+  if (error) return showToast(error.message);
+
+  // Notify linked client about status change
+  if (appt.clientId) {
+    const withTher = appt.therapist ? ` with ${appt.therapist}` : '';
+    const labelMap = {
+      confirmed: ['Booking Confirmed', `Your ${appt.service}${withTher} on ${formatShortDate(appt.date)} at ${appt.time} is confirmed.`],
+      completed: ['Visit Completed', `Thank you for visiting DialScent! (${appt.service})`],
+      canceled: ['Appointment Canceled', `Your ${appt.service} on ${formatShortDate(appt.date)} at ${appt.time} was canceled by the spa.`]
+    };
+    const msg = labelMap[nextStatus];
+    if (msg) {
+      await sb.from('notifications').insert({
+        user_id: appt.clientId,
+        title: msg[0],
+        detail: msg[1],
+        accent_color: nextStatus === 'canceled' ? '#5a655d' : '#3f6b47'
+      });
+    }
+  }
+
+  await loadAllFromSupabase();
+  showToast(`Marked ${appt.client} as ${nextStatus}.`);
+}
+
+async function creditApptStamp(id) {
+  const { data, error } = await sb.rpc('owner_credit_stamp', { p_appointment_id: id });
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast(data?.reward_ready
+    ? 'Credited +1 stamp (10/10 · Reward ready!).'
+    : `Credited +1 stamp (${data?.stamp_count}/10).`);
+}
+
+async function reassignTherapist(apptId, nextTherapistId) {
+  const appt = state.appointments.find(a => a.id === apptId);
+  if (!appt) return;
+  const ther = nextTherapistId ? state.therapists.find(t => t.id === nextTherapistId) : null;
+  const payload = ther
+    ? { therapist_id: ther.id, therapist_name: ther.name }
+    : { therapist_id: null, therapist_name: 'Assigned at Spa' };
+  const { error } = await sb.from('appointments').update(payload).eq('id', apptId);
+  if (error) {
+    showToast(error.message || 'Could not reassign therapist (slot conflict?).');
+    renderAppointments();
+    return;
+  }
+  await loadAllFromSupabase();
+  showToast(`Assigned ${payload.therapist_name} to ${appt.client}.`);
+}
+
+function openBookingModal() {
+  const svcSel = document.getElementById('newBookService');
+  svcSel.innerHTML = state.services.filter(s => s.active).map(s =>
+    `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} — ${formatPhp(s.pricePhp)}</option>`
+  ).join('');
+  syncTherapistDropdowns();
+  document.getElementById('newBookDate').value = state.selectedDate;
+  document.getElementById('newBookDate').min = getManilaNow().isoDate;
+  document.getElementById('newBookClient').value = '';
+  document.getElementById('newBookPhone').value = '';
+  ensureBookingTimeOptions();
+  document.getElementById('bookingModal').classList.add('open');
+}
+
+function closeBookingModal() {
+  document.getElementById('bookingModal').classList.remove('open');
+}
+
+async function saveNewBooking() {
+  const clientName = document.getElementById('newBookClient').value.trim();
+  const phone = document.getElementById('newBookPhone').value.trim();
+  const date = document.getElementById('newBookDate').value;
+  const timeLabel = document.getElementById('newBookTime').value;
+  const serviceId = document.getElementById('newBookService').value;
+  const therapistId = document.getElementById('newBookTherapist')?.value || null;
+  if (!clientName) return showToast('Enter a client name.');
+
+  const svc = state.services.find(s => s.id === serviceId);
+  if (!svc) return showToast('Select a service.');
+  const ther = therapistId ? state.therapists.find(t => t.id === therapistId) : null;
+
+  const durationLabel = svc.durationMins === 60 ? '1 hr' : svc.durationMins === 90 ? '1.5 hrs' : `${svc.durationMins} mins`;
+  const bookingCode = 'WLK-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+
+  const { error } = await sb.from('appointments').insert({
+    booking_code: bookingCode,
+    client_id: null,
+    client_name: clientName,
+    client_phone: phone || null,
+    service_id: svc.id,
+    service_name: svc.name,
+    duration_label: durationLabel,
+    price_php: svc.pricePhp,
+    therapist_id: ther ? ther.id : null,
+    therapist_name: ther ? ther.name : 'Assigned at Spa',
+    appointment_date: date,
+    start_time: timeToPg(timeLabel),
+    status: 'confirmed',
+    stamp_credited: false
+  });
+  if (error) return showToast(error.message);
+  closeBookingModal();
+  state.selectedDate = date;
+  await loadAllFromSupabase();
+  showToast(`Booked ${clientName} for ${svc.name}.`);
+}
+
+// =========================================================================
+// SERVICES & THERAPISTS CRUD
+// =========================================================================
+
+function renderServices() {
+  const counts = {};
+  state.services.forEach(s => { counts[s.category] = (counts[s.category] || 0) + 1; });
+  document.querySelectorAll('#serviceCatPills .tab-pill').forEach(btn => {
+    btn.textContent = `${btn.dataset.cat} (${counts[btn.dataset.cat] || 0})`;
+  });
+
+  const items = state.services.filter(s => s.category === state.serviceCategoryFilter);
+  document.getElementById('serviceCatalogGrid').innerHTML = items.length ? items.map(s => `
+    <div class="service-item-card ${s.active ? '' : 'inactive'}">
+      <div class="service-item-top">
+        <div class="service-icon-box ${escapeHtml(s.tint)}">${iconSvg(s.icon)}</div>
+        <div style="flex:1; min-width:0;">
+          <div class="service-name">${escapeHtml(s.name)}</div>
+          <div class="service-meta">${escapeHtml(s.rateText)}</div>
+        </div>
+      </div>
+      <div class="service-item-foot">
+        <div style="display:flex; align-items:center; gap:7px;">
+          <label class="switch" title="Show or hide service">
+            <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleServiceActive('${s.id}')" />
+            <span class="slider"></span>
+          </label>
+          <span style="font-size:11.5px; font-weight:500; color:${s.active ? 'var(--green-deep)' : 'var(--ink-muted)'};">${s.active ? 'Active' : 'Hidden'}</span>
+        </div>
+        <div class="svc-card-actions">
+          <button class="svc-btn-edit" onclick="openServiceModal('${s.id}')">Update</button>
+          <button class="svc-btn-delete" onclick="openDeleteServiceModal('${s.id}')">Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--ink-muted);">No services in this category yet.</div>`;
+
+  const subEl = document.getElementById('therapistScheduleSub');
+  const listEl = document.getElementById('therapistScheduleList');
+  if (subEl) {
+    const availCnt = state.therapists.filter(t => t.available).length;
+    subEl.textContent = `${availCnt} of ${state.therapists.length} available on ${formatShortDate(state.selectedDate)}`;
+  }
+  if (listEl) {
+    listEl.innerHTML = state.therapists.length ? state.therapists.map(t => {
+      const bookedCnt = state.appointments.filter(a => a.date === state.selectedDate && a.therapistId === t.id && a.status !== 'canceled').length;
+      return `
+        <div class="therapist-clean-row">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:13.5px; font-weight:600; color:var(--ink-primary);">${escapeHtml(t.name)}</div>
+              <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(t.shiftLabel)} · ${bookedCnt} booking${bookedCnt === 1 ? '' : 's'} on selected day</div>
+            </div>
+            <span class="pill ${t.available ? 'pill-confirmed' : 'pill-locked'}">${t.available ? 'Available' : 'Off'}</span>
+          </div>
+          <div class="therapist-row-actions">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-secondary); cursor:pointer;">
+              <span class="switch" title="Toggle availability">
+                <input type="checkbox" ${t.available ? 'checked' : ''} onchange="toggleTherapistAvailable('${t.id}')" />
+                <span class="slider"></span>
+              </span>
+              <span>${t.available ? 'On duty' : 'Unavailable'}</span>
+            </label>
+            <div class="svc-card-actions">
+              <button class="svc-btn-edit" onclick="openTherapistModal('${t.id}')">Update</button>
+              <button class="svc-btn-delete" onclick="openDeleteTherapistModal('${t.id}')">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') : `<div style="text-align:center; padding:26px 10px; font-size:12.5px; color:var(--ink-muted);">No therapists added yet. Click <strong>+ Add Therapist</strong> to let clients choose by name &amp; shift hours.</div>`;
+  }
+}
+
+async function toggleServiceActive(id) {
+  const svc = state.services.find(s => s.id === id);
+  if (!svc) return;
+  const { error } = await sb.from('services').update({ is_active: !svc.active }).eq('id', id);
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+}
+
+function suggestRateText() {
+  const price = Number(document.getElementById('svcPriceInput').value || 0);
+  const mins = Number(document.getElementById('svcDurationInput').value || 60);
+  if (!price) return;
+  const durLabel = mins === 60 ? '1 hr' : mins === 90 ? '1.5 hrs' : mins === 120 ? '2 hrs' : `${mins} mins`;
+  document.getElementById('svcRateInput').value = `${durLabel} · ₱${price.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
+}
+
+function openServiceModal(serviceId = null) {
+  state.editingServiceId = serviceId;
+  const titleEl = document.getElementById('serviceModalTitle');
+  const saveBtn = document.getElementById('serviceModalSaveBtn');
+  if (serviceId) {
+    const svc = state.services.find(s => s.id === serviceId);
+    if (!svc) return;
+    titleEl.textContent = 'Update Service';
+    saveBtn.textContent = 'Update Service';
+    document.getElementById('newSvcName').value = svc.name;
+    document.getElementById('newSvcCat').value = svc.category;
+    document.getElementById('svcPriceInput').value = svc.pricePhp;
+    document.getElementById('svcDurationInput').value = svc.durationMins;
+    document.getElementById('svcRateInput').value = svc.rateText;
+  } else {
+    titleEl.textContent = 'Add New Service';
+    saveBtn.textContent = 'Save Service';
+    document.getElementById('newSvcName').value = '';
+    document.getElementById('newSvcCat').value = state.serviceCategoryFilter;
+    document.getElementById('svcPriceInput').value = '';
+    document.getElementById('svcDurationInput').value = 60;
+    document.getElementById('svcRateInput').value = '';
+  }
+  document.getElementById('serviceModal').classList.add('open');
+}
+
+function closeServiceModal() {
+  state.editingServiceId = null;
+  document.getElementById('serviceModal').classList.remove('open');
+}
+
+async function saveServiceModal() {
+  const name = document.getElementById('newSvcName').value.trim();
+  const cat = document.getElementById('newSvcCat').value;
+  const pricePhp = Number(document.getElementById('svcPriceInput').value || 0);
+  const durationMins = Number(document.getElementById('svcDurationInput').value || 60);
+  let rateText = document.getElementById('svcRateInput').value.trim();
+  if (!name || pricePhp <= 0) return showToast('Enter a service name and valid price.');
+  if (!rateText) {
+    const durLabel = durationMins === 60 ? '1 hr' : durationMins === 90 ? '1.5 hrs' : `${durationMins} mins`;
+    rateText = `${durLabel} · ₱${pricePhp}`;
+  }
+
+  if (state.editingServiceId) {
+    const { error } = await sb.from('services')
+      .update({ name, category: cat, price_php: pricePhp, duration_mins: durationMins, rate_text: rateText })
+      .eq('id', state.editingServiceId);
+    if (error) return showToast(error.message);
+    showToast(`Updated "${name}".`);
+  } else {
+    const code = 'SVC-' + Date.now().toString().slice(-6);
+    const { error } = await sb.from('services').insert({
+      code, name, category: cat, price_php: pricePhp, duration_mins: durationMins, rate_text: rateText,
+      is_active: true, tint: 'tint-sage', icon: 'leaf'
+    });
+    if (error) return showToast(error.message);
+    showToast(`Added "${name}".`);
+  }
+  state.serviceCategoryFilter = cat;
+  document.querySelectorAll('#serviceCatPills .tab-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  closeServiceModal();
+  await loadAllFromSupabase();
+}
+
+function openDeleteServiceModal(id) {
+  const svc = state.services.find(s => s.id === id);
+  if (!svc) return;
+  state.deletingServiceId = id;
+  document.getElementById('deleteServiceDesc').textContent = `Remove "${svc.name}" from ${svc.category}? Past appointment records remain safe.`;
+  document.getElementById('deleteServiceModal').classList.add('open');
+}
+function closeDeleteServiceModal() {
+  state.deletingServiceId = null;
+  document.getElementById('deleteServiceModal').classList.remove('open');
+}
+async function confirmDeleteService() {
+  if (!state.deletingServiceId) return;
+  const { error } = await sb.from('services').delete().eq('id', state.deletingServiceId);
+  closeDeleteServiceModal();
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast('Service deleted.');
+}
+
+function openTherapistModal(therapistId = null) {
+  state.editingTherapistId = therapistId;
+  const titleEl = document.getElementById('therapistModalTitle');
+  const saveBtn = document.getElementById('therapistModalSaveBtn');
+  if (therapistId) {
+    const t = state.therapists.find(item => item.id === therapistId);
+    if (!t) return;
+    titleEl.textContent = 'Update Therapist';
+    saveBtn.textContent = 'Update Therapist';
+    document.getElementById('therNameInput').value = t.name;
+    document.getElementById('therStartInput').value = t.workStart || '10:00';
+    document.getElementById('therEndInput').value = t.workEnd || '22:00';
+    document.getElementById('therAvailInput').checked = t.available;
+  } else {
+    titleEl.textContent = 'Add Therapist';
+    saveBtn.textContent = 'Save Therapist';
+    document.getElementById('therNameInput').value = '';
+    document.getElementById('therStartInput').value = '10:00';
+    document.getElementById('therEndInput').value = '22:00';
+    document.getElementById('therAvailInput').checked = true;
+  }
+  document.getElementById('therapistModal').classList.add('open');
+}
+
+function closeTherapistModal() {
+  state.editingTherapistId = null;
+  document.getElementById('therapistModal').classList.remove('open');
+}
+
+async function saveTherapistModal() {
+  const therapist_name = document.getElementById('therNameInput').value.trim();
+  const startHHMM = document.getElementById('therStartInput').value || '10:00';
+  const endHHMM = document.getElementById('therEndInput').value || '22:00';
+  const is_available = document.getElementById('therAvailInput').checked;
+  if (!therapist_name) return showToast('Enter a therapist name.');
+  if (endHHMM <= startHHMM) return showToast('Shift end must be later than shift start.');
+
+  const shift_label = buildShiftLabel(startHHMM, endHHMM);
+  const payload = {
+    therapist_name,
+    specialty: 'Spa Therapist',
+    shift_label,
+    work_start: startHHMM + ':00',
+    work_end: endHHMM + ':00',
+    is_available
+  };
+
+  if (state.editingTherapistId) {
+    const { error } = await sb.from('therapist_schedules').update(payload).eq('id', state.editingTherapistId);
+    if (error) return showToast(error.message);
+    showToast(`Updated ${therapist_name}.`);
+  } else {
+    const { error } = await sb.from('therapist_schedules').insert(payload);
+    if (error) return showToast(error.message);
+    showToast(`Added ${therapist_name}.`);
+  }
+  closeTherapistModal();
+  await loadAllFromSupabase();
+}
+
+async function toggleTherapistAvailable(id) {
+  const t = state.therapists.find(item => item.id === id);
+  if (!t) return;
+  const { error } = await sb.from('therapist_schedules').update({ is_available: !t.available }).eq('id', id);
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+}
+
+function openDeleteTherapistModal(id) {
+  const t = state.therapists.find(item => item.id === id);
+  if (!t) return;
+  state.deletingTherapistId = id;
+  document.getElementById('deleteTherapistDesc').textContent = `Remove "${t.name}" from therapist schedules? Past appointment records remain safe.`;
+  document.getElementById('deleteTherapistModal').classList.add('open');
+}
+
+function closeDeleteTherapistModal() {
+  state.deletingTherapistId = null;
+  document.getElementById('deleteTherapistModal').classList.remove('open');
+}
+
+async function confirmDeleteTherapist() {
+  if (!state.deletingTherapistId) return;
+  const { error } = await sb.from('therapist_schedules').delete().eq('id', state.deletingTherapistId);
+  closeDeleteTherapistModal();
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast('Therapist deleted.');
+}
+
+// =========================================================================
+// LOYALTY & CARD CODES
+// =========================================================================
+
+async function generateNewCardCode(goToTab) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+  const code = `DS-${new Date().getFullYear()}-${suffix}`;
+
+  const { error } = await sb.from('card_codes').insert({
+    code,
+    is_used: false,
+    issued_by: state.ownerProfile ? state.ownerProfile.id : null
+  });
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast(`Created Card Code: ${code}`);
+  if (goToTab) switchScreen('loyalty');
+}
+
+function openDeleteCodeModal(code) {
+  state.deletingCardCode = code;
+  document.getElementById('deleteCodeDesc').textContent = `Remove unused code "${code}"? Clients will no longer be able to use it.`;
+  document.getElementById('deleteCodeModal').classList.add('open');
+}
+function closeDeleteCodeModal() {
+  state.deletingCardCode = null;
+  document.getElementById('deleteCodeModal').classList.remove('open');
+}
+async function confirmDeleteCardCode() {
+  if (!state.deletingCardCode) return;
+  const code = state.deletingCardCode;
+  const { error } = await sb.from('card_codes').delete().eq('code', code).eq('is_used', false);
+  closeDeleteCodeModal();
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast(`Deleted unused code ${code}.`);
+}
+
+function renderLoyaltyScreen() {
+  document.getElementById('cardCodeTableBody').innerHTML = state.cardCodes.length ? state.cardCodes.map(c => `
+    <tr>
+      <td class="nowrap"><code style="font-weight:600; font-size:12.5px; color:var(--green-deep);">${escapeHtml(c.code)}</code></td>
+      <td class="nowrap"><span class="pill ${c.state === 'unused' ? 'pill-confirmed' : 'pill-locked'}">${c.state === 'unused' ? 'Unused' : 'Used'}</span></td>
+      <td class="nowrap">${escapeHtml(c.client)}</td>
+      <td class="nowrap" style="text-align:right;">
+        <div style="display:inline-flex; align-items:center; gap:10px;">
+          <button class="link-action" onclick="navigator.clipboard?.writeText('${escapeHtml(c.code)}'); showToast('Copied ${escapeHtml(c.code)}')">Copy</button>
+          ${c.state === 'unused' ? `<button class="svc-btn-delete" onclick="openDeleteCodeModal('${escapeHtml(c.code)}')">Delete</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--ink-muted);">No card codes yet. Click + New Card Code above.</td></tr>`;
+
+  const selEl = document.getElementById('loyaltyClientSelect');
+  if (selEl) {
+    selEl.onchange = () => {
+      state.selectedLoyaltyClientId = selEl.value;
+      renderLoyaltyScreen();
+    };
+    selEl.innerHTML = state.loyaltyCards.length
+      ? state.loyaltyCards.map(c => {
+          const label = c.card_status === 'locked' ? 'Locked' : `${c.stamp_count}/10`;
+          return `<option value="${escapeHtml(c.client_id)}" ${c.client_id === state.selectedLoyaltyClientId ? 'selected' : ''}>${escapeHtml(c.client_name)} (${label})</option>`;
+        }).join('')
+      : '<option value="">No clients yet</option>';
+  }
+
+  const card = state.loyaltyCards.find(c => c.client_id === state.selectedLoyaltyClientId) || state.loyaltyCards[0];
+  const cardEl = document.getElementById('loyaltyPreviewCard');
+  const actionEl = document.getElementById('loyaltyActionBar');
+
+  if (!card) {
+    cardEl.style.background = 'var(--green-locked)';
+    cardEl.innerHTML = `<div style="padding:18px; color:rgba(255,255,255,0.92);">No client loyalty cards yet. Cards appear here automatically when clients register.</div>`;
+    actionEl.innerHTML = `<button class="btn-secondary btn-sm" onclick="generateNewCardCode(false)">+ Create First Card Code</button>`;
+  } else {
+    const isLocked = card.card_status === 'locked';
+    cardEl.style.background = isLocked ? 'var(--green-locked)' : '';
+    let dots = '';
+    for (let i = 1; i <= 10; i++) {
+      dots += (!isLocked && i <= card.stamp_count)
+        ? `<div class="stamp-dot filled">✓</div>`
+        : `<div class="stamp-dot empty">${i}</div>`;
+    }
+    cardEl.innerHTML = `
+      <div class="loyalty-hero-top">
+        <div class="loyalty-hero-title">Loyalty Card · ${escapeHtml(card.client_name)}</div>
+        <div class="loyalty-hero-brand">${isLocked ? 'Locked' : `${card.stamp_count} / 10 stamps`}</div>
+      </div>
+      <div class="stamp-row-10">${dots}</div>
+      <div class="loyalty-hero-foot">
+        <span>Reward: <strong>FREE 30 mins Sauna Bath</strong></span>
+        <span>${card.stamp_count >= 10 ? 'Ready to redeem' : ''}</span>
+      </div>
+    `;
+    if (isLocked) {
+      actionEl.innerHTML = `
+        <span style="font-size:12px; color:var(--ink-secondary);">Locked until the client redeems a Card Code</span>
+        <button class="btn-secondary btn-sm" onclick="generateNewCardCode(false)">Issue Card Code</button>
+      `;
+    } else if (card.stamp_count >= 10) {
+      actionEl.innerHTML = `
+        <span style="font-size:12px; font-weight:600; color:var(--magenta);">10 stamps reached · Ready to redeem</span>
+        <button class="btn-primary btn-sm" onclick="redeemClientReward('${card.client_id}')">Redeem Sauna Reward</button>
+      `;
+    } else {
+      actionEl.innerHTML = `
+        <span style="font-size:12px; color:var(--ink-secondary);">${10 - card.stamp_count} more visit${10 - card.stamp_count === 1 ? '' : 's'} until free sauna</span>
+        <button class="btn-primary btn-sm" onclick="creditDirectStamp('${card.client_id}')">Verify Visit (+1 Stamp)</button>
+      `;
+    }
+  }
+
+  document.getElementById('auditLogTableBody').innerHTML = state.auditLog.length ? state.auditLog.map(log => `
+    <tr>
+      <td class="nowrap" style="color:var(--ink-secondary);">${escapeHtml(log.ts)}</td>
+      <td class="nowrap cell-main">${escapeHtml(log.client)}</td>
+      <td class="nowrap"><span class="pill ${log.action === 'Reward redeemed' ? 'pill-magenta' : 'pill-sage'}">${escapeHtml(log.action)}</span></td>
+      <td class="nowrap"><strong>${escapeHtml(log.delta)}</strong></td>
+      <td class="nowrap">${escapeHtml(log.owner)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" style="text-align:center; padding:22px; color:var(--ink-muted);">No stamp or reward transactions yet.</td></tr>`;
+}
+
+async function creditDirectStamp(clientId) {
+  const { data, error } = await sb.rpc('owner_credit_stamp', { p_client_id: clientId });
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast(data?.reward_ready ? 'Credited +1 stamp (10/10 · Reward ready!).' : `Credited +1 stamp (${data?.stamp_count}/10).`);
+}
+
+async function redeemClientReward(clientId) {
+  const { error } = await sb.rpc('owner_redeem_reward', { p_client_id: clientId });
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast('FREE 30 mins Sauna Bath redeemed!');
+}
+
+// =========================================================================
+// REPORTS & SETTINGS
+// =========================================================================
+
+function filterApptsByRange(list) {
+  const range = document.getElementById('reportsRangeSelect')?.value || 'all';
+  if (range === 'all') return list;
+  const now = getManilaNow();
+  if (range === 'today') return list.filter(a => a.date === now.isoDate);
+  if (range === 'month') {
+    const prefix = now.isoDate.slice(0, 7);
+    return list.filter(a => a.date.startsWith(prefix));
+  }
+  if (range === '30d') {
+    const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    return list.filter(a => a.date >= cutoff);
+  }
+  return list;
+}
+
+function renderReportsScreen() {
+  const rangedAppts = filterApptsByRange(state.appointments);
+  const counts = { completed: 0, confirmed: 0, pending: 0, canceled: 0 };
+  rangedAppts.forEach(a => { if (counts[a.status] !== undefined) counts[a.status] += 1; });
+  const total = rangedAppts.length;
+  const circ = 2 * Math.PI * 52;
+  const seg = n => (total ? (n / total) * circ : 0);
+  const cComp = seg(counts.completed);
+  const cConf = seg(counts.confirmed);
+  const cPend = seg(counts.pending);
+  const cCanc = seg(counts.canceled);
+
+  document.getElementById('reportTotalSub').textContent = `${total} booking${total === 1 ? '' : 's'} in selected range`;
+  document.getElementById('reportDonutContainer').innerHTML = `
+    <svg width="132" height="132" viewBox="0 0 140 140">
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#eef1e8" stroke-width="17"/>
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#3f6b47" stroke-width="17" stroke-dasharray="${cComp.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 70 70)"/>
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#a31f74" stroke-width="17" stroke-dasharray="${cConf.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-cComp).toFixed(1)}" transform="rotate(-90 70 70)"/>
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#d8a23a" stroke-width="17" stroke-dasharray="${cPend.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(cComp + cConf)).toFixed(1)}" transform="rotate(-90 70 70)"/>
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#b9c3b6" stroke-width="17" stroke-dasharray="${cCanc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(cComp + cConf + cPend)).toFixed(1)}" transform="rotate(-90 70 70)"/>
+      <text x="70" y="67" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="24" font-weight="500" fill="#242b26">${total}</text>
+      <text x="70" y="84" text-anchor="middle" font-size="10.5" font-weight="500" fill="#8a958d">Total</text>
+    </svg>
+    <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; font-size:13px;">
+      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3f6b47; margin-right:6px;"></span>Completed <strong style="display:block; font-size:18px; color:#2f5237;">${counts.completed}</strong></div>
+      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#a31f74; margin-right:6px;"></span>Confirmed <strong style="display:block; font-size:18px; color:#a31f74;">${counts.confirmed}</strong></div>
+      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#d8a23a; margin-right:6px;"></span>Pending <strong style="display:block; font-size:18px; color:#8c5c00;">${counts.pending}</strong></div>
+      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#b9c3b6; margin-right:6px;"></span>Canceled <strong style="display:block; font-size:18px; color:#5a655d;">${counts.canceled}</strong></div>
+    </div>
+  `;
+
+  const comboMap = new Map();
+  rangedAppts.filter(a => a.status !== 'canceled').forEach(a => {
+    const k = a.service;
+    comboMap.set(k, (comboMap.get(k) || 0) + 1);
+  });
+  const colors = ['#3f6b47', '#a31f74', '#5e6f62', '#8ab08f'];
+  const popular = Array.from(comboMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const maxPop = popular[0]?.[1] || 1;
+  document.getElementById('popularityBarsContainer').innerHTML = popular.length ? popular.map(([label, cnt], idx) => `
+    <div>
+      <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+        <span style="font-weight:500;">${escapeHtml(label)}</span>
+        <span class="nowrap" style="font-weight:600; color:var(--green-deep);">${cnt} booking${cnt === 1 ? '' : 's'}</span>
+      </div>
+      <div style="height:7px; border-radius:999px; background:#edf1e7; overflow:hidden;">
+        <div style="height:100%; width:${Math.round((cnt / maxPop) * 100)}%; background:${colors[idx % colors.length]}; border-radius:999px;"></div>
+      </div>
+    </div>
+  `).join('') : `<div style="font-size:12px; color:var(--ink-muted);">No bookings yet in this period.</div>`;
+
+  const cardByClient = new Map(state.loyaltyCards.map(c => [c.client_id, c]));
+  const q = document.getElementById('clientSearchInput').value.trim().toLowerCase();
+  const rows = state.profiles
+    .filter(p => p.role === 'client')
+    .map(p => {
+      const cAppts = rangedAppts.filter(a => a.clientId === p.id && a.status !== 'canceled');
+      const latest = cAppts[cAppts.length - 1];
+      const card = cardByClient.get(p.id);
+      const loyalty = !card
+        ? 'No card'
+        : card.card_status === 'locked'
+          ? 'Locked'
+          : card.stamp_count >= 10
+            ? '10/10 Reward Ready'
+            : `${card.stamp_count}/10 Active`;
+      return {
+        name: p.full_name,
+        visits: cAppts.length,
+        service: latest ? latest.service : '—',
+        loyalty,
+        lastVisit: latest ? formatShortDate(latest.date) : '—'
+      };
+    })
+    .filter(c => !q || c.name.toLowerCase().includes(q) || c.service.toLowerCase().includes(q))
+    .sort((a, b) => b.visits - a.visits || a.name.localeCompare(b.name));
+
+  document.getElementById('clientRecordsBody').innerHTML = rows.length ? rows.map(c => `
+    <tr>
+      <td class="nowrap cell-main">${escapeHtml(c.name)}</td>
+      <td class="nowrap">${c.visits}</td>
+      <td>${escapeHtml(c.service)}</td>
+      <td class="nowrap"><span class="pill ${c.loyalty.includes('Reward') ? 'pill-magenta' : c.loyalty === 'Locked' ? 'pill-locked' : 'pill-confirmed'}">${escapeHtml(c.loyalty)}</span></td>
+      <td class="nowrap" style="color:var(--ink-secondary);">${escapeHtml(c.lastVisit)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" style="text-align:center; padding:26px; color:var(--ink-muted);">No client records yet. Registered clients will appear here automatically.</td></tr>`;
+}
+
+function exportReportsCsv() {
+  const ranged = filterApptsByRange(state.appointments);
+  if (!ranged.length) return showToast('No bookings to export yet.');
+  const rows = [['Booking Code', 'Date', 'Time', 'Client', 'Service', 'Therapist', 'Status', 'Price (PHP)', 'Stamped']];
+  ranged.forEach(a => {
+    rows.push([a.bookingCode || '', a.date, a.time, a.client, a.service, a.therapist || 'Assigned at Spa', a.status, a.pricePhp.toFixed(2), a.stamped ? 'Yes' : 'No']);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dialscent-bookings-${getManilaNow().isoDate}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported CSV summary.');
+}
+
+function syncSettingsPreview() {
+  document.getElementById('prevAddress').textContent = document.getElementById('setAddress').value || '—';
+  document.getElementById('prevHours').textContent = document.getElementById('setHours').value || '—';
+  document.getElementById('prevPhone').textContent = document.getElementById('setPhone').value || '—';
+  document.getElementById('prevFacebook').textContent = document.getElementById('setFacebook').value || '—';
+  document.getElementById('prevRewardRule').textContent = document.getElementById('setRewardRule').value || '—';
+}
+
+async function saveSpaSettings() {
+  const payload = {
+    spa_name: document.getElementById('setSpaName').value.trim(),
+    operating_hours: document.getElementById('setHours').value.trim(),
+    address: document.getElementById('setAddress').value.trim(),
+    phone: document.getElementById('setPhone').value.trim(),
+    facebook_page: document.getElementById('setFacebook').value.trim(),
+    reward_rule: document.getElementById('setRewardRule').value.trim(),
+    loyalty_guide: document.getElementById('setGuide').value
+  };
+  const { error } = await sb.from('spa_settings').update(payload).eq('id', 1);
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast('Spa settings saved.');
+}
+
+function renderAll() {
+  renderDashboard();
+  renderAppointments();
+  renderServices();
+  renderLoyaltyScreen();
+  renderReportsScreen();
+  syncSettingsPreview();
+}
+
+// =========================================================================
+// EVENT WIRING & BOOT
+// =========================================================================
+
+document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchScreen(btn.dataset.screen));
+});
+
+document.querySelectorAll('#apptStatusPills .tab-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#apptStatusPills .tab-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.apptStatusFilter = btn.dataset.status;
+    renderAppointments();
+  });
+});
+
+document.querySelectorAll('#serviceCatPills .tab-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#serviceCatPills .tab-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.serviceCategoryFilter = btn.dataset.cat;
+    renderServices();
+  });
+});
+
+document.getElementById('notifBellBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.getElementById('notifPopover').classList.toggle('open');
+});
+document.addEventListener('click', () => {
+  document.getElementById('notifPopover').classList.remove('open');
+});
+
+(async function boot() {
+  document.getElementById('topbarDateText').textContent = formatPrettyDate(getManilaNow().isoDate);
+  if (!sb) {
+    showToast('Supabase configuration missing.');
+    return;
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) {
+    const ok = await verifyOwnerProfileAndEnter(session.user, false);
+    if (ok) return;
+  }
+  switchScreen('login');
+})();

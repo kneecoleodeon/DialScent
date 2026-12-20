@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DialScent by Auly — Book &amp; Rewards</title>
+  <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
+  <link rel="icon" href="assets/dialscent-logo.png" type="image/png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-backdrop">
+    <div class="app-shell">
+
+      <!-- Desktop Left Navigation Sidebar (matches Owner Portal; hidden on mobile & auth screens) -->
+      <aside class="client-sidebar" id="clientSidebar" style="display:none;">
+        <div>
+          <div class="client-brand-block">
+            <button type="button" class="sidebar-hide-btn" id="clientSidebarHideBtn" onclick="toggleClientSidebar()" title="Hide menu" aria-expanded="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+            </button>
+            <button type="button" class="desktop-brand-btn" onclick="handleBottomTab('home')">
+              <img src="assets/dialscent-logo.png" alt="DialScent by Auly" class="desktop-brand-logo" />
+            </button>
+          </div>
+
+          <nav class="client-nav-list" aria-label="Primary navigation">
+            <button type="button" class="desktop-nav-tab active" data-tab="home" onclick="handleBottomTab('home')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              Home
+            </button>
+            <button type="button" class="desktop-nav-tab" data-tab="book" onclick="handleBottomTab('book')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Book
+            </button>
+            <button type="button" class="desktop-nav-tab" data-tab="about" onclick="handleBottomTab('about')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              About &amp; Services
+            </button>
+            <button type="button" class="desktop-nav-tab" data-tab="profile" onclick="handleBottomTab('profile')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              Profile
+            </button>
+          </nav>
+        </div>
+
+        <div class="client-sidebar-footer">
+          <div class="client-sidebar-user">
+            <div class="client-sidebar-avatar" id="sidebarClientInitial">?</div>
+            <div style="min-width:0;">
+              <div class="client-sidebar-name" id="sidebarClientName">Guest</div>
+              <div class="client-sidebar-role" id="sidebarClientRole">Guest</div>
+            </div>
+          </div>
+          <button type="button" class="desktop-auth-btn" id="desktopAuthBtn" onclick="showScreen('login')">Log in</button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Wrapper -->
+      <div class="client-main-area">
+        <!-- Desktop Top Utility Bar (Sidebar reopen toggle + Today's Date + Notifications) -->
+        <header class="desktop-topbar" id="desktopTopbar" style="display:none;">
+          <button type="button" class="m-circle-btn" id="clientSidebarOpenBtn" onclick="toggleClientSidebar()" title="Show menu" aria-expanded="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+          <div class="desktop-actions">
+            <span class="client-date-text" id="clientTopbarDate"></span>
+            <button type="button" class="m-circle-btn" onclick="openNotifSheet()" aria-label="Notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="m-unread-dot" id="notifDotDesktop" style="display:none;"></span>
+            </button>
+          </div>
+        </header>
+
+      <!-- 1. LOGIN SCREEN -->
+      <section class="m-screen active" id="screen-login">
+        <div class="m-scroll">
+          <div class="auth-center-wrap">
+            <div class="auth-logo-wrap">
+              <img src="assets/dialscent-logo.png" alt="DialScent by Auly" />
+            </div>
+            <h1 class="serif-h1" style="text-align:center;">Welcome back</h1>
+            <p class="m-sub" style="text-align:center; margin-bottom:20px;">Sign in to book appointments and track your rewards</p>
+
+            <form onsubmit="handleClientLogin(event)">
+              <div class="m-field">
+                <label class="m-label" for="loginEmail">Email</label>
+                <div class="m-input-box">
+                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                  <input class="m-input" id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+                </div>
+              </div>
+
+              <div class="m-field">
+                <label class="m-label" for="loginPwd">Password</label>
+                <div class="m-input-box">
+                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                  <input class="m-input" id="loginPwd" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                  <button type="button" class="m-eye-btn" onclick="togglePwd('loginPwd')" aria-label="Show or hide password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
+              </div>
+
+              <div style="text-align:right; margin:-2px 0 16px;">
+                <button type="button" class="m-link" style="text-decoration:underline; font-weight:500;" onclick="handleClientForgotPassword()">Forgot your password?</button>
+              </div>
+
+              <button type="submit" id="loginSubmitBtn" class="m-btn-primary">Log in</button>
+            </form>
+
+            <div class="auth-divider"><span>or continue with</span></div>
+            <div class="social-auth-grid">
+              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('google')">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z"/>
+                  <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22Z"/>
+                  <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
+                  <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
+                </svg>
+                Google
+              </button>
+              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('facebook')">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" fill="#1877F2"/>
+                  <path fill="#ffffff" d="M15.1 12.8h-2.1v7.2h-2.9v-7.2H8.6v-2.5h1.5V8.7c0-1.7 1-2.9 2.9-2.9h2.2v2.4h-1.4c-.6 0-.8.3-.8.9v1.2h2.3l-.2 2.5Z"/>
+                </svg>
+                Facebook
+              </button>
+            </div>
+
+            <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:16px;">
+              Don't have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('register')">Sign up</button>
+            </p>
+            <p style="text-align:center; margin-top:8px;">
+              <button type="button" class="m-link" style="font-size:11.5px; color:var(--green-deep); text-decoration:underline; font-weight:500;" onclick="showScreen('about')">Browse Services &amp; Spa Info</button>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. REGISTRATION SCREEN -->
+      <section class="m-screen" id="screen-register">
+        <div class="m-scroll">
+          <div class="auth-center-wrap">
+            <div class="auth-logo-wrap" style="margin-top:0; margin-bottom:8px;">
+              <img src="assets/dialscent-logo.png" alt="DialScent by Auly" style="height:60px;" />
+            </div>
+            <h1 class="serif-h1" style="text-align:center;">Create your account</h1>
+            <p class="m-sub" style="text-align:center; margin-bottom:14px;">Book faster and collect 10 stamps for a free sauna bath</p>
+
+            <form onsubmit="handleClientRegister(event)">
+              <div class="m-field">
+                <label class="m-label" for="regName">Full name</label>
+                <div class="m-input-box">
+                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                  <input class="m-input" id="regName" type="text" autocomplete="name" placeholder="Your full name" required />
+                </div>
+              </div>
+
+              <div class="m-field">
+                <label class="m-label" for="regEmail">Email</label>
+                <div class="m-input-box">
+                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                  <input class="m-input" id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" oninput="clearRegEmailWarning()" required />
+                </div>
+                <div id="regEmailWarning" class="m-inline-warning" role="alert" style="display:none;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <div>
+                    <strong>Email already in use</strong>
+                    <span id="regEmailWarningText">This email is already used. Please log in instead (or sign in with Google).</span><br/>
+                    <button type="button" class="m-inline-warn-btn" onclick="goToLoginWithEmail()">Go to Log in →</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="m-field">
+                <label class="m-label" for="regPhone">Phone number</label>
+                <div class="m-input-box">
+                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg></span>
+                  <input class="m-input" id="regPhone" type="tel" autocomplete="tel" placeholder="09XX-XXX-XXXX" required />
+                </div>
+              </div>
+
+              <div class="m-field">
+                <label class="m-label" for="regPwd">Password</label>
+                <div class="m-input-box">
+                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                  <input class="m-input" id="regPwd" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required />
+                  <button type="button" class="m-eye-btn" onclick="togglePwd('regPwd')" aria-label="Show or hide password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
+              </div>
+
+              <label style="display:flex; align-items:flex-start; gap:8px; font-size:11.5px; color:var(--ink-primary); margin:8px 0 14px; cursor:pointer;">
+                <input id="regTerms" type="checkbox" style="accent-color:var(--green-primary); width:16px; height:16px; margin-top:1px;" required />
+                <span>I agree to DialScent by Auly's booking terms and privacy notice.</span>
+              </label>
+
+              <button type="submit" id="regSubmitBtn" class="m-btn-primary">Create account</button>
+            </form>
+
+            <div class="auth-divider" style="margin:12px 0 10px;"><span>or sign up with</span></div>
+            <div class="social-auth-grid">
+              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('google')">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z"/>
+                  <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22Z"/>
+                  <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
+                  <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
+                </svg>
+                Google
+              </button>
+              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('facebook')">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" fill="#1877F2"/>
+                  <path fill="#ffffff" d="M15.1 12.8h-2.1v7.2h-2.9v-7.2H8.6v-2.5h1.5V8.7c0-1.7 1-2.9 2.9-2.9h2.2v2.4h-1.4c-.6 0-.8.3-.8.9v1.2h2.3l-.2 2.5Z"/>
+                </svg>
+                Facebook
+              </button>
+            </div>
+
+            <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:12px;">
+              Already have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('login')">Log in</button>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. EMAIL VERIFICATION (6-DIGIT OTP) -->
+      <section class="m-screen" id="screen-verify">
+        <div class="m-top-actions">
+          <button class="m-circle-btn" onclick="showScreen('register')" aria-label="Back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div></div>
+        </div>
+
+        <div class="m-scroll" style="justify-content:center; padding-bottom:36px;">
+          <div style="width:64px; height:64px; border-radius:50%; background:var(--green-sage); color:var(--green-primary); display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </div>
+
+          <h1 class="serif-h1" style="text-align:center;">Check your email</h1>
+          <p class="m-sub" style="text-align:center;">We sent a 6-digit verification code to</p>
+          <p id="verifyEmailText" style="text-align:center; margin:2px 0 4px; color:var(--magenta); font-weight:600; font-size:13px;"></p>
+          <p style="text-align:center; margin:0; font-size:11px; color:var(--ink-muted);">Enter the code from your inbox to activate your account</p>
+
+          <div class="otp-grid-6" id="otpGrid">
+            <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 1" />
+            <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 2" />
+            <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 3" />
+            <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 4" />
+            <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 5" />
+            <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 6" />
+          </div>
+
+          <button type="button" id="verifyOtpBtn" class="m-btn-primary" onclick="handleVerifyOtp()">Verify email</button>
+
+          <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:16px;">
+            Didn't get the code? <button type="button" class="m-link" style="text-decoration:underline;" onclick="handleResendOtp()">Resend</button>
+          </p>
+        </div>
+      </section>
+
+      <!-- 4. UNIFIED HOME SCREEN -->
+      <section class="m-screen has-nav" id="screen-home">
+        <div class="m-top-actions">
+          <button type="button" class="m-circle-btn" onclick="openMenuDrawer()" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+          <span class="m-mobile-date" id="mobileHomeDate"></span>
+          <button type="button" class="m-circle-btn" onclick="openNotifSheet()" aria-label="Notifications">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="m-unread-dot" id="notifDotHome" style="display:none;"></span>
+          </button>
+        </div>
+
+        <div class="m-scroll">
+          <div style="display:flex; align-items:center; justify-content:flex-start; gap:14px; margin-bottom:16px;">
+            <svg width="50" height="50" viewBox="0 0 36 36" fill="none" style="flex-shrink:0;" aria-hidden="true">
+              <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
+              <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
+              <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
+            </svg>
+            <div>
+              <div style="font-size:12.5px; color:var(--ink-secondary);" id="homeGreetingTime">Welcome,</div>
+              <div class="serif-name" id="homeGreetingName">Guest</div>
+              <div style="font-size:12px; color:var(--ink-primary); margin-top:2px;">Breathe in the calm today.</div>
+            </div>
+          </div>
+
+          <div class="home-desktop-grid">
+            <div class="home-col">
+              <div id="homeLoyaltyCardContainer"></div>
+            </div>
+            <div class="home-col">
+              <div class="m-sec-row home-upcoming-head">
+                <h2 class="m-sec-title">Upcoming appointment</h2>
+                <button class="m-link" onclick="showScreen('book-step1')">+ Book new</button>
+              </div>
+              <div id="homeUpcomingCard"></div>
+            </div>
+          </div>
+
+          <div class="m-sec-row">
+            <h2 class="m-sec-title">Explore menu categories</h2>
+            <button class="m-link" id="homeSeeAllServices" onclick="showScreen('about')">See all →</button>
+          </div>
+          <div class="m-cat-grid-2" id="homeCatGrid"></div>
+        </div>
+      </section>
+
+      <!-- 5. ABOUT & FULL SERVICES MENU -->
+      <section class="m-screen has-nav" id="screen-about">
+        <div class="m-top-actions" style="margin-bottom:10px;">
+          <button class="m-circle-btn" onclick="handleBackFromAbout()" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div style="text-align:center;">
+            <img src="assets/dialscent-logo.png" alt="DialScent by Auly" class="m-header-logo" />
+          </div>
+          <button class="m-circle-btn" onclick="openNotifSheet()" aria-label="Notifications"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="m-unread-dot" id="notifDotAbout" style="display:none;"></span></button>
+        </div>
+
+        <div class="m-scroll">
+          <div class="about-desktop-top">
+            <div class="about-map-card">
+              <div style="position:absolute; top:14px; left:14px; width:28%; height:36%; border-radius:10px; background:rgba(218,231,213,0.65);"></div>
+              <div style="position:absolute; right:14px; top:16px; width:34%; height:44%; border-radius:10px; background:rgba(218,231,213,0.5);"></div>
+              <div style="position:absolute; left:18px; bottom:14px; width:30%; height:26%; border-radius:10px; background:rgba(228,232,202,0.55);"></div>
+              <div style="position:absolute; top:56%; left:-5%; right:-5%; height:13px; background:#ffffff; border-top:1px dashed #c8d4c1; border-bottom:1px dashed #c8d4c1;"></div>
+              <div style="position:absolute; top:-5%; bottom:-5%; left:54%; width:13px; background:#ffffff; border-left:1px dashed #c8d4c1; border-right:1px dashed #c8d4c1;"></div>
+              <div style="position:absolute; top:26%; left:-5%; width:59%; height:7px; background:rgba(255,255,255,0.85);"></div>
+              <div class="map-pin-badge">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="#a31f74" style="filter:drop-shadow(0 3px 6px rgba(163,31,116,0.28));"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                <span class="map-pin-pill" id="aboutMapLabel">dialScent by Auly</span>
+              </div>
+              <a class="map-open-btn" id="aboutMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open in Maps</a>
+            </div>
+
+            <div class="about-contact-col">
+              <h2 class="m-sec-title" style="margin-bottom:8px;">Contact &amp; Hours</h2>
+              <div class="m-card" style="padding:12px 16px; margin-bottom:14px;">
+                <div class="info-icon-row">
+                  <span class="info-circle-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                  <div style="min-width:0;"><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Address</span><span id="aboutAddress" style="font-size:11.5px; font-weight:500;">Loading…</span></div>
+                </div>
+                <div class="info-icon-row">
+                  <span class="info-circle-ico" style="background:var(--olive-tile);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                  <div><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Operating Hours</span><strong id="aboutHours" style="font-size:12px; color:var(--green-deep);">Loading…</strong></div>
+                </div>
+                <div class="info-icon-row">
+                  <span class="info-circle-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg></span>
+                  <div style="flex:1; min-width:0;"><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Phone · Facebook</span><span id="aboutPhoneFb" style="font-size:12px; font-weight:600;">Loading…</span></div>
+                  <a id="aboutCallBtn" href="#" style="border:1px solid var(--green-primary); background:#fff; color:var(--green-deep); border-radius:999px; padding:5px 12px; font-size:11px; font-weight:600; text-decoration:none;">Call</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="m-sec-row" style="margin:4px 0 10px;">
+            <h2 class="m-sec-title">Offered services</h2>
+            <span style="font-size:11.5px; color:var(--ink-muted);" id="aboutCatCount"></span>
+          </div>
+          <div class="cat-pill-row" id="aboutCatPills"></div>
+          <div class="about-svc-list" id="aboutServiceList"></div>
+        </div>
+      </section>
+
+      <!-- 6. BOOK APPOINTMENT (SINGLE SCROLLING SCREEN) -->
+      <section class="m-screen has-nav" id="screen-book-step1">
+        <div class="m-top-actions" style="margin-bottom:8px;">
+          <button class="m-circle-btn" onclick="showScreen(clientState.session ? 'home' : 'about')" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">4 quick steps</span>
+        </div>
+
+        <div class="m-scroll">
+          <h1 class="serif-h1">Book an appointment</h1>
+          <p class="m-sub" style="margin-bottom:10px;">Scroll to pick your service, date, time, and staff.</p>
+
+          <div class="step-head"><span class="step-badge">1</span><span class="step-title">Choose a service</span><span class="step-hint" id="bookSvcScrollHint"></span></div>
+          <div class="cat-pill-row" id="bookCatPills"></div>
+          <div id="clientServiceChoices" class="svc-scroll-box"></div>
+
+          <div class="book-step2-grid">
+            <div>
+              <div class="step-head" style="margin-top:2px;"><span class="step-badge">2</span><span class="step-title">Pick a date</span></div>
+              <div class="m-card" style="padding:14px; margin-bottom:12px;">
+                <div class="cal-head-row">
+                  <button type="button" class="cal-month-btn" id="calPrevBtn" onclick="changeBookMonth(-1)" aria-label="Previous month">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <strong id="bookCalMonthLabel" style="font-size:13.5px; color:var(--green-deep);"></strong>
+                  <button type="button" class="cal-month-btn" onclick="changeBookMonth(1)" aria-label="Next month">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+                <div class="m-cal-grid" style="font-weight:700; color:var(--ink-muted); margin-bottom:5px; font-size:11px;">
+                  <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+                </div>
+                <div class="m-cal-grid" id="clientCalGrid"></div>
+              </div>
+            </div>
+
+            <div class="book-step2-right">
+              <div class="step-head"><span class="step-badge">3</span><span class="step-title">Pick a time</span></div>
+              <div class="slot-grid-2" id="clientTimeGrid"></div>
+
+              <div class="step-head"><span class="step-badge">4</span><span class="step-title">Choose a staff</span><span class="step-hint" id="bookTherAvailHint"></span></div>
+              <div id="clientTherapistContainer"></div>
+
+              <div class="m-card" style="margin-top:8px; padding:16px;">
+                <div style="font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:var(--ink-muted);">YOUR BOOKING</div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:3px 0;">
+                  <div id="bookSummarySvc" style="font-size:13.5px; font-weight:700; color:var(--magenta);">Select a service</div>
+                  <div id="bookSummaryPrice" style="font-size:13.5px; font-weight:700; white-space:nowrap;">₱0.00</div>
+                </div>
+                <div id="bookSummaryMeta" style="font-size:11.5px; color:var(--ink-secondary); margin-bottom:12px;"></div>
+                <button type="button" id="bookConfirmBtn" class="m-btn-primary" style="height:44px;" onclick="confirmClientBooking()">Book now</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. UNIFIED PROFILE SCREEN -->
+      <section class="m-screen has-nav" id="screen-profile">
+        <div class="m-top-actions" style="margin-bottom:8px;">
+          <button type="button" class="m-circle-btn" onclick="openMenuDrawer()" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+          <button type="button" class="m-circle-btn" onclick="openNotifSheet()" aria-label="Notifications">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="m-unread-dot" id="notifDotProfile" style="display:none;"></span>
+          </button>
+        </div>
+
+        <div class="m-scroll">
+          <div class="profile-desktop-grid">
+            <div class="profile-col-left">
+              <div style="text-align:center; margin-bottom:14px;">
+                <div id="profileAvatar" style="width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,#dae7d5,#b8cfb0); color:var(--green-deep); font-family:var(--font-serif); font-size:28px; display:inline-flex; align-items:center; justify-content:center;">?</div>
+                <div class="serif-name" id="profileGreeting" style="font-size:26px; margin-top:5px;">Hi!</div>
+                <button type="button" onclick="openEditProfileModal()" style="margin-top:6px; border:1px solid var(--border-input); background:#fff; border-radius:999px; padding:5px 15px; font-size:11.5px; font-weight:600; cursor:pointer;">Edit profile</button>
+              </div>
+
+              <h2 class="m-sec-title" style="margin-bottom:8px;">Contact information</h2>
+              <div class="m-card" style="padding:12px 16px; margin-bottom:14px;">
+                <div class="info-icon-row">
+                  <span class="info-circle-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                  <div><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Email</span><strong id="profileEmail">—</strong></div>
+                </div>
+                <div class="info-icon-row">
+                  <span class="info-circle-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg></span>
+                  <div><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Phone</span><strong id="profilePhone">—</strong></div>
+                </div>
+              </div>
+
+              <div id="profileLoyaltyContainer" style="margin-bottom:14px;"></div>
+            </div>
+
+            <div class="profile-col-right">
+              <div class="m-sec-row profile-appts-head" style="margin:6px 0 8px;">
+                <h2 class="m-sec-title">My appointments</h2>
+                <button class="m-link" onclick="showScreen('book-step1')">+ Book new</button>
+              </div>
+              <div id="profileApptList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;"></div>
+
+              <button type="button" class="m-btn-logout" style="margin-top:auto;" onclick="handleClientLogout()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Log out
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. LOYALTY CARD ACTIVATION -->
+      <section class="m-screen has-nav" id="screen-loyalty-unlock">
+        <div class="m-top-actions" style="margin-bottom:10px;">
+          <button class="m-circle-btn" onclick="showScreen('home')" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <button class="m-circle-btn" onclick="openNotifSheet()" aria-label="Notifications"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg></button>
+        </div>
+
+        <div class="m-scroll">
+          <h1 class="serif-h1">Loyalty Card</h1>
+          <p class="m-sub" style="margin-bottom:14px;">Enter the single-use code given at the spa to unlock stamp tracking.</p>
+
+          <div class="m-loyalty-card locked" style="margin-bottom:14px;">
+            <div class="m-loyalty-top">
+              <div class="m-loyalty-title">Loyalty Card</div>
+              <span class="m-locked-pill">Locked</span>
+            </div>
+            <div class="m-stamps-10">
+              <div class="m-stamp empty"></div><div class="m-stamp empty"></div><div class="m-stamp empty"></div><div class="m-stamp empty"></div><div class="m-stamp empty"></div>
+              <div class="m-stamp empty"></div><div class="m-stamp empty"></div><div class="m-stamp empty"></div><div class="m-stamp empty"></div><div class="m-stamp empty"></div>
+            </div>
+            <div style="font-size:11.5px; opacity:0.92;" id="unlockRewardRule">Collect 10 verified stamps for a FREE 30 mins Sauna Bath.</div>
+          </div>
+
+          <div class="m-card" style="padding:16px; margin-bottom:16px; font-size:12px; line-height:1.5;">
+            <div style="font-size:13.5px; font-weight:700; color:var(--green-deep); margin-bottom:6px;">How to unlock your card</div>
+            <div id="unlockGuideList" style="display:flex; flex-direction:column; gap:7px; color:var(--ink-primary);"></div>
+          </div>
+
+          <form onsubmit="unlockClientCard(event)">
+            <div class="m-field" style="margin-bottom:12px;">
+              <label class="m-label" for="unlockCodeInp">Card Code</label>
+              <div class="m-input-box">
+                <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+                <input class="m-input" id="unlockCodeInp" type="text" placeholder="Enter your single-use code" autocomplete="off" style="text-transform:uppercase;" required />
+              </div>
+            </div>
+            <button type="submit" id="unlockCardBtn" class="m-btn-primary">Unlock card</button>
+          </form>
+        </div>
+      </section>
+      </div><!-- /.client-main-area -->
+
+      <!-- Floating Bottom Navigation Bar -->
+      <nav class="m-bottom-nav" id="mBottomNav" style="display:none;">
+        <button class="m-nav-tab active" data-tab="home" onclick="handleBottomTab('home')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Home
+        </button>
+        <button class="m-nav-tab" data-tab="book" onclick="handleBottomTab('book')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Book
+        </button>
+        <button class="m-nav-tab" data-tab="about" onclick="handleBottomTab('about')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          About
+        </button>
+        <button class="m-nav-tab" data-tab="profile" onclick="handleBottomTab('profile')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </button>
+      </nav>
+
+      <!-- Notifications Sheet -->
+      <div class="m-sheet-backdrop" id="notifSheet" onclick="if(event.target===this) closeNotifSheet()">
+        <div class="m-sheet-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+            <strong style="font-size:15px;">Notifications</strong>
+            <div style="display:flex; gap:12px; align-items:center;">
+              <button type="button" id="notifMarkReadBtn" class="m-link" style="font-size:11px; color:var(--green-primary); display:none;" onclick="markAllNotificationsRead()">Mark read</button>
+              <button type="button" class="m-link" onclick="closeNotifSheet()">Close</button>
+            </div>
+          </div>
+          <div id="notifSheetList" style="font-size:12px; display:flex; flex-direction:column; gap:8px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Edit Profile Sheet -->
+      <div class="m-sheet-backdrop" id="editProfileSheet" onclick="if(event.target===this) closeEditProfileModal()">
+        <div class="m-sheet-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <strong style="font-size:15px;">Edit Profile</strong>
+            <button type="button" class="m-link" onclick="closeEditProfileModal()">Close</button>
+          </div>
+          <form onsubmit="handleSaveProfile(event)">
+            <div class="m-field">
+              <label class="m-label" for="editProfileName">Full name</label>
+              <div class="m-input-box">
+                <span class="m-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <input class="m-input" id="editProfileName" type="text" required />
+              </div>
+            </div>
+            <div class="m-field">
+              <label class="m-label" for="editProfilePhone">Phone number</label>
+              <div class="m-input-box">
+                <span class="m-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg></span>
+                <input class="m-input" id="editProfilePhone" type="tel" placeholder="09XX-XXX-XXXX" required />
+              </div>
+            </div>
+            <div class="m-modal-actions">
+              <button type="button" class="m-btn-ghost" onclick="closeEditProfileModal()">Cancel</button>
+              <button type="submit" id="editProfileSaveBtn" class="m-btn-primary" style="height:42px;">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Reschedule Appointment Sheet -->
+      <div class="m-sheet-backdrop" id="reschedSheet" onclick="if(event.target===this) closeReschedModal()">
+        <div class="m-sheet-card" style="overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:15px;">Reschedule Appointment</strong>
+            <button type="button" class="m-link" onclick="closeReschedModal()">Close</button>
+          </div>
+          <p id="reschedApptTitle" style="margin:0 0 10px; font-size:12px; color:var(--ink-secondary);"></p>
+          <form onsubmit="confirmRescheduleAppointment(event)">
+            <div class="m-field">
+              <label class="m-label" for="reschedDate">New Date</label>
+              <input class="resched-select" id="reschedDate" type="date" required onchange="refreshReschedSlots()" />
+            </div>
+            <div class="m-field">
+              <label class="m-label">Available Time Slots</label>
+              <div class="slot-grid-2" id="reschedTimeGrid" style="margin-bottom:4px;"></div>
+            </div>
+            <div class="m-field">
+              <label class="m-label" for="reschedTherapist">Therapist</label>
+              <select class="resched-select" id="reschedTherapist"></select>
+            </div>
+            <div class="m-modal-actions">
+              <button type="button" class="m-btn-ghost" onclick="closeReschedModal()">Cancel</button>
+              <button type="submit" id="reschedSaveBtn" class="m-btn-primary" style="height:42px;">Save new time</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Cancel Appointment Confirmation Sheet -->
+      <div class="m-sheet-backdrop" id="cancelApptSheet" onclick="if(event.target===this) closeCancelApptModal()">
+        <div class="m-sheet-card">
+          <strong style="font-size:15px; display:block; margin-bottom:6px;">Cancel appointment?</strong>
+          <p id="cancelApptSummary" style="margin:0; font-size:12px; color:var(--ink-secondary); line-height:1.45;"></p>
+          <div class="m-modal-actions">
+            <button type="button" class="m-btn-ghost" onclick="closeCancelApptModal()">Keep it</button>
+            <button type="button" id="cancelApptConfirmBtn" class="m-btn-danger" onclick="confirmCancelAppointment()">Yes, cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Password Recovery Reset Sheet -->
+      <div class="m-sheet-backdrop" id="resetPwdSheet">
+        <div class="m-sheet-card">
+          <strong style="font-size:15px; display:block; margin-bottom:4px;">Set a new password</strong>
+          <p style="margin:0 0 12px; font-size:12px; color:var(--ink-secondary);">Choose a strong password (at least 8 characters).</p>
+          <form onsubmit="handleUpdatePassword(event)">
+            <div class="m-field">
+              <label class="m-label" for="newRecoveryPwd">New password</label>
+              <div class="m-input-box">
+                <span class="m-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input class="m-input" id="newRecoveryPwd" type="password" minlength="8" placeholder="At least 8 characters" required />
+                <button type="button" class="m-eye-btn" onclick="togglePwd('newRecoveryPwd')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <button type="submit" id="saveRecoveryPwdBtn" class="m-btn-primary">Update password</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Quick Menu Drawer -->
+      <div class="m-drawer-backdrop" id="menuDrawer" onclick="if(event.target===this) closeMenuDrawer()">
+        <div class="m-drawer-panel">
+          <div class="m-drawer-head">
+            <img src="assets/dialscent-logo.png" alt="DialScent by Auly" class="m-header-logo" />
+            <button type="button" class="m-circle-btn" onclick="closeMenuDrawer()" aria-label="Close menu">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="m-drawer-user" id="drawerUserBox"></div>
+          <nav class="m-drawer-nav" id="drawerNavList"></nav>
+          <div style="margin-top:auto;" id="drawerFooterAction"></div>
+        </div>
+      </div>
+
+      <div class="m-toast" id="mToast"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

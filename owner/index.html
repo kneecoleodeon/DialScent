@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DialScent by Auly — Owner Portal</title>
+  <link rel="icon" href="../assets/dialscent-logo.png" type="image/png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="login-mode">
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-block">
+          <a href="#dashboard" class="brand-wordmark" data-nav="dashboard">
+            <img src="../assets/dialscent-logo.png" alt="DialScent by Auly" class="sidebar-brand-logo" />
+          </a>
+          <button class="sidebar-hide-btn" id="sidebarHideBtn" onclick="toggleSidebar()" title="Hide menu" aria-expanded="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+        </div>
+
+        <nav class="nav-list" id="sidebarNav">
+          <button class="nav-item active" data-screen="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            Dashboard
+          </button>
+          <button class="nav-item" data-screen="appointments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Appointments
+            <span class="nav-badge" id="pendingNavBadge" style="display:none;">0</span>
+          </button>
+          <button class="nav-item" data-screen="services">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            Services &amp; Schedules
+          </button>
+          <button class="nav-item" data-screen="loyalty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            Loyalty &amp; Card Codes
+          </button>
+          <button class="nav-item" data-screen="reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Clients &amp; Reports
+          </button>
+          <button class="nav-item" data-screen="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            Spa Settings
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="owner-row">
+          <div class="owner-avatar" id="ownerAvatarInitial">A</div>
+          <div>
+            <div class="owner-name" id="sidebarOwnerName">Owner</div>
+            <div class="owner-role">Spa Owner</div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="openLogoutModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Log out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Desktop Workspace -->
+    <main class="main-area">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <button class="icon-circle-btn" id="sidebarOpenBtn" onclick="toggleSidebar()" title="Show menu" aria-expanded="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+          <svg id="brandEmblem" width="46" height="46" viewBox="0 0 36 36" fill="none" style="flex-shrink:0;" aria-hidden="true">
+            <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
+            <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
+            <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
+          </svg>
+          <div>
+            <div class="topbar-title-row">
+              <h1 class="page-title" id="pageTitle">Welcome</h1>
+            </div>
+            <div class="page-subtitle" id="pageSubtitle">Breathe in the calm today.</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="date-text" id="topbarDateText"></span>
+          <a class="quick-link-pill" href="../index.html" target="_blank" rel="noopener noreferrer">Client App ↗</a>
+          <button class="btn-primary" id="topPrimaryCta" onclick="handleTopCta()">+ Issue Card Code</button>
+          <button class="icon-circle-btn" id="notifBellBtn" title="Notifications">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="unread-dot" id="notifUnreadDot" style="display:none;"></span>
+          </button>
+
+          <div class="notif-popover" id="notifPopover">
+            <div class="card-header" style="margin-bottom:8px; align-items:center;">
+              <div class="card-title" style="font-size:14px;">Notifications</div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="pill pill-magenta" id="notifCountPill">0 new</span>
+                <button type="button" class="link-action" id="notifMarkAllBtn" style="font-size:11px; display:none;" onclick="markAllOwnerNotifsRead()">Mark read</button>
+              </div>
+            </div>
+            <div id="notifPopoverList"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SCREEN 1: OWNER LOGIN -->
+      <section class="screen-view active" id="view-login">
+        <div class="login-wrapper">
+          <div class="login-status-banner" id="logoutSuccessBanner">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            You have been logged out securely.
+          </div>
+
+          <div class="login-card">
+            <div class="login-logo-box">
+              <img src="../assets/dialscent-logo.png" alt="DialScent by Auly" class="login-logo-img" />
+              <span class="pill pill-sage">Owner Portal</span>
+            </div>
+
+            <h1 class="login-heading">Welcome back</h1>
+            <p class="login-sub">Sign in to manage DialScent by Auly</p>
+
+            <form onsubmit="handleAdminLogin(event)">
+              <div class="login-field">
+                <label for="loginEmail">Email</label>
+                <div class="input-with-icon">
+                  <span class="lead-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                  </span>
+                  <input id="loginEmail" type="email" autocomplete="email" placeholder="owner@yourdomain.com" required />
+                </div>
+              </div>
+
+              <div class="login-field">
+                <label for="loginPassword">Password</label>
+                <div class="input-with-icon">
+                  <span class="lead-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                  <button type="button" id="loginPasswordToggle" class="eye-toggle-btn" onclick="toggleLoginPassword()" title="Show password" aria-label="Show password">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="login-forgot-row">
+                <button type="button" class="login-forgot-link" onclick="handleForgotPassword()">Forgot your password?</button>
+              </div>
+
+              <button type="submit" class="login-submit-btn" id="loginSubmitBtn">Log in</button>
+            </form>
+
+            <div class="login-foot-note">
+              Owner account access only · Secured by Supabase Auth &amp; RLS
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: DASHBOARD -->
+      <section class="screen-view" id="view-dashboard">
+        <div class="kpi-grid-3">
+          <div class="kpi-card">
+            <div>
+              <div class="kpi-label">Today's Bookings</div>
+              <div class="kpi-value" id="kpiTotalAppts">0</div>
+              <div class="kpi-foot" id="kpiApptsFoot">0 pending · 0 confirmed</div>
+            </div>
+            <div class="kpi-icon tint-sage">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div>
+              <div class="kpi-label">Active Loyalty Cards</div>
+              <div class="kpi-value" id="kpiActiveCards">0</div>
+              <div class="kpi-foot" id="kpiActiveCardsFoot">0 ready for FREE 30 mins Sauna Bath</div>
+            </div>
+            <div class="kpi-icon tint-blush">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div>
+              <div class="kpi-label">Spa Menu Services</div>
+              <div class="kpi-value" id="kpiActiveServices">0</div>
+              <div class="kpi-foot" id="kpiTherapistsFoot">0 therapists available</div>
+            </div>
+            <div class="kpi-icon tint-olive">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2-main">
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" id="dashBookingsTitle">Today's Bookings</h2>
+                  <div class="card-subtitle" id="dashBookingsSub">Confirm bookings or credit stamps</div>
+                </div>
+                <button class="link-action" onclick="switchScreen('appointments')">See all →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Client</th>
+                      <th>Service</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboardQueueBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="margin-bottom:8px;">
+                <h2 class="card-title">Recent Updates</h2>
+              </div>
+              <div id="dashboardAlertList"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="loyalty-hero">
+              <div class="loyalty-hero-top">
+                <div class="loyalty-hero-title">Loyalty Summary</div>
+                <div class="loyalty-hero-brand">10-stamp card</div>
+              </div>
+              <div class="loyalty-metric-grid">
+                <div class="loyalty-metric-box">
+                  <strong id="dashActiveCardCount">0</strong>
+                  <span>Active</span>
+                </div>
+                <div class="loyalty-metric-box">
+                  <strong id="dashLockedCardCount">0</strong>
+                  <span>Locked</span>
+                </div>
+                <div class="loyalty-metric-box">
+                  <strong id="dashRewardReadyCount">0</strong>
+                  <span>Ready</span>
+                </div>
+              </div>
+              <div class="loyalty-hero-foot">
+                <span id="dashUnusedCodesFoot">0 unused codes</span>
+                <button class="btn-secondary btn-sm" style="background:#fff; border:none;" onclick="switchScreen('loyalty')">
+                  Manage Loyalty Card
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="card cal-compact" style="padding:16px 18px;">
+              <div class="cal-header">
+                <div class="cal-month-title" id="dashCalMonthLabel"></div>
+                <div class="cal-nav-group">
+                  <button class="cal-nav-btn" onclick="changeCalMonth(-1)" title="Previous month">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <button class="cal-nav-btn" onclick="changeCalMonth(1)" title="Next month">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="cal-weekdays">
+                <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+              </div>
+              <div class="cal-days" id="dashCalDaysGrid"></div>
+              <div class="cal-footer">
+                <span id="dashCalSummary">0 bookings on selected day</span>
+                <button class="link-action" onclick="jumpToToday()">Today</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: APPOINTMENTS -->
+      <section class="screen-view" id="view-appointments">
+        <div class="toolbar-row">
+          <div class="tab-pills" id="apptStatusPills">
+            <button class="tab-pill active" data-status="all">All (0)</button>
+            <button class="tab-pill" data-status="pending">Pending</button>
+            <button class="tab-pill" data-status="confirmed">Confirmed</button>
+            <button class="tab-pill" data-status="completed">Completed</button>
+            <button class="tab-pill" data-status="canceled">Canceled</button>
+          </div>
+          <div class="toolbar-controls">
+            <select class="select-control" id="apptTherapistFilter" onchange="renderAppointments()">
+              <option value="all">All Therapists</option>
+            </select>
+            <input class="input-control" id="apptSearchInput" type="text" placeholder="Search client or service..." oninput="renderAppointments()" style="width:220px;" />
+          </div>
+        </div>
+
+        <div class="grid-split-inspector">
+          <div class="card" style="padding:18px;">
+            <div class="cal-header">
+              <div class="cal-month-title" id="calMonthLabel"></div>
+              <div class="cal-nav-group">
+                <button class="cal-nav-btn" onclick="changeCalMonth(-1)" title="Previous month">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button class="cal-nav-btn" onclick="changeCalMonth(1)" title="Next month">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="cal-weekdays">
+              <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+            </div>
+            <div class="cal-days" id="calDaysGrid"></div>
+            <div class="cal-footer">
+              <span id="calDaySummary">0 bookings</span>
+              <button class="link-action" onclick="jumpToToday()">Today</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="apptDayHeading"></h2>
+                <div class="card-subtitle">Select any booking to manage status, therapist, or stamp</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Client</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="apptTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" id="apptInspectorCard">
+            <div class="card-header">
+              <h2 class="card-title">Booking Details</h2>
+              <span class="pill pill-locked" id="inspStatusPill">—</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:14px;" id="apptInspectorContent"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: SERVICES & SCHEDULES -->
+      <section class="screen-view" id="view-services">
+        <div class="toolbar-row">
+          <div class="tab-pills" id="serviceCatPills">
+            <button class="tab-pill active" data-cat="Massage Menu">Massage Menu (0)</button>
+            <button class="tab-pill" data-cat="Spa Combos">Spa Combos (0)</button>
+            <button class="tab-pill" data-cat="Hotel & Home">Hotel &amp; Home (0)</button>
+            <button class="tab-pill" data-cat="Hotel & Home Combos">Hotel &amp; Home Combos (0)</button>
+          </div>
+        </div>
+
+        <div class="grid-services">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Spa Services</h2>
+                <div class="card-subtitle">Toggle visibility, update rates, or remove items</div>
+              </div>
+            </div>
+            <div class="service-list" id="serviceCatalogGrid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="align-items:center;">
+              <div>
+                <h2 class="card-title">Therapist Schedules</h2>
+                <div class="card-subtitle" id="therapistScheduleSub">0 therapists on schedule</div>
+              </div>
+              <button class="btn-secondary btn-sm" onclick="openTherapistModal()">+ Add Therapist</button>
+            </div>
+            <div id="therapistScheduleList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: LOYALTY & CARD CODES -->
+      <section class="screen-view" id="view-loyalty">
+        <div class="grid-2-equal">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Single-Use Card Codes</h2>
+                <div class="card-subtitle">Give a code in-spa to unlock a Client's new loyalty card</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Status</th>
+                    <th>Client</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="cardCodeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="align-items:center;">
+              <div>
+                <h2 class="card-title">Verify Client Card</h2>
+                <div class="card-subtitle">Award +1 stamp or redeem reward</div>
+              </div>
+              <select class="select-control" id="loyaltyClientSelect" style="padding:6px 10px; font-size:12px;"></select>
+            </div>
+
+            <div class="loyalty-hero" id="loyaltyPreviewCard" style="margin-bottom:14px;"></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;" id="loyaltyActionBar"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Stamp &amp; Reward History</h2>
+              <div class="card-subtitle">Record of every stamp earned and free sauna redeemed</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Client</th>
+                  <th>Activity</th>
+                  <th>Change</th>
+                  <th>Verified By</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 6: CLIENTS & REPORTS -->
+      <section class="screen-view" id="view-reports">
+        <div class="toolbar-row">
+          <div class="toolbar-controls">
+            <select class="select-control" id="reportsRangeSelect" onchange="renderReportsScreen()">
+              <option value="all">All Time</option>
+              <option value="month">This Month</option>
+              <option value="30d">Last 30 Days</option>
+              <option value="today">Today</option>
+            </select>
+          </div>
+          <div class="toolbar-controls">
+            <input class="input-control" id="clientSearchInput" type="text" placeholder="Search client or service..." oninput="renderReportsScreen()" style="width:220px;" />
+          </div>
+        </div>
+
+        <div id="reportsDataBody" style="display:flex; flex-direction:column; gap:18px;">
+          <div class="grid-2-equal">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Booking Summary</h2>
+                  <div class="card-subtitle" id="reportTotalSub">0 total bookings</div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:28px;" id="reportDonutContainer"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Most-Booked Services</h2>
+                  <div class="card-subtitle">Top requested treatments</div>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:11px;" id="popularityBarsContainer"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Clients &amp; Repeat Visits</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>Visits</th>
+                    <th>Favorite Service</th>
+                    <th>Loyalty Card</th>
+                    <th>Last Visit</th>
+                  </tr>
+                </thead>
+                <tbody id="clientRecordsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 7: SPA SETTINGS & ACCOUNT SECURITY -->
+      <section class="screen-view" id="view-settings">
+        <div class="grid-settings">
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Spa Information</h2>
+                  <div class="card-subtitle">Updates show immediately on the Client About page</div>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="setSpaName">Spa Name</label>
+                  <input class="input-control" id="setSpaName" oninput="syncSettingsPreview()" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="setHours">Operating Hours</label>
+                  <input class="input-control" id="setHours" oninput="syncSettingsPreview()" />
+                </div>
+                <div class="form-field full">
+                  <label class="form-label" for="setAddress">Physical Address</label>
+                  <input class="input-control" id="setAddress" oninput="syncSettingsPreview()" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="setPhone">Phone Number</label>
+                  <input class="input-control" id="setPhone" oninput="syncSettingsPreview()" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="setFacebook">Facebook Page</label>
+                  <input class="input-control" id="setFacebook" oninput="syncSettingsPreview()" />
+                </div>
+                <div class="form-field full">
+                  <label class="form-label" for="setRewardRule">Loyalty Reward Rule</label>
+                  <input class="input-control" id="setRewardRule" oninput="syncSettingsPreview()" />
+                </div>
+                <div class="form-field full">
+                  <label class="form-label" for="setGuide">How Clients Unlock Their Card</label>
+                  <textarea class="textarea-control" id="setGuide" rows="3" oninput="syncSettingsPreview()"></textarea>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-card);">
+                <span style="font-size:11.5px; color:var(--ink-muted);" id="settingsUpdatedAt">Synced with Supabase</span>
+                <button class="btn-primary" onclick="saveSpaSettings()">Save Changes</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Owner Account Security</h2>
+                  <div class="card-subtitle">Change your login password anytime</div>
+                </div>
+              </div>
+              <form onsubmit="changeOwnerPassword(event)">
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label class="form-label" for="ownerNewPwd">New Password</label>
+                    <input class="input-control" id="ownerNewPwd" type="password" minlength="8" placeholder="At least 8 characters" required />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="ownerConfirmPwd">Confirm Password</label>
+                    <input class="input-control" id="ownerConfirmPwd" type="password" minlength="8" placeholder="Re-enter new password" required />
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                  <button type="submit" class="btn-secondary" id="ownerSavePwdBtn">Update Password</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="card-title">Client About Preview</h2>
+                <div class="card-subtitle">Live mobile view</div>
+              </div>
+            </div>
+
+            <div class="phone-preview-shell">
+              <div class="phone-logo-header">
+                <img src="../assets/dialscent-logo.png" alt="DialScent by Auly" style="height:32px; width:auto; display:inline-block;" />
+              </div>
+
+              <div class="phone-map-card">
+                <div class="phone-map-road-h"></div>
+                <div class="phone-map-road-v"></div>
+                <div class="phone-map-pin">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#a31f74"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                </div>
+                <span class="phone-map-pill">Open in Maps</span>
+              </div>
+
+              <div style="font-size:12px; font-weight:600; color:var(--green-deep); margin-bottom:6px;">Contact information</div>
+              <div class="phone-info-card" style="margin-bottom:8px;">
+                <div class="phone-info-row">
+                  <span class="kpi-icon tint-sage" style="width:24px; height:24px; border-radius:50%;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </span>
+                  <div>
+                    <div style="font-size:10px; color:var(--ink-muted);">Address</div>
+                    <div id="prevAddress" style="font-weight:500;">—</div>
+                  </div>
+                </div>
+                <div class="phone-info-row">
+                  <span class="kpi-icon tint-olive" style="width:24px; height:24px; border-radius:50%;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </span>
+                  <div>
+                    <div style="font-size:10px; color:var(--ink-muted);">Hours</div>
+                    <div id="prevHours" style="font-weight:600; color:var(--green-deep);">—</div>
+                  </div>
+                </div>
+                <div class="phone-info-row" style="align-items:center;">
+                  <span class="kpi-icon tint-sage" style="width:24px; height:24px; border-radius:50%;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+                  </span>
+                  <div style="flex:1;">
+                    <div style="font-size:10px; color:var(--ink-muted);">Phone</div>
+                    <div id="prevPhone" style="font-weight:600;">—</div>
+                  </div>
+                  <span style="border:1px solid var(--green-primary); color:var(--green-deep); padding:2px 9px; border-radius:999px; font-size:10px; font-weight:600;">Call</span>
+                </div>
+                <div class="phone-info-row" style="align-items:center;">
+                  <span class="kpi-icon tint-sage" style="width:24px; height:24px; border-radius:50%; font-weight:800; font-size:12px;">f</span>
+                  <div>
+                    <div style="font-size:10px; color:var(--ink-muted);">Facebook</div>
+                    <div id="prevFacebook" style="font-weight:600; color:var(--magenta);">—</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="phone-info-card" style="background:#f4f8f1; font-size:10.5px;">
+                <div style="font-weight:600; color:var(--green-deep);">Loyalty Reward</div>
+                <div id="prevRewardRule" style="color:var(--ink-secondary); line-height:1.35;">—</div>
+              </div>
+
+              <div class="phone-bottom-nav">
+                <div>Home</div>
+                <div>Book</div>
+                <div class="active-tab">About</div>
+                <div>Profile</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Update Service Modal -->
+  <div class="modal-backdrop" id="serviceModal">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="serviceModalTitle">Add New Service</h3>
+          <div class="card-subtitle">Shown in the Client booking menu right away</div>
+        </div>
+        <button class="btn-secondary btn-sm" onclick="closeServiceModal()">Close</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label class="form-label" for="newSvcName">Service Name</label>
+          <input class="input-control" id="newSvcName" placeholder="e.g., Signature Body Massage" />
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="newSvcCat">Menu Category</label>
+          <select class="select-control" id="newSvcCat">
+            <option>Massage Menu</option>
+            <option>Spa Combos</option>
+            <option>Hotel &amp; Home</option>
+            <option>Hotel &amp; Home Combos</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="svcPriceInput">Base Price (PHP)</label>
+          <input class="input-control" id="svcPriceInput" type="number" min="1" step="0.01" placeholder="398" oninput="suggestRateText()" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="svcDurationInput">Duration (mins)</label>
+          <input class="input-control" id="svcDurationInput" type="number" min="15" step="15" value="60" oninput="suggestRateText()" />
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="svcRateInput">Display Rate Text</label>
+          <input class="input-control" id="svcRateInput" placeholder="Auto-filled from duration &amp; price" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn-secondary" onclick="closeServiceModal()">Cancel</button>
+        <button class="btn-primary" id="serviceModalSaveBtn" onclick="saveServiceModal()">Save Service</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Service Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteServiceModal">
+    <div class="logout-modal-card">
+      <div class="logout-icon-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </div>
+      <h2 class="logout-modal-title">Delete service?</h2>
+      <p class="logout-modal-desc" id="deleteServiceDesc">Remove this service from your menu? Past appointment records remain safe.</p>
+      <div class="logout-modal-actions">
+        <button class="btn-logout-cancel" onclick="closeDeleteServiceModal()">Cancel</button>
+        <button class="btn-logout-confirm" onclick="confirmDeleteService()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Unused Card Code Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteCodeModal">
+    <div class="logout-modal-card">
+      <div class="logout-icon-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </div>
+      <h2 class="logout-modal-title">Delete unused card code?</h2>
+      <p class="logout-modal-desc" id="deleteCodeDesc"></p>
+      <div class="logout-modal-actions">
+        <button class="btn-logout-cancel" onclick="closeDeleteCodeModal()">Cancel</button>
+        <button class="btn-logout-confirm" onclick="confirmDeleteCardCode()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Update Therapist Modal -->
+  <div class="modal-backdrop" id="therapistModal">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="therapistModalTitle">Add Therapist</h3>
+          <div class="card-subtitle">Set therapist name and shift hours shown in the Client App</div>
+        </div>
+        <button class="btn-secondary btn-sm" onclick="closeTherapistModal()">Close</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label class="form-label" for="therNameInput">Therapist Name</label>
+          <input class="input-control" id="therNameInput" placeholder="e.g., Ate Lorna" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="therStartInput">Shift Start</label>
+          <input class="input-control" id="therStartInput" type="time" value="10:00" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="therEndInput">Shift End</label>
+          <input class="input-control" id="therEndInput" type="time" value="22:00" />
+        </div>
+        <div class="form-field full">
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" id="therAvailInput" checked style="accent-color:var(--green-primary); width:16px; height:16px;" />
+            <span>Available for client bookings</span>
+          </label>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn-secondary" onclick="closeTherapistModal()">Cancel</button>
+        <button class="btn-primary" id="therapistModalSaveBtn" onclick="saveTherapistModal()">Save Therapist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Therapist Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteTherapistModal">
+    <div class="logout-modal-card">
+      <div class="logout-icon-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </div>
+      <h2 class="logout-modal-title">Remove therapist?</h2>
+      <p class="logout-modal-desc" id="deleteTherapistDesc">Remove this therapist from the booking schedule? Past appointments remain intact.</p>
+      <div class="logout-modal-actions">
+        <button class="btn-logout-cancel" onclick="closeDeleteTherapistModal()">Cancel</button>
+        <button class="btn-logout-confirm" onclick="confirmDeleteTherapist()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Walk-in Booking Modal -->
+  <div class="modal-backdrop" id="bookingModal">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">New Walk-in Booking</h3>
+          <div class="card-subtitle">Automatically checks therapist slot availability</div>
+        </div>
+        <button class="btn-secondary btn-sm" onclick="closeBookingModal()">Close</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label" for="newBookClient">Client Name</label>
+          <input class="input-control" id="newBookClient" placeholder="Guest full name" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="newBookPhone">Phone Number</label>
+          <input class="input-control" id="newBookPhone" placeholder="09XX-XXX-XXXX" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="newBookDate">Date</label>
+          <input class="input-control" id="newBookDate" type="date" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="newBookTime">Time Slot</label>
+          <select class="select-control" id="newBookTime"></select>
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="newBookService">Service</label>
+          <select class="select-control" id="newBookService"></select>
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="newBookTherapist">Therapist</label>
+          <select class="select-control" id="newBookTherapist"></select>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn-secondary" onclick="closeBookingModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveNewBooking()">Confirm Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Logout Confirmation Modal -->
+  <div class="modal-backdrop" id="logoutModal">
+    <div class="logout-modal-card">
+      <div class="logout-icon-circle">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </div>
+      <h2 class="logout-modal-title">Log out of Owner Portal?</h2>
+      <p class="logout-modal-desc">Your session will end securely. Sign in again anytime to manage bookings and loyalty cards.</p>
+      <div class="logout-modal-actions">
+        <button class="btn-logout-cancel" onclick="closeLogoutModal()">Cancel</button>
+        <button class="btn-logout-confirm" onclick="confirmAdminLogout()">Log out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastEl"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

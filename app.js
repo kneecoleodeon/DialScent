@@ -1,0 +1,1724 @@
+// DialScent by Auly — Production Client Web App
+// Connected live to Supabase (2-Role SRS Architecture: Client & Owner)
+
+const CATEGORY_DEFS = [
+  { id: 'Massage Menu', label: 'Massage Menu', tint: 'tile-sage' },
+  { id: 'Spa Combos', label: 'Spa Combos', tint: 'tile-blush' },
+  { id: 'Hotel & Home', label: 'Hotel & Home', tint: 'tile-olive' },
+  { id: 'Hotel & Home Combos', label: 'H&H Combos', tint: 'tile-cream' }
+];
+
+const TIME_SLOTS = [
+  { label: '10:00 AM', range: '10:00 AM – 11:00 AM', start: '10:00:00' },
+  { label: '11:00 AM', range: '11:00 AM – 12:00 NN', start: '11:00:00' },
+  { label: '12:00 PM', range: '12:00 PM – 1:00 PM', start: '12:00:00' },
+  { label: '1:00 PM', range: '1:00 PM – 2:00 PM', start: '13:00:00' },
+  { label: '2:00 PM', range: '2:00 PM – 3:00 PM', start: '14:00:00' },
+  { label: '3:00 PM', range: '3:00 PM – 4:00 PM', start: '15:00:00' },
+  { label: '4:00 PM', range: '4:00 PM – 5:00 PM', start: '16:00:00' },
+  { label: '5:00 PM', range: '5:00 PM – 6:00 PM', start: '17:00:00' },
+  { label: '6:00 PM', range: '6:00 PM – 7:00 PM', start: '18:00:00' },
+  { label: '7:00 PM', range: '7:00 PM – 8:00 PM', start: '19:00:00' },
+  { label: '8:00 PM', range: '8:00 PM – 9:00 PM', start: '20:00:00' },
+  { label: '9:00 PM', range: '9:00 PM – 10:00 PM', start: '21:00:00' }
+];
+
+const sb = (window.supabase && window.DIALSCENT_SUPABASE_URL && window.DIALSCENT_SUPABASE_PUBLISHABLE_KEY)
+  ? window.supabase.createClient(window.DIALSCENT_SUPABASE_URL, window.DIALSCENT_SUPABASE_PUBLISHABLE_KEY)
+  : null;
+
+function getManilaNow() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(new Date());
+  const map = {};
+  parts.forEach(p => { map[p.type] = p.value; });
+  const hour = map.hour === '24' ? '00' : map.hour;
+  return {
+    year: Number(map.year),
+    month: Number(map.month),
+    day: Number(map.day),
+    isoDate: `${map.year}-${map.month}-${map.day}`,
+    time: `${hour}:${map.minute}:${map.second}`
+  };
+}
+
+const initNow = getManilaNow();
+
+const clientState = {
+  screen: 'login',
+  session: null,
+  profile: null,
+  loyaltyCard: null,
+  loyaltyTx: [],
+  loyaltyHistoryOpen: false,
+  services: [],
+  therapists: [],
+  spaSettings: null,
+  appointments: [],
+  notifications: [],
+  bookedSlots: [],
+  aboutCat: 'Massage Menu',
+  bookCat: 'Massage Menu',
+  selectedServiceId: null,
+  selectedTherapistId: null,
+  calYear: initNow.year,
+  calMonth: initNow.month, // 1..12
+  selectedDate: initNow.isoDate,
+  selectedTimeStart: null,
+  pendingVerifyEmail: '',
+  pendingCancelApptId: null,
+  pendingReschedApptId: null,
+  reschedBookedSlots: [],
+  reschedTimeStart: null,
+  realtimeChannel: null,
+  catalogChannel: null
+};
+
+// =========================================================================
+// HELPERS
+// =========================================================================
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showClientToast(msg) {
+  const el = document.getElementById('mToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._cToast);
+  window._cToast = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function formatPhp(amount) {
+  return '₱' + Number(amount || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function formatPhpShort(amount) {
+  return '₱' + Number(amount || 0).toLocaleString('en-PH', { maximumFractionDigits: 0 });
+}
+
+function toIsoDate(y, m, d) {
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function parseIsoDateParts(dateStr) {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  const dt = new Date(y || 2026, (m || 1) - 1, d || 1);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return {
+    mon: months[dt.getMonth()],
+    day: String(dt.getDate()),
+    year: String(dt.getFullYear()),
+    full: `${days[dt.getDay()]}, ${months[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`
+  };
+}
+
+function formatMonthLabel(year, month1) {
+  return new Date(year, month1 - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+function formatTime12(timeStr) {
+  if (!timeStr) return '';
+  const parts = String(timeStr).split(':');
+  let h = Number(parts[0]);
+  const m = parts[1] || '00';
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ampm}`;
+}
+
+function formatRelativeTime(isoStr) {
+  if (!isoStr) return '';
+  const diffMs = Date.now() - new Date(isoStr).getTime();
+  const mins = Math.max(0, Math.floor(diffMs / 60000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function maskEmail(email) {
+  if (!email || !email.includes('@')) return email || '—';
+  const [local, domain] = email.split('@');
+  if (local.length <= 2) return `${local[0] || '*'}*@${domain}`;
+  return `${local[0]}${'*'.repeat(Math.min(7, local.length - 2))}${local[local.length - 1]}@${domain}`;
+}
+
+function maskPhone(phone) {
+  if (!phone) return 'Not set';
+  const digits = String(phone).replace(/\D/g, '');
+  if (digits.length < 4) return phone;
+  return `${'*'.repeat(Math.max(5, digits.length - 2))}${digits.slice(-2)}`;
+}
+
+function getGreetingPrefix() {
+  const hr = Number(getManilaNow().time.slice(0, 2));
+  if (hr < 12) return 'Good morning,';
+  if (hr < 18) return 'Good afternoon,';
+  return 'Good evening,';
+}
+
+function getFirstName() {
+  const full = (clientState.profile && clientState.profile.full_name) || '';
+  return full.trim().split(/\s+/)[0] || 'Guest';
+}
+
+function isCardUnlocked() {
+  return Boolean(clientState.loyaltyCard && clientState.loyaltyCard.card_status === 'active');
+}
+
+function getSpaPhoneTelHref() {
+  const digits = String(clientState.spaSettings?.phone || '').replace(/[^\d+]/g, '');
+  return digits ? `tel:${digits}` : '#';
+}
+
+function setBtnBusy(id, busy, labelBusy, labelIdle) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  btn.disabled = busy;
+  if (busy && labelBusy) btn.textContent = labelBusy;
+  if (!busy && labelIdle) btn.textContent = labelIdle;
+}
+
+function togglePwd(id) {
+  const inp = document.getElementById(id);
+  if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+// =========================================================================
+// NAVIGATION
+// =========================================================================
+
+function formatTodayPretty() {
+  return parseIsoDateParts(getManilaNow().isoDate).full;
+}
+
+function renderTodayDate() {
+  const txt = formatTodayPretty();
+  const desk = document.getElementById('clientTopbarDate');
+  const mob = document.getElementById('mobileHomeDate');
+  if (desk) desk.textContent = txt;
+  if (mob) mob.textContent = txt;
+}
+
+function toggleClientSidebar() {
+  const hidden = document.body.classList.toggle('client-sidebar-hidden');
+  const hideBtn = document.getElementById('clientSidebarHideBtn');
+  const openBtn = document.getElementById('clientSidebarOpenBtn');
+  if (hideBtn) hideBtn.setAttribute('aria-expanded', String(!hidden));
+  if (openBtn) openBtn.setAttribute('aria-expanded', String(!hidden));
+}
+
+function showScreen(screenId) {
+  if (screenId === 'book-step2') {
+    screenId = 'book-step1';
+  }
+  if (!clientState.session && ['home', 'profile', 'loyalty-unlock'].includes(screenId)) {
+    screenId = 'login';
+  }
+  clientState.screen = screenId;
+  document.querySelectorAll('.m-screen').forEach(el => {
+    el.classList.toggle('active', el.id === 'screen-' + screenId);
+  });
+
+  const navEl = document.getElementById('mBottomNav');
+  const clientSidebar = document.getElementById('clientSidebar');
+  const desktopTopbar = document.getElementById('desktopTopbar');
+  const isAuth = ['login', 'register', 'verify'].includes(screenId);
+  document.body.classList.toggle('auth-mode', isAuth);
+  if (navEl) navEl.style.display = isAuth ? 'none' : 'grid';
+  if (clientSidebar) clientSidebar.style.display = isAuth ? 'none' : 'flex';
+  if (desktopTopbar) desktopTopbar.style.display = isAuth ? 'none' : 'flex';
+  renderTodayDate();
+
+  let activeTab = 'home';
+  if (screenId.startsWith('book')) activeTab = 'book';
+  else if (screenId === 'about') activeTab = 'about';
+  else if (screenId === 'profile' || screenId === 'loyalty-unlock') activeTab = 'profile';
+
+  document.querySelectorAll('.m-nav-tab, .desktop-nav-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === activeTab);
+  });
+
+  window.scrollTo(0, 0);
+
+  if (screenId === 'book-step1') {
+    fetchBookedSlots();
+  }
+}
+
+function handleBottomTab(tab) {
+  if (tab === 'home') {
+    if (!clientState.session) return showScreen('login');
+    showScreen('home');
+  } else if (tab === 'book') {
+    showScreen('book-step1');
+  } else if (tab === 'about') {
+    showScreen('about');
+  } else if (tab === 'profile') {
+    if (!clientState.session) {
+      showScreen('login');
+      showClientToast('Please log in to view your profile.');
+      return;
+    }
+    showScreen('profile');
+  }
+}
+
+function handleBackFromAbout() {
+  showScreen(clientState.session ? 'home' : 'login');
+}
+
+// =========================================================================
+// SUPABASE DATA LOADING & REALTIME
+// =========================================================================
+
+async function loadPublicCatalog() {
+  if (!sb) {
+    showClientToast('System configuration missing.');
+    return;
+  }
+
+  try {
+    const [svcRes, therRes, setRes] = await Promise.all([
+      sb.from('services').select('*').eq('is_active', true).order('category').order('name'),
+      sb.from('therapist_schedules').select('id, therapist_name, shift_label, work_start, work_end, is_available').eq('is_available', true).order('therapist_name'),
+      sb.from('spa_settings').select('*').eq('id', 1).maybeSingle()
+    ]);
+
+    if (svcRes.error) throw svcRes.error;
+    if (therRes.error) throw therRes.error;
+    if (setRes.error) throw setRes.error;
+
+    clientState.services = svcRes.data || [];
+    clientState.therapists = therRes.data || [];
+    clientState.spaSettings = setRes.data || null;
+
+    if (clientState.selectedTherapistId && !clientState.therapists.some(t => t.id === clientState.selectedTherapistId)) {
+      clientState.selectedTherapistId = null;
+    }
+
+    if (clientState.services.length && !clientState.services.some(s => s.id === clientState.selectedServiceId)) {
+      const preferred = clientState.services.find(s => s.category === clientState.bookCat) || clientState.services[0];
+      clientState.selectedServiceId = preferred.id;
+      clientState.bookCat = preferred.category;
+    }
+
+    renderHomeCategories();
+    renderAboutScreen();
+    renderBookingSteps();
+    renderLoyaltyGuide();
+    await fetchBookedSlots();
+  } catch (err) {
+    console.error('Catalog load error:', err);
+    showClientToast('Could not load live spa menu. Please refresh.');
+  }
+}
+
+async function fetchBookedSlots() {
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.rpc('get_booked_slots', {
+      p_date: clientState.selectedDate,
+      p_therapist_id: null
+    });
+    if (error) throw error;
+    clientState.bookedSlots = data || [];
+    ensureValidSelectedTime();
+    renderTimeSlotsAndSummary();
+  } catch (err) {
+    console.error('Slot check error:', err);
+    showClientToast('Could not verify live slot availability.');
+  }
+}
+
+async function loadClientData() {
+  if (!sb || !clientState.session?.user) return;
+  const userId = clientState.session.user.id;
+
+  const { data: profile, error: profErr } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('auth_user_id', userId)
+    .maybeSingle();
+
+  if (profErr) throw profErr;
+  if (!profile) throw new Error('Account profile not found.');
+
+  clientState.profile = profile;
+
+  const [cardRes, txRes, apptRes, notifRes] = await Promise.all([
+    sb.from('loyalty_cards').select('*').eq('client_id', profile.id).maybeSingle(),
+    sb.from('loyalty_transactions')
+      .select('*')
+      .eq('client_id', profile.id)
+      .order('created_at', { ascending: false })
+      .limit(20),
+    sb.from('appointments')
+      .select('*')
+      .eq('client_id', profile.id)
+      .order('appointment_date', { ascending: false })
+      .order('start_time', { ascending: false }),
+    sb.from('notifications')
+      .select('*')
+      .eq('user_id', profile.id)
+      .order('created_at', { ascending: false })
+      .limit(30)
+  ]);
+
+  if (cardRes.error) throw cardRes.error;
+  if (txRes.error) throw txRes.error;
+  if (apptRes.error) throw apptRes.error;
+  if (notifRes.error) throw notifRes.error;
+
+  clientState.loyaltyCard = cardRes.data || { card_status: 'locked', stamp_count: 0 };
+  clientState.loyaltyTx = txRes.data || [];
+  clientState.appointments = apptRes.data || [];
+  clientState.notifications = notifRes.data || [];
+
+  renderAllClientViews();
+}
+
+function clearClientData() {
+  clientState.session = null;
+  clientState.profile = null;
+  clientState.loyaltyCard = null;
+  clientState.loyaltyTx = [];
+  clientState.loyaltyHistoryOpen = false;
+  clientState.appointments = [];
+  clientState.notifications = [];
+  if (clientState.realtimeChannel && sb) {
+    sb.removeChannel(clientState.realtimeChannel);
+    clientState.realtimeChannel = null;
+  }
+  renderAllClientViews();
+}
+
+function subscribeCatalogRealtime() {
+  if (!sb || clientState.catalogChannel) return;
+  clientState.catalogChannel = sb
+    .channel('client-public-catalog')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, () => loadPublicCatalog())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_schedules' }, () => loadPublicCatalog())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'spa_settings' }, () => loadPublicCatalog())
+    .subscribe();
+}
+
+function subscribeClientRealtime() {
+  if (!sb || !clientState.profile) return;
+  if (clientState.realtimeChannel) {
+    sb.removeChannel(clientState.realtimeChannel);
+  }
+  const pid = clientState.profile.id;
+  clientState.realtimeChannel = sb
+    .channel(`client-live-${pid}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments', filter: `client_id=eq.${pid}` }, () => {
+      loadClientData();
+      fetchBookedSlots();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'loyalty_cards', filter: `client_id=eq.${pid}` }, () => loadClientData())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'loyalty_transactions', filter: `client_id=eq.${pid}` }, () => loadClientData())
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${pid}` }, (payload) => {
+      loadClientData();
+      if (payload?.new?.title) showClientToast(payload.new.title);
+    })
+    .subscribe();
+}
+
+function renderAllClientViews() {
+  renderClientIdentity();
+  renderLoyaltyCardViews();
+  renderAppointmentsViews();
+  renderNotifications();
+}
+
+// =========================================================================
+// AUTHENTICATION HANDLERS
+// =========================================================================
+
+async function handleClientLogin(e) {
+  e.preventDefault();
+  if (!sb) return;
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPwd').value;
+  if (!email || !password) return showClientToast('Enter your email and password.');
+
+  setBtnBusy('loginSubmitBtn', true, 'Logging in...', 'Log in');
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    clientState.session = data.session;
+    await loadClientData();
+    subscribeClientRealtime();
+    await fetchBookedSlots();
+    document.getElementById('loginPwd').value = '';
+    showScreen('home');
+    showClientToast(`Welcome back, ${getFirstName()}!`);
+  } catch (err) {
+    console.error('Login error:', err);
+    showClientToast(err.message || 'Invalid email or password.');
+  } finally {
+    setBtnBusy('loginSubmitBtn', false, '', 'Log in');
+  }
+}
+
+function showRegEmailWarning(email) {
+  const inp = document.getElementById('regEmail');
+  const box = document.getElementById('regEmailWarning');
+  const txt = document.getElementById('regEmailWarningText');
+  if (inp) {
+    inp.classList.add('input-warn');
+    inp.focus();
+  }
+  if (txt) {
+    txt.textContent = `${email} is already registered. Please log in instead (or sign in with Google).`;
+  }
+  if (box) box.style.display = 'flex';
+}
+
+function clearRegEmailWarning() {
+  document.getElementById('regEmail')?.classList.remove('input-warn');
+  const box = document.getElementById('regEmailWarning');
+  if (box) box.style.display = 'none';
+}
+
+function goToLoginWithEmail() {
+  const email = document.getElementById('regEmail')?.value.trim() || '';
+  const loginEmailInp = document.getElementById('loginEmail');
+  if (email && loginEmailInp) loginEmailInp.value = email;
+  clearRegEmailWarning();
+  showScreen('login');
+}
+
+async function handleClientRegister(e) {
+  e.preventDefault();
+  if (!sb) return;
+  clearRegEmailWarning();
+  const fullName = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const password = document.getElementById('regPwd').value;
+  const termsOk = document.getElementById('regTerms').checked;
+
+  if (!fullName || !email || !phone) return showClientToast('Please complete all fields.');
+  if (password.length < 8) return showClientToast('Password must be at least 8 characters.');
+  if (!termsOk) return showClientToast('Please agree to the booking terms.');
+
+  setBtnBusy('regSubmitBtn', true, 'Creating account...', 'Create account');
+  try {
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName, phone } }
+    });
+    if (error) throw error;
+
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      showRegEmailWarning(email);
+      showClientToast('This email is already used. Please log in instead.');
+      return;
+    }
+
+    if (data.session) {
+      clientState.session = data.session;
+      await loadClientData();
+      subscribeClientRealtime();
+      showScreen('home');
+      showClientToast(`Welcome to DialScent, ${getFirstName()}!`);
+    } else {
+      clientState.pendingVerifyEmail = email;
+      document.getElementById('verifyEmailText').textContent = email;
+      document.querySelectorAll('#otpGrid .otp-cell').forEach(i => { i.value = ''; });
+      showScreen('verify');
+      showClientToast('Verification code sent to your email.');
+    }
+  } catch (err) {
+    console.error('Signup error:', err);
+    if (/already registered|already exists|already been registered/i.test(err.message || '')) {
+      showRegEmailWarning(email);
+      showClientToast('This email is already used. Please log in instead.');
+    } else {
+      showClientToast(err.message || 'Could not create account.');
+    }
+  } finally {
+    setBtnBusy('regSubmitBtn', false, '', 'Create account');
+  }
+}
+
+async function handleVerifyOtp() {
+  if (!sb) return;
+  const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
+  const token = Array.from(document.querySelectorAll('#otpGrid .otp-cell')).map(i => i.value.trim()).join('');
+  if (!email) return showClientToast('Please register again to receive a code.');
+  if (token.length !== 6) return showClientToast('Enter all 6 digits from your email.');
+
+  setBtnBusy('verifyOtpBtn', true, 'Verifying...', 'Verify email');
+  try {
+    const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
+    if (error) throw error;
+    clientState.session = data.session;
+    await loadClientData();
+    subscribeClientRealtime();
+    showScreen('home');
+    showClientToast('Email verified! Welcome to DialScent.');
+  } catch (err) {
+    console.error('OTP error:', err);
+    showClientToast(err.message || 'Invalid or expired code.');
+  } finally {
+    setBtnBusy('verifyOtpBtn', false, '', 'Verify email');
+  }
+}
+
+async function handleResendOtp() {
+  if (!sb) return;
+  const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
+  if (!email) return showClientToast('Enter your email on the registration screen first.');
+  try {
+    const { error } = await sb.auth.resend({ type: 'signup', email });
+    if (error) throw error;
+    showClientToast('New verification code sent.');
+  } catch (err) {
+    showClientToast(err.message || 'Could not resend code right now.');
+  }
+}
+
+async function handleClientForgotPassword() {
+  if (!sb) return;
+  const email = document.getElementById('loginEmail').value.trim();
+  if (!email) return showClientToast('Enter your email address first.');
+  try {
+    const redirectTo = window.location.origin.startsWith('http')
+      ? `${window.location.origin}${window.location.pathname}`
+      : undefined;
+    const { error } = await sb.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
+    if (error) throw error;
+    showClientToast('Password reset link sent to your email.');
+  } catch (err) {
+    showClientToast(err.message || 'Could not send reset email.');
+  }
+}
+
+async function handleUpdatePassword(e) {
+  e.preventDefault();
+  if (!sb) return;
+  const password = document.getElementById('newRecoveryPwd').value;
+  if (password.length < 8) return showClientToast('Password must be at least 8 characters.');
+
+  setBtnBusy('saveRecoveryPwdBtn', true, 'Updating...', 'Update password');
+  try {
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) throw error;
+    document.getElementById('resetPwdSheet').classList.remove('open');
+    document.getElementById('newRecoveryPwd').value = '';
+    showClientToast('Password updated! You are signed in.');
+  } catch (err) {
+    showClientToast(err.message || 'Could not update password.');
+  } finally {
+    setBtnBusy('saveRecoveryPwdBtn', false, '', 'Update password');
+  }
+}
+
+async function handleSocialAuth(provider) {
+  if (!sb) return showClientToast('Supabase is not configured.');
+  try {
+    const redirectTo = window.location.origin.startsWith('http')
+      ? `${window.location.origin}${window.location.pathname}`
+      : undefined;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider,
+      options: redirectTo ? { redirectTo } : undefined
+    });
+    if (error) throw error;
+  } catch (err) {
+    console.error('OAuth error:', err);
+    const label = provider.charAt(0).toUpperCase() + provider.slice(1);
+    showClientToast(err.message || `${label} sign-in is not enabled yet. Use email & password or enable ${label} in Supabase Auth.`);
+  }
+}
+
+function openMenuDrawer() {
+  const userBox = document.getElementById('drawerUserBox');
+  const navList = document.getElementById('drawerNavList');
+  const foot = document.getElementById('drawerFooterAction');
+  if (userBox) {
+    const first = getFirstName();
+    const initial = first.charAt(0).toUpperCase() || '?';
+    const sub = clientState.profile
+      ? (isCardUnlocked() ? `${clientState.loyaltyCard?.stamp_count || 0}/10 stamps · Active` : 'Loyalty card locked')
+      : 'Guest visitor';
+    userBox.innerHTML = `
+      <div class="m-drawer-avatar">${escapeHtml(initial)}</div>
+      <div style="min-width:0;">
+        <div style="font-size:13.5px; font-weight:700; color:var(--green-deep); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(clientState.profile?.full_name || 'Guest')}</div>
+        <div style="font-size:11px; color:var(--ink-secondary);">${escapeHtml(sub)}</div>
+      </div>
+    `;
+  }
+  if (navList) {
+    navList.innerHTML = `
+      <button type="button" class="m-drawer-item" onclick="closeMenuDrawer(); handleBottomTab('home');">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Home
+      </button>
+      <button type="button" class="m-drawer-item" onclick="closeMenuDrawer(); showScreen('book-step1');">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Book Appointment
+      </button>
+      <button type="button" class="m-drawer-item" onclick="closeMenuDrawer(); showScreen('about');">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        About &amp; Full Services
+      </button>
+      <button type="button" class="m-drawer-item" onclick="closeMenuDrawer(); showScreen(isCardUnlocked() ? 'profile' : 'loyalty-unlock');">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        Loyalty Card
+      </button>
+      <button type="button" class="m-drawer-item" onclick="closeMenuDrawer(); handleBottomTab('profile');">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile &amp; Appointments
+      </button>
+    `;
+  }
+  if (foot) {
+    foot.innerHTML = clientState.session
+      ? `<button type="button" class="m-btn-logout" onclick="closeMenuDrawer(); handleClientLogout();">Log out</button>`
+      : `<button type="button" class="m-btn-primary" onclick="closeMenuDrawer(); showScreen('login');">Log in</button>`;
+  }
+  document.getElementById('menuDrawer')?.classList.add('open');
+}
+
+function closeMenuDrawer() {
+  document.getElementById('menuDrawer')?.classList.remove('open');
+}
+
+async function handleClientLogout() {
+  if (sb) await sb.auth.signOut();
+  clearClientData();
+  showScreen('login');
+  showClientToast('Logged out safely.');
+}
+
+// =========================================================================
+// RENDERERS: IDENTITY, LOYALTY, APPOINTMENTS, NOTIFICATIONS
+// =========================================================================
+
+function renderClientIdentity() {
+  const gt = document.getElementById('homeGreetingTime');
+  const gn = document.getElementById('homeGreetingName');
+  const av = document.getElementById('profileAvatar');
+  const pg = document.getElementById('profileGreeting');
+  const pe = document.getElementById('profileEmail');
+  const pp = document.getElementById('profilePhone');
+
+  const first = getFirstName();
+  if (gt) gt.textContent = getGreetingPrefix();
+  if (gn) gn.textContent = first;
+  if (av) av.textContent = first.charAt(0).toUpperCase() || '?';
+  if (pg) pg.textContent = `Hi, ${first}!`;
+  if (pe) pe.textContent = clientState.profile ? maskEmail(clientState.profile.email) : '—';
+  if (pp) pp.textContent = clientState.profile ? maskPhone(clientState.profile.phone) : '—';
+
+  const sbInit = document.getElementById('sidebarClientInitial');
+  const sbName = document.getElementById('sidebarClientName');
+  const sbRole = document.getElementById('sidebarClientRole');
+  if (sbInit) sbInit.textContent = first.charAt(0).toUpperCase() || '?';
+  if (sbName) sbName.textContent = clientState.profile?.full_name || 'Guest';
+  if (sbRole) sbRole.textContent = clientState.session ? 'Client' : 'Guest';
+
+  const deskAuthBtn = document.getElementById('desktopAuthBtn');
+  if (deskAuthBtn) {
+    if (clientState.session) {
+      deskAuthBtn.textContent = 'Log out';
+      deskAuthBtn.onclick = handleClientLogout;
+    } else {
+      deskAuthBtn.textContent = 'Log in';
+      deskAuthBtn.onclick = () => showScreen('login');
+    }
+  }
+}
+
+function renderLoyaltyCardViews() {
+  const homeContainer = document.getElementById('homeLoyaltyCardContainer');
+  const profileContainer = document.getElementById('profileLoyaltyContainer');
+  const card = clientState.loyaltyCard || { card_status: 'locked', stamp_count: 0 };
+  const unlocked = isCardUnlocked();
+  const stamps = Math.max(0, Math.min(10, Number(card.stamp_count || 0)));
+  const left = Math.max(0, 10 - stamps);
+  const pct = Math.round((stamps / 10) * 100);
+  const rewardRule = clientState.spaSettings?.reward_rule || 'Collect 10 verified stamps to earn a FREE 30 mins Sauna Bath';
+
+  const ruleEl = document.getElementById('unlockRewardRule');
+  if (ruleEl) ruleEl.textContent = rewardRule;
+
+  if (homeContainer) {
+    if (!unlocked) {
+      homeContainer.innerHTML = `
+        <div class="m-loyalty-card locked">
+          <div class="m-loyalty-top">
+            <div class="m-loyalty-title">Loyalty Card</div>
+            <span class="m-locked-pill">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Locked
+            </span>
+          </div>
+          <div class="m-stamps-10">${'<div class="m-stamp empty"></div>'.repeat(10)}</div>
+          <div class="m-card-foot">
+            <span style="line-height:1.3;">Unlock to collect<br/>10 sauna stamps.</span>
+            <button type="button" class="m-white-pill-btn" onclick="showScreen('loyalty-unlock')">Unlock card</button>
+          </div>
+        </div>
+      `;
+    } else {
+      let dots = '';
+      for (let i = 1; i <= 10; i++) {
+        dots += i <= stamps ? '<div class="m-stamp filled">✓</div>' : '<div class="m-stamp empty"></div>';
+      }
+      homeContainer.innerHTML = `
+        <div class="m-loyalty-card">
+          <div class="m-loyalty-top">
+            <div class="m-loyalty-title">Loyalty Card</div>
+            <div style="font-size:11px; opacity:0.86;">dialScent by Auly</div>
+          </div>
+          <div class="m-stamps-10">${dots}</div>
+          <div class="m-card-foot">
+            <strong>${stamps} of 10 stamps</strong>
+            <span style="opacity:0.9;">${left === 0 ? 'Ready: FREE 30 mins Sauna Bath!' : `${left} left: FREE 30 mins Sauna Bath`}</span>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  if (profileContainer) {
+    if (!unlocked) {
+      profileContainer.innerHTML = `
+        <div class="m-loyalty-card locked">
+          <div class="m-loyalty-top" style="margin-bottom:10px;">
+            <div class="m-loyalty-title" style="font-size:20px;">Loyalty Card</div>
+            <span class="m-locked-pill">Locked</span>
+          </div>
+          <div class="m-card-foot">
+            <span style="line-height:1.35;">Ask the spa desk for your single-use code to unlock stamps.</span>
+            <button type="button" class="m-white-pill-btn" onclick="showScreen('loyalty-unlock')">Unlock card</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const txHtml = clientState.loyaltyTx.length
+        ? clientState.loyaltyTx.map(tx => {
+            const dt = new Date(tx.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const label = tx.action_type === 'reward_redeemed' ? 'Free Sauna Redeemed (-10)' : '+1 Verified Stamp';
+            return `
+              <div style="display:flex; justify-content:space-between; font-size:11px; background:rgba(255,255,255,0.14); padding:7px 10px; border-radius:10px;">
+                <span>${escapeHtml(label)} · ${escapeHtml(dt)}</span>
+                <strong>${tx.stamps_after}/10</strong>
+              </div>
+            `;
+          }).join('')
+        : '<div style="font-size:11px; opacity:0.86; text-align:center;">No stamp activity yet.</div>';
+
+      profileContainer.innerHTML = `
+        <div class="m-loyalty-card">
+          <div class="m-loyalty-top" style="margin-bottom:10px;">
+            <div class="m-loyalty-title" style="font-size:20px;">Loyalty Card</div>
+            <span style="font-size:12px; font-weight:600;">${stamps} of 10 stamps</span>
+          </div>
+          <div style="height:9px; border-radius:999px; background:rgba(255,255,255,0.22); overflow:hidden; margin-bottom:10px;">
+            <div style="height:100%; width:${pct}%; background:#ffffff; border-radius:999px; transition:width 0.25s ease;"></div>
+          </div>
+          <div style="font-size:11.5px; opacity:0.92;">
+            ${left === 0
+              ? 'Ready to redeem <strong>FREE 30 mins Sauna Bath</strong> at the spa!'
+              : `${left} more stamp${left === 1 ? '' : 's'} to unlock <strong>FREE 30 mins Sauna Bath</strong>`}
+          </div>
+          <button type="button" class="history-toggle-btn" onclick="toggleLoyaltyHistory()">
+            ${clientState.loyaltyHistoryOpen ? 'Hide stamp history ▲' : `View stamp history (${clientState.loyaltyTx.length}) ▼`}
+          </button>
+          ${clientState.loyaltyHistoryOpen ? `<div class="history-list-box">${txHtml}</div>` : ''}
+        </div>
+      `;
+    }
+  }
+}
+
+function toggleLoyaltyHistory() {
+  clientState.loyaltyHistoryOpen = !clientState.loyaltyHistoryOpen;
+  renderLoyaltyCardViews();
+}
+
+function renderLoyaltyGuide() {
+  const guideEl = document.getElementById('unlockGuideList');
+  if (!guideEl) return;
+  const raw = clientState.spaSettings?.loyalty_guide ||
+    '1. Visit DialScent by Auly and ask for your single-use card code.\n2. Enter the code below to unlock 10-stamp tracking.';
+  guideEl.innerHTML = String(raw).split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+    const match = line.match(/^(\d+\.)\s*(.*)$/);
+    return match
+      ? `<div><strong>${escapeHtml(match[1])}</strong> ${escapeHtml(match[2])}</div>`
+      : `<div>${escapeHtml(line)}</div>`;
+  }).join('');
+}
+
+function renderAppointmentsViews() {
+  const upcoming = clientState.appointments
+    .filter(a => a.status === 'pending' || a.status === 'confirmed')
+    .sort((a, b) => `${a.appointment_date} ${a.start_time}`.localeCompare(`${b.appointment_date} ${b.start_time}`));
+
+  const homeCard = document.getElementById('homeUpcomingCard');
+  if (homeCard) {
+    const next = upcoming[0];
+    if (!next) {
+      homeCard.innerHTML = `
+        <div class="m-card m-appt-row" onclick="showScreen('book-step1')">
+          <div class="m-date-box" style="background:var(--bg-subtle); color:var(--ink-muted);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13px; font-weight:700; color:var(--green-deep);">No upcoming appointments</div>
+            <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:2px;">Tap to browse services and reserve a slot</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6d7870" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      `;
+    } else {
+      const p = parseIsoDateParts(next.appointment_date);
+      homeCard.innerHTML = `
+        <div class="m-card m-appt-row" onclick="showScreen('profile')">
+          <div class="m-date-box"><span class="mo">${escapeHtml(p.mon)}</span><span class="dy">${escapeHtml(p.day)}</span></div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13.5px; font-weight:700; color:var(--magenta); line-height:1.25;">${escapeHtml(next.service_name)}</div>
+            <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:3px;">${escapeHtml(p.full)} · ${escapeHtml(formatTime12(next.start_time))}${next.therapist_name ? ` · ${escapeHtml(next.therapist_name)}` : ''}</div>
+            <div style="margin-top:4px;"><span class="m-status-pill ${escapeHtml(next.status)}">${escapeHtml(next.status)}</span></div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6d7870" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      `;
+    }
+  }
+
+  const listEl = document.getElementById('profileApptList');
+  if (listEl) {
+    if (!clientState.appointments.length) {
+      listEl.innerHTML = '<div class="m-card m-empty-box">No appointments yet. Book your first relaxing visit!</div>';
+      return;
+    }
+    listEl.innerHTML = clientState.appointments.map(a => {
+      const p = parseIsoDateParts(a.appointment_date);
+      const canModify = a.status === 'pending' || a.status === 'confirmed';
+      return `
+        <div class="m-card m-appt-row" style="cursor:default; align-items:flex-start;">
+          <div class="m-date-box"><span class="mo">${escapeHtml(p.mon)}</span><span class="dy">${escapeHtml(p.day)}</span></div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:12.5px; font-weight:700; color:var(--magenta); line-height:1.25;">${escapeHtml(a.service_name)}</div>
+            <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(p.full)} · ${escapeHtml(formatTime12(a.start_time))}${a.therapist_name ? ` · ${escapeHtml(a.therapist_name)}` : ''}</div>
+            <div style="margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="m-status-pill ${escapeHtml(a.status)}">${escapeHtml(a.status)}</span>
+              ${a.booking_code ? `<span style="font-size:10px; color:var(--ink-muted);">${escapeHtml(a.booking_code)}</span>` : ''}
+            </div>
+          </div>
+          ${canModify ? `
+            <div class="m-appt-actions">
+              <button type="button" class="m-mini-btn" data-resched-id="${escapeHtml(a.id)}">Resched</button>
+              <button type="button" class="m-mini-btn danger" data-cancel-id="${escapeHtml(a.id)}">Cancel</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-resched-id]').forEach(btn => {
+      btn.addEventListener('click', () => openReschedModal(btn.dataset.reschedId));
+    });
+    listEl.querySelectorAll('[data-cancel-id]').forEach(btn => {
+      btn.addEventListener('click', () => openCancelApptModal(btn.dataset.cancelId));
+    });
+  }
+}
+
+function renderNotifications() {
+  const unread = clientState.notifications.filter(n => !n.is_read).length;
+  ['notifDotHome', 'notifDotAbout', 'notifDotProfile', 'notifDotDesktop'].forEach(id => {
+    const dot = document.getElementById(id);
+    if (dot) dot.style.display = unread > 0 ? 'block' : 'none';
+  });
+  const markBtn = document.getElementById('notifMarkReadBtn');
+  if (markBtn) markBtn.style.display = unread > 0 ? 'inline-flex' : 'none';
+
+  const listEl = document.getElementById('notifSheetList');
+  if (!listEl) return;
+  if (!clientState.session) {
+    listEl.innerHTML = '<div class="m-empty-box">Log in to receive booking and loyalty stamp updates.</div>';
+    return;
+  }
+  if (!clientState.notifications.length) {
+    listEl.innerHTML = '<div class="m-empty-box">No notifications yet.</div>';
+    return;
+  }
+  listEl.innerHTML = clientState.notifications.map(n => `
+    <div class="m-card ${n.is_read ? '' : 'notif-unread-bar'}" style="padding:10px 12px;">
+      <div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;">
+        <strong style="font-size:12px;">${escapeHtml(n.title)}</strong>
+        <span style="font-size:10px; color:var(--ink-muted); white-space:nowrap;">${escapeHtml(formatRelativeTime(n.created_at))}</span>
+      </div>
+      <div style="color:var(--ink-secondary); font-size:11px; margin-top:2px;">${escapeHtml(n.detail)}</div>
+    </div>
+  `).join('');
+}
+
+async function openNotifSheet() {
+  document.getElementById('notifSheet')?.classList.add('open');
+  if (sb && clientState.profile) {
+    const { data, error } = await sb
+      .from('notifications')
+      .select('*')
+      .eq('user_id', clientState.profile.id)
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (!error && data) {
+      clientState.notifications = data;
+      renderNotifications();
+    }
+  }
+}
+
+function closeNotifSheet() {
+  document.getElementById('notifSheet')?.classList.remove('open');
+}
+
+async function markAllNotificationsRead() {
+  if (!sb || !clientState.profile) return;
+  const { error } = await sb
+    .from('notifications')
+    .update({ is_read: true })
+    .eq('user_id', clientState.profile.id)
+    .eq('is_read', false);
+  if (error) return showClientToast('Could not update notifications.');
+  clientState.notifications = clientState.notifications.map(n => ({ ...n, is_read: true }));
+  renderNotifications();
+}
+
+// =========================================================================
+// EDIT PROFILE, RESCHEDULE & CANCEL MODALS
+// =========================================================================
+
+function openEditProfileModal() {
+  if (!clientState.profile) return showScreen('login');
+  document.getElementById('editProfileName').value = clientState.profile.full_name || '';
+  document.getElementById('editProfilePhone').value = clientState.profile.phone || '';
+  document.getElementById('editProfileSheet')?.classList.add('open');
+}
+
+function closeEditProfileModal() {
+  document.getElementById('editProfileSheet')?.classList.remove('open');
+}
+
+async function handleSaveProfile(e) {
+  e.preventDefault();
+  if (!sb || !clientState.session) return;
+  const fullName = document.getElementById('editProfileName').value.trim();
+  const phone = document.getElementById('editProfilePhone').value.trim();
+  if (!fullName) return showClientToast('Full name is required.');
+
+  setBtnBusy('editProfileSaveBtn', true, 'Saving...', 'Save');
+  try {
+    const { data, error } = await sb
+      .from('profiles')
+      .update({ full_name: fullName, phone })
+      .eq('auth_user_id', clientState.session.user.id)
+      .select('*')
+      .single();
+    if (error) throw error;
+    clientState.profile = data;
+    renderClientIdentity();
+    closeEditProfileModal();
+    showClientToast('Profile updated.');
+  } catch (err) {
+    showClientToast(err.message || 'Could not update profile.');
+  } finally {
+    setBtnBusy('editProfileSaveBtn', false, '', 'Save');
+  }
+}
+
+async function openReschedModal(apptId) {
+  const appt = clientState.appointments.find(a => a.id === apptId);
+  if (!appt) return;
+  clientState.pendingReschedApptId = apptId;
+  const today = getManilaNow().isoDate;
+
+  document.getElementById('reschedApptTitle').textContent = `${appt.service_name} (${appt.booking_code || 'Booking'})`;
+  const dateInp = document.getElementById('reschedDate');
+  dateInp.min = today;
+  dateInp.value = appt.appointment_date >= today ? appt.appointment_date : today;
+
+  const therSel = document.getElementById('reschedTherapist');
+  if (therSel) {
+    therSel.dataset.preferred = appt.therapist_id || '';
+  }
+
+  clientState.reschedTimeStart = null;
+  document.getElementById('reschedSheet')?.classList.add('open');
+  await refreshReschedSlots();
+}
+
+function closeReschedModal() {
+  clientState.pendingReschedApptId = null;
+  document.getElementById('reschedSheet')?.classList.remove('open');
+}
+
+function renderReschedTherapistOptions(dateVal) {
+  const therSel = document.getElementById('reschedTherapist');
+  if (!therSel) return;
+
+  if (!clientState.therapists.length) {
+    therSel.innerHTML = '<option value="">Any Available (Assigned at Spa)</option>';
+    therSel.value = '';
+    return;
+  }
+
+  const prevVal = therSel.value || therSel.dataset.preferred || '';
+  therSel.dataset.preferred = '';
+
+  const evaluated = clientState.therapists.map(t => ({
+    therapist: t,
+    status: evaluateTherapistStatus(t, dateVal, clientState.reschedTimeStart, clientState.reschedBookedSlots)
+  }));
+  const openCount = evaluated.filter(x => x.status.available).length;
+  const anyLabel = clientState.reschedTimeStart
+    ? (openCount > 0 ? `Any Available (${openCount} open)` : 'No therapists available')
+    : 'Pick a time first';
+
+  therSel.innerHTML = `<option value="" ${openCount === 0 && clientState.reschedTimeStart ? 'disabled' : ''}>${escapeHtml(anyLabel)}</option>` +
+    evaluated.map(({ therapist: t, status: st }) =>
+      `<option value="${escapeHtml(t.id)}" ${st.available ? '' : 'disabled'}>${escapeHtml(t.therapist_name)} (${escapeHtml(t.shift_label)}) · ${escapeHtml(st.reason)}</option>`
+    ).join('');
+
+  const stillOpen = prevVal && evaluated.some(x => x.therapist.id === prevVal && x.status.available);
+  therSel.value = stillOpen ? prevVal : '';
+}
+
+async function refreshReschedSlots() {
+  if (!sb || !clientState.pendingReschedApptId) return;
+  const appt = clientState.appointments.find(a => a.id === clientState.pendingReschedApptId);
+  const dateVal = document.getElementById('reschedDate').value;
+
+  try {
+    const { data, error } = await sb.rpc('get_booked_slots', {
+      p_date: dateVal,
+      p_therapist_id: null
+    });
+    if (error) throw error;
+    let booked = Array.isArray(data) ? data.slice() : [];
+    // Exclude this appointment's own current slot so keeping same slot/therapist isn't blocked
+    if (appt && appt.appointment_date === dateVal && appt.therapist_id) {
+      const idx = booked.findIndex(b => b.therapist_id === appt.therapist_id && b.start_time === appt.start_time);
+      if (idx >= 0) booked.splice(idx, 1);
+    }
+    clientState.reschedBookedSlots = booked;
+  } catch (err) {
+    console.error('Reschedule slot check error:', err);
+    clientState.reschedBookedSlots = [];
+  }
+
+  const grid = document.getElementById('reschedTimeGrid');
+  const firstOpen = [];
+  grid.innerHTML = TIME_SLOTS.map(slot => {
+    const st = evaluateSlotStatus(slot.start, dateVal, null, clientState.reschedBookedSlots);
+    if (st.available) firstOpen.push(slot.start);
+    const active = st.available && clientState.reschedTimeStart === slot.start;
+    return `<button type="button" class="time-pill-btn ${active ? 'selected' : ''}" data-rtime="${slot.start}" ${st.available ? '' : 'disabled'}>${escapeHtml(st.available ? slot.range : `${slot.label} (${st.reason})`)}</button>`;
+  }).join('');
+
+  if (!clientState.reschedTimeStart || !firstOpen.includes(clientState.reschedTimeStart)) {
+    clientState.reschedTimeStart = firstOpen[0] || null;
+    if (clientState.reschedTimeStart) {
+      grid.querySelector(`[data-rtime="${clientState.reschedTimeStart}"]`)?.classList.add('selected');
+    }
+  }
+
+  grid.querySelectorAll('[data-rtime]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      clientState.reschedTimeStart = btn.dataset.rtime;
+      grid.querySelectorAll('.time-pill-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      renderReschedTherapistOptions(dateVal);
+    });
+  });
+
+  renderReschedTherapistOptions(dateVal);
+  document.getElementById('reschedSaveBtn').disabled = !clientState.reschedTimeStart;
+}
+
+async function confirmRescheduleAppointment(e) {
+  e.preventDefault();
+  if (!sb || !clientState.pendingReschedApptId || !clientState.reschedTimeStart) return;
+  const dateVal = document.getElementById('reschedDate').value;
+  const therId = document.getElementById('reschedTherapist')?.value || null;
+
+  setBtnBusy('reschedSaveBtn', true, 'Saving...', 'Save new time');
+  try {
+    const { error } = await sb.rpc('client_reschedule_appointment', {
+      p_appointment_id: clientState.pendingReschedApptId,
+      p_appointment_date: dateVal,
+      p_start_time: clientState.reschedTimeStart,
+      p_therapist_id: therId
+    });
+    if (error) throw error;
+    closeReschedModal();
+    await loadClientData();
+    await fetchBookedSlots();
+    showClientToast('Appointment rescheduled (pending spa confirmation).');
+  } catch (err) {
+    showClientToast(err.message || 'Could not reschedule appointment.');
+    await refreshReschedSlots();
+  } finally {
+    setBtnBusy('reschedSaveBtn', false, '', 'Save new time');
+  }
+}
+
+function openCancelApptModal(apptId) {
+  const appt = clientState.appointments.find(a => a.id === apptId);
+  if (!appt) return;
+  clientState.pendingCancelApptId = apptId;
+  const p = parseIsoDateParts(appt.appointment_date);
+  const therTxt = appt.therapist_name ? ` with ${appt.therapist_name}` : '';
+  document.getElementById('cancelApptSummary').textContent =
+    `Cancel ${appt.service_name}${therTxt} on ${p.full} at ${formatTime12(appt.start_time)}?`;
+  document.getElementById('cancelApptSheet')?.classList.add('open');
+}
+
+function closeCancelApptModal() {
+  clientState.pendingCancelApptId = null;
+  document.getElementById('cancelApptSheet')?.classList.remove('open');
+}
+
+async function confirmCancelAppointment() {
+  if (!sb || !clientState.pendingCancelApptId) return;
+  setBtnBusy('cancelApptConfirmBtn', true, 'Canceling...', 'Yes, cancel');
+  try {
+    const { error } = await sb.rpc('client_cancel_appointment', {
+      p_appointment_id: clientState.pendingCancelApptId
+    });
+    if (error) throw error;
+    closeCancelApptModal();
+    await loadClientData();
+    await fetchBookedSlots();
+    showClientToast('Appointment canceled.');
+  } catch (err) {
+    showClientToast(err.message || 'Could not cancel appointment.');
+  } finally {
+    setBtnBusy('cancelApptConfirmBtn', false, '', 'Yes, cancel');
+  }
+}
+
+// =========================================================================
+// RENDERERS: CATALOG, ABOUT, BOOKING
+// =========================================================================
+
+function getCategoryStats() {
+  return CATEGORY_DEFS.map(def => {
+    const items = clientState.services.filter(s => s.category === def.id);
+    const minPrice = items.length ? Math.min(...items.map(i => Number(i.price_php || 0))) : 0;
+    return {
+      ...def,
+      count: items.length,
+      from: minPrice > 0 ? `from ${formatPhpShort(minPrice)}` : 'view menu'
+    };
+  });
+}
+
+function renderHomeCategories() {
+  const total = clientState.services.length;
+  const su = document.getElementById('homeSeeAllServices');
+  if (su) su.textContent = `See all (${total}) →`;
+
+  const grid = document.getElementById('homeCatGrid');
+  if (!grid) return;
+  grid.innerHTML = getCategoryStats().map(c => `
+    <div class="m-cat-card ${escapeHtml(c.tint)}" data-open-cat="${escapeHtml(c.id)}">
+      <div style="width:34px; height:34px; border-radius:11px; background:rgba(255,255,255,0.62); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+      </div>
+      <div style="min-width:0;">
+        <div style="font-size:12px; font-weight:700; line-height:1.2;">${escapeHtml(c.label)}</div>
+        <div style="font-size:10.5px; opacity:0.88; margin-top:3px;">${c.count} items · ${escapeHtml(c.from)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('[data-open-cat]').forEach(card => {
+    card.addEventListener('click', () => openAboutCategory(card.dataset.openCat));
+  });
+}
+
+function openAboutCategory(catId) {
+  clientState.aboutCat = catId;
+  renderAboutServices();
+  showScreen('about');
+  requestAnimationFrame(() => {
+    document.getElementById('aboutCatPills')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function renderAboutScreen() {
+  const s = clientState.spaSettings;
+  if (s) {
+    document.getElementById('aboutAddress').textContent = s.address || '—';
+    document.getElementById('aboutHours').textContent = s.operating_hours || '—';
+    document.getElementById('aboutMapLabel').textContent = s.spa_name || 'DialScent by Auly';
+    document.getElementById('aboutPhoneFb').innerHTML =
+      `${escapeHtml(s.phone || '—')} · <span style="color:var(--magenta);">${escapeHtml(s.facebook_page || '')}</span>`;
+    document.getElementById('aboutCallBtn').href = getSpaPhoneTelHref();
+    const q = encodeURIComponent(`${s.spa_name || 'DialScent by Auly'}, ${s.address || ''}`);
+    document.getElementById('aboutMapLink').href = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  }
+  renderAboutServices();
+}
+
+function renderAboutServices() {
+  const pillsEl = document.getElementById('aboutCatPills');
+  if (pillsEl) {
+    pillsEl.innerHTML = getCategoryStats().map(c => `
+      <button type="button" class="cat-pill ${clientState.aboutCat === c.id ? 'active' : ''}" data-about-cat="${escapeHtml(c.id)}">
+        ${escapeHtml(c.label)} (${c.count})
+      </button>
+    `).join('');
+    pillsEl.querySelectorAll('[data-about-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clientState.aboutCat = btn.dataset.aboutCat;
+        renderAboutServices();
+      });
+    });
+  }
+
+  const items = clientState.services.filter(s => s.category === clientState.aboutCat);
+  document.getElementById('aboutCatCount').textContent = `${items.length} service${items.length === 1 ? '' : 's'}`;
+  const listEl = document.getElementById('aboutServiceList');
+  if (!items.length) {
+    listEl.innerHTML = '<div class="m-card m-empty-box">No services available in this category yet.</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(s => `
+    <div class="about-svc-row" data-book-svc="${escapeHtml(s.id)}">
+      <div style="min-width:0;">
+        <div style="font-size:13px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
+        <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:3px;">${escapeHtml(s.rate_text)}</div>
+      </div>
+      <span style="font-size:12px; font-weight:700; color:var(--green-deep); white-space:nowrap;">Book →</span>
+    </div>
+  `).join('');
+  listEl.querySelectorAll('[data-book-svc]').forEach(row => {
+    row.addEventListener('click', () => bookSpecificService(row.dataset.bookSvc));
+  });
+}
+
+function openBookCategory(catId) {
+  clientState.bookCat = catId;
+  const first = clientState.services.find(s => s.category === catId);
+  if (first) clientState.selectedServiceId = first.id;
+  renderBookingSteps();
+  showScreen('book-step1');
+}
+
+function bookSpecificService(svcId) {
+  const svc = clientState.services.find(s => s.id === svcId);
+  if (svc) {
+    clientState.bookCat = svc.category;
+    clientState.selectedServiceId = svc.id;
+  }
+  renderBookingSteps();
+  showScreen('book-step1');
+}
+
+function evaluateSlotStatus(startTime, dateStr, therapistId, bookedList) {
+  const now = getManilaNow();
+  if (dateStr < now.isoDate) return { available: false, reason: 'Past' };
+  if (dateStr === now.isoDate && startTime <= now.time) return { available: false, reason: 'Passed' };
+
+  const booked = Array.isArray(bookedList) ? bookedList : [];
+
+  if (therapistId) {
+    const t = clientState.therapists.find(item => item.id === therapistId);
+    if (!t) return { available: false, reason: 'Unavailable' };
+    if (!(t.work_start <= startTime && t.work_end > startTime)) {
+      return { available: false, reason: 'Off shift' };
+    }
+    const taken = booked.some(b => b.therapist_id === therapistId && b.start_time === startTime);
+    if (taken) return { available: false, reason: 'Booked' };
+    return { available: true, reason: '' };
+  }
+
+  // "Any Available" — allow booking when no named therapists are configured yet
+  if (!clientState.therapists.length) {
+    return { available: true, reason: '' };
+  }
+
+  const onShift = clientState.therapists.filter(t => t.work_start <= startTime && t.work_end > startTime);
+  if (!onShift.length) return { available: false, reason: 'No shift' };
+
+  const hasOpen = onShift.some(t => !booked.some(b => b.therapist_id === t.id && b.start_time === startTime));
+  if (!hasOpen) return { available: false, reason: 'Full' };
+  return { available: true, reason: '' };
+}
+
+function evaluateTherapistStatus(therapist, dateStr, startTime, bookedList) {
+  if (!startTime) return { available: false, reason: 'Pick a time first' };
+  if (!(therapist.work_start <= startTime && therapist.work_end > startTime)) {
+    return { available: false, reason: 'Off shift' };
+  }
+  const booked = Array.isArray(bookedList) ? bookedList : [];
+  if (booked.some(b => b.therapist_id === therapist.id && b.start_time === startTime)) {
+    return { available: false, reason: 'Booked' };
+  }
+  return { available: true, reason: 'Available' };
+}
+
+function ensureValidSelectedTime() {
+  if (!clientState.selectedTimeStart ||
+      !evaluateSlotStatus(clientState.selectedTimeStart, clientState.selectedDate, null, clientState.bookedSlots).available) {
+    const firstOpen = TIME_SLOTS.find(s =>
+      evaluateSlotStatus(s.start, clientState.selectedDate, null, clientState.bookedSlots).available
+    );
+    clientState.selectedTimeStart = firstOpen ? firstOpen.start : null;
+  }
+
+  if (clientState.selectedTherapistId) {
+    const ther = clientState.therapists.find(t => t.id === clientState.selectedTherapistId);
+    if (!ther || !evaluateTherapistStatus(ther, clientState.selectedDate, clientState.selectedTimeStart, clientState.bookedSlots).available) {
+      clientState.selectedTherapistId = null;
+    }
+  }
+}
+
+function changeBookMonth(delta) {
+  const now = getManilaNow();
+  let y = clientState.calYear;
+  let m = clientState.calMonth + delta;
+  if (m < 1) { m = 12; y -= 1; }
+  if (m > 12) { m = 1; y += 1; }
+  if (y < now.year || (y === now.year && m < now.month)) return;
+  clientState.calYear = y;
+  clientState.calMonth = m;
+  renderBookingCalendar();
+}
+
+function renderBookingCalendar() {
+  const now = getManilaNow();
+  const label = document.getElementById('bookCalMonthLabel');
+  const prevBtn = document.getElementById('calPrevBtn');
+  const calEl = document.getElementById('clientCalGrid');
+  if (!calEl) return;
+
+  if (label) label.textContent = formatMonthLabel(clientState.calYear, clientState.calMonth);
+  if (prevBtn) prevBtn.disabled = (clientState.calYear === now.year && clientState.calMonth === now.month);
+
+  const firstDow = new Date(clientState.calYear, clientState.calMonth - 1, 1).getDay();
+  const daysInMonth = new Date(clientState.calYear, clientState.calMonth, 0).getDate();
+  let html = '<div></div>'.repeat(firstDow);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = toIsoDate(clientState.calYear, clientState.calMonth, d);
+    const isPast = iso < now.isoDate;
+    const isToday = iso === now.isoDate;
+    const isSelected = iso === clientState.selectedDate;
+    html += `<button type="button" class="m-cal-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-pick-date="${iso}" ${isPast ? 'disabled' : ''}>${d}</button>`;
+  }
+  calEl.innerHTML = html;
+  calEl.querySelectorAll('[data-pick-date]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      clientState.selectedDate = btn.dataset.pickDate;
+      renderBookingCalendar();
+      fetchBookedSlots();
+    });
+  });
+}
+
+function renderBookingSteps() {
+  const pillsEl = document.getElementById('bookCatPills');
+  if (pillsEl) {
+    pillsEl.innerHTML = getCategoryStats().map(c => `
+      <button type="button" class="cat-pill ${clientState.bookCat === c.id ? 'active' : ''}" data-book-cat="${escapeHtml(c.id)}">
+        ${escapeHtml(c.label)} (${c.count})
+      </button>
+    `).join('');
+    pillsEl.querySelectorAll('[data-book-cat]').forEach(btn => {
+      btn.addEventListener('click', () => openBookCategory(btn.dataset.bookCat));
+    });
+  }
+
+  const catItems = clientState.services.filter(s => s.category === clientState.bookCat);
+  const hintEl = document.getElementById('bookSvcScrollHint');
+  if (hintEl) hintEl.textContent = `${catItems.length} item${catItems.length === 1 ? '' : 's'}`;
+
+  const svcBox = document.getElementById('clientServiceChoices');
+  if (svcBox) {
+    if (!catItems.length) {
+      svcBox.innerHTML = '<div class="m-card m-empty-box">No services available in this category yet.</div>';
+    } else {
+      svcBox.innerHTML = catItems.map(s => `
+        <div class="svc-radio-card ${clientState.selectedServiceId === s.id ? 'selected' : ''}" data-pick-svc="${escapeHtml(s.id)}">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:13px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
+            <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(s.rate_text)}</div>
+          </div>
+          <div class="radio-dot"></div>
+        </div>
+      `).join('');
+      svcBox.querySelectorAll('[data-pick-svc]').forEach(card => {
+        card.addEventListener('click', () => {
+          clientState.selectedServiceId = card.dataset.pickSvc;
+          renderBookingSteps();
+        });
+      });
+    }
+  }
+
+  renderBookingCalendar();
+  renderTimeSlotsAndSummary();
+}
+
+function renderTherapistChoices() {
+  const therBox = document.getElementById('clientTherapistContainer');
+  const hintEl = document.getElementById('bookTherAvailHint');
+  if (!therBox) return;
+
+  if (!clientState.therapists.length) {
+    clientState.selectedTherapistId = null;
+    if (hintEl) hintEl.textContent = 'Assigned at spa';
+    therBox.innerHTML = `
+      <div class="therapist-chip-grid">
+        <button type="button" class="t-chip selected" data-pick-ther="">
+          Any Available
+          <span>10:00 AM – 10:00 PM</span>
+          <span class="t-chip-status">Assigned at spa</span>
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  const evaluated = clientState.therapists.map(t => ({
+    therapist: t,
+    status: evaluateTherapistStatus(t, clientState.selectedDate, clientState.selectedTimeStart, clientState.bookedSlots)
+  }));
+  const openCount = evaluated.filter(x => x.status.available).length;
+
+  if (clientState.selectedTherapistId &&
+      !evaluated.some(x => x.therapist.id === clientState.selectedTherapistId && x.status.available)) {
+    clientState.selectedTherapistId = null;
+  }
+
+  if (hintEl) {
+    hintEl.textContent = clientState.selectedTimeStart ? `${openCount} available` : 'Pick a time first';
+  }
+
+  const anySelected = !clientState.selectedTherapistId && openCount > 0;
+  const anySub = openCount > 0 ? 'First open staff' : 'No staff open';
+  const anyStatus = openCount > 0 ? `${openCount} available` : 'Unavailable';
+
+  therBox.innerHTML = `
+    <div class="therapist-chip-grid">
+      <button type="button" class="t-chip ${anySelected ? 'selected' : ''}" data-pick-ther="" ${openCount > 0 ? '' : 'disabled'}>
+        Any Available
+        <span>${escapeHtml(anySub)}</span>
+        <span class="t-chip-status">${escapeHtml(anyStatus)}</span>
+      </button>
+      ${evaluated.map(({ therapist: t, status: st }) => `
+        <button type="button" class="t-chip ${clientState.selectedTherapistId === t.id && st.available ? 'selected' : ''}" data-pick-ther="${escapeHtml(t.id)}" ${st.available ? '' : 'disabled'}>
+          ${escapeHtml(t.therapist_name)}
+          <span>${escapeHtml(t.shift_label)}</span>
+          <span class="t-chip-status">${escapeHtml(st.reason)}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  therBox.querySelectorAll('[data-pick-ther]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      clientState.selectedTherapistId = btn.dataset.pickTher || null;
+      renderTimeSlotsAndSummary();
+    });
+  });
+}
+
+function renderTimeSlotsAndSummary() {
+  const timeEl = document.getElementById('clientTimeGrid');
+  if (timeEl) {
+    timeEl.innerHTML = TIME_SLOTS.map(slot => {
+      const st = evaluateSlotStatus(slot.start, clientState.selectedDate, null, clientState.bookedSlots);
+      const sel = st.available && clientState.selectedTimeStart === slot.start;
+      const text = st.available ? slot.range : `${slot.label} (${st.reason})`;
+      return `<button type="button" class="time-pill-btn ${sel ? 'selected' : ''}" data-pick-time="${slot.start}" ${st.available ? '' : 'disabled'}>${escapeHtml(text)}</button>`;
+    }).join('');
+    timeEl.querySelectorAll('[data-pick-time]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        clientState.selectedTimeStart = btn.dataset.pickTime;
+        renderTimeSlotsAndSummary();
+      });
+    });
+  }
+
+  renderTherapistChoices();
+
+  const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  const ther = clientState.therapists.find(t => t.id === clientState.selectedTherapistId);
+  const therLabel = ther ? ther.therapist_name : (clientState.therapists.length ? 'Any Available' : 'Assigned at Spa');
+  const slot = TIME_SLOTS.find(s => s.start === clientState.selectedTimeStart);
+  const datePretty = parseIsoDateParts(clientState.selectedDate).full;
+
+  document.getElementById('bookSummarySvc').textContent = svc ? svc.name : 'Select a service';
+  document.getElementById('bookSummaryPrice').textContent = svc ? formatPhp(svc.price_php) : '₱0.00';
+  document.getElementById('bookSummaryMeta').textContent = slot
+    ? `${datePretty} · ${slot.range} · ${therLabel}`
+    : `${datePretty} · No available slot · ${therLabel}`;
+
+  const confirmBtn = document.getElementById('bookConfirmBtn');
+  if (confirmBtn) {
+    const canBook = Boolean(svc && slot);
+    confirmBtn.disabled = !canBook;
+    confirmBtn.textContent = !clientState.session
+      ? 'Log in to book'
+      : canBook ? 'Book now' : 'No open slot selected';
+  }
+}
+
+async function confirmClientBooking() {
+  if (!sb) return;
+  if (!clientState.session) {
+    showScreen('login');
+    showClientToast('Please log in to confirm your booking.');
+    return;
+  }
+  const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  if (!svc || !clientState.selectedTimeStart) return showClientToast('Choose a service and available time slot.');
+
+  setBtnBusy('bookConfirmBtn', true, 'Booking...', 'Book now');
+  try {
+    const { data, error } = await sb.rpc('client_create_booking', {
+      p_service_id: svc.id,
+      p_therapist_id: clientState.selectedTherapistId || null,
+      p_appointment_date: clientState.selectedDate,
+      p_start_time: clientState.selectedTimeStart
+    });
+    if (error) throw error;
+    await loadClientData();
+    await fetchBookedSlots();
+    showScreen('home');
+    showClientToast(`Booking ${data.booking_code} requested with ${data.therapist_name}!`);
+  } catch (err) {
+    showClientToast(err.message || 'Could not create booking.');
+    await fetchBookedSlots();
+  } finally {
+    setBtnBusy('bookConfirmBtn', false, '', 'Book now');
+  }
+}
+
+// =========================================================================
+// LOYALTY UNLOCK
+// =========================================================================
+
+async function unlockClientCard(e) {
+  e.preventDefault();
+  if (!sb) return;
+  if (!clientState.session) {
+    showScreen('login');
+    return showClientToast('Please log in first.');
+  }
+  const code = document.getElementById('unlockCodeInp').value.trim();
+  if (!code) return showClientToast('Enter your single-use Card Code.');
+
+  setBtnBusy('unlockCardBtn', true, 'Unlocking...', 'Unlock card');
+  try {
+    const { error } = await sb.rpc('client_activate_loyalty_card', { p_code: code });
+    if (error) throw error;
+    document.getElementById('unlockCodeInp').value = '';
+    await loadClientData();
+    showScreen('home');
+    showClientToast('Your 10-stamp Loyalty Card is now active!');
+  } catch (err) {
+    showClientToast(err.message || 'Invalid or already used Card Code.');
+  } finally {
+    setBtnBusy('unlockCardBtn', false, '', 'Unlock card');
+  }
+}
+
+// =========================================================================
+// OTP INPUT UX & BOOTSTRAP
+// =========================================================================
+
+function wireOtpInputs() {
+  const cells = Array.from(document.querySelectorAll('#otpGrid .otp-cell'));
+  cells.forEach((cell, idx) => {
+    cell.addEventListener('input', () => {
+      cell.value = cell.value.replace(/\D/g, '').slice(0, 1);
+      if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
+    });
+    cell.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !cell.value && idx > 0) cells[idx - 1].focus();
+    });
+    cell.addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+      if (!text) return;
+      e.preventDefault();
+      text.split('').forEach((ch, i) => { if (cells[i]) cells[i].value = ch; });
+      cells[Math.min(text.length, cells.length - 1)].focus();
+    });
+  });
+}
+
+async function initApp() {
+  renderTodayDate();
+  wireOtpInputs();
+  if (sb) {
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        document.getElementById('resetPwdSheet')?.classList.add('open');
+      }
+    });
+  }
+
+  await loadPublicCatalog();
+  subscribeCatalogRealtime();
+
+  if (sb) {
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data?.session) {
+        clientState.session = data.session;
+        await loadClientData();
+        subscribeClientRealtime();
+        showScreen('home');
+        return;
+      }
+    } catch (err) {
+      console.error('Session restore failed:', err);
+    }
+  }
+
+  renderAllClientViews();
+  showScreen('login');
+}
+
+initApp();
