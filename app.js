@@ -1776,7 +1776,7 @@ function renderBookingSteps() {
               <span class="svc-featured-badge">Signature</span>
               ${rightIndicator}
             </div>
-            <div style="width:100%; min-width:0;">
+            <div class="svc-featured-body">
               <div class="svc-card-title" style="font-size:14px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
               <div class="svc-sig-rates">${renderSignatureRateList(s, isSelectedCard, isBlocked ? null : clientState.bookDurationFilter)}</div>
             </div>
