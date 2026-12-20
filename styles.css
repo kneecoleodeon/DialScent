@@ -790,17 +790,143 @@ button, input, select, textarea { font-family: inherit; }
   background: #ffffff;
   border: 1.5px solid var(--border-card);
   border-radius: 16px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   margin-bottom: 9px;
   cursor: pointer;
+  box-shadow: 0 2px 10px rgba(47, 82, 55, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.svc-radio-card:hover:not(.blocked):not(.selected) {
+  border-color: #b7cbb0;
+  box-shadow: 0 4px 14px rgba(47, 82, 55, 0.07);
 }
 
 .svc-radio-card.selected {
   border-color: var(--green-primary);
-  background: #fbfcf9;
+  background: #f4f9f2;
+  box-shadow: 0 0 0 2px rgba(63, 107, 71, 0.12);
+}
+
+.svc-radio-card.svc-featured {
+  padding: 16px 18px;
+}
+
+.svc-radio-card.svc-featured .svc-card-title {
+  font-size: 15.5px !important;
+}
+
+.svc-radio-card.svc-featured .svc-rate-pill {
+  padding: 4px 11px;
+  font-size: 11.5px;
+}
+
+.svc-scroll-box.has-signature-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.svc-featured-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.svc-featured-badge {
+  background: var(--magenta-soft);
+  color: var(--magenta);
+  border: 1px solid #ecc6dc;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.svc-right-cta {
+  display: none;
+}
+
+.svc-right-dur-wrap {
+  display: none;
+}
+
+.svc-sig-rates {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.svc-sig-rate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.svc-sig-rate-row strong {
+  color: var(--green-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.svc-radio-card.selected .svc-sig-rate-row {
+  background: #ffffff;
+}
+
+.svc-radio-card.blocked .svc-sig-rate-row {
+  opacity: 0.7;
+}
+
+@media (max-width: 767px) {
+  .svc-right-dur-wrap {
+    display: none !important;
+  }
+}
+
+.svc-rate-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.svc-rate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green-deep);
+  white-space: nowrap;
+}
+
+.svc-radio-card.selected .svc-rate-pill {
+  background: #ffffff;
+  border-color: #c7dac1;
+}
+
+.svc-radio-card.blocked .svc-rate-pill {
+  background: #e8ece4;
+  border-color: transparent;
+  color: var(--ink-muted);
 }
 
 .radio-dot {
@@ -822,6 +948,64 @@ button, input, select, textarea { font-family: inherit; }
   height: 9.5px;
   border-radius: 50%;
   background: var(--green-primary);
+}
+
+/* Duration Filter Bar & Blocked Service Cards */
+.dur-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.dur-filter-pill {
+  border: 1.2px solid var(--border-input);
+  background: #ffffff;
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.dur-filter-pill:hover:not(.active) {
+  border-color: var(--magenta);
+  background: var(--magenta-soft);
+  color: var(--magenta);
+}
+
+.dur-filter-pill.active {
+  background: var(--magenta);
+  border-color: var(--magenta);
+  color: #ffffff;
+}
+
+.svc-radio-card.blocked {
+  background: #f2f4ee;
+  border-color: #e4e8df;
+  opacity: 0.56;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.svc-radio-card.blocked .svc-card-title {
+  color: var(--ink-muted) !important;
+}
+
+.svc-blocked-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: #e6eae1;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .therapist-chip-grid {
@@ -1204,6 +1388,23 @@ button, input, select, textarea { font-family: inherit; }
   background: var(--magenta-soft);
   color: var(--magenta);
   font-weight: 600;
+}
+
+.dur-dd-fixed {
+  width: 100%;
+  height: 42px;
+  border: 1.5px solid #e7bfd6;
+  background: #fff9fc;
+  color: var(--magenta);
+  border-radius: 14px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: default;
 }
 
 .dur-dd-opt-right {
@@ -1995,8 +2196,80 @@ button, input, select, textarea { font-family: inherit; }
     margin-bottom: 12px;
   }
 
+  .svc-scroll-box.has-signature-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(76px, 1fr);
+    gap: 12px 14px;
+    align-items: stretch;
+  }
+
+  .svc-scroll-box.has-signature-layout .svc-left-item {
+    grid-column: 1;
+    grid-row: var(--left-row);
+    height: 100%;
+  }
+
+  .svc-scroll-box.has-signature-layout .svc-radio-card.svc-featured {
+    grid-column: 2;
+    grid-row: 1 / span var(--sig-span, 3);
+    height: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+
+  .svc-scroll-box.has-signature-layout .svc-right-dur-wrap {
+    grid-column: 2;
+    grid-row: var(--dur-row, 4);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid var(--border-card);
+    border-radius: 16px;
+    padding: 8px 12px;
+    box-shadow: 0 2px 8px rgba(47, 82, 55, 0.04);
+  }
+
+  .svc-right-dur-wrap .duration-picker-label {
+    margin-bottom: 4px !important;
+    font-size: 11px;
+  }
+
+  .svc-right-dur-wrap .dur-dd-trigger,
+  .svc-right-dur-wrap .dur-dd-fixed {
+    height: 36px;
+    font-size: 12px;
+  }
+
+  #screen-book-step1.signature-desktop-active #bookDurationWrap {
+    display: none !important;
+  }
+
+  .svc-scroll-box.has-signature-layout .svc-right-cta {
+    grid-column: 2;
+    grid-row: var(--cta-row, 5);
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 52px;
+    border-radius: 16px;
+    font-size: 14px;
+  }
+
+  #screen-book-step1.signature-desktop-active .m-sticky-foot {
+    display: none;
+  }
+
   .svc-scroll-box .svc-radio-card {
     margin-bottom: 0;
+  }
+
+  .svc-scroll-box .svc-radio-card.svc-span-full {
+    grid-column: 1 / -1;
   }
 
   .therapist-chip-grid {
@@ -2004,8 +2277,9 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   .m-sticky-foot {
-    max-width: 320px;
-    margin-top: 10px;
+    max-width: 100%;
+    width: 100%;
+    margin-top: 18px;
     background: transparent;
   }
 

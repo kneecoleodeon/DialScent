@@ -68,6 +68,7 @@ const clientState = {
   aboutCat: 'Massage Menu',
   bookCat: 'Massage Menu',
   selectedServiceId: null,
+  bookDurationFilter: null,
   selectedDurationMins: null,
   selectedTherapistId: null,
   calYear: initNow.year,
@@ -1303,6 +1304,32 @@ function renderAboutScreen() {
   renderAboutServices();
 }
 
+function renderServiceRatePills(svc, filterMins = null) {
+  const opts = getServiceDurationOptions(svc, clientState.selectedTimeStart);
+  const shown = (filterMins && opts.some(o => o.mins === filterMins))
+    ? opts.filter(o => o.mins === filterMins)
+    : opts;
+  return shown.map(o =>
+    `<span class="svc-rate-pill">${escapeHtml(o.label)} · ₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}</span>`
+  ).join('');
+}
+
+function sortCategoryServices(catId, items) {
+  const list = Array.isArray(items) ? items.slice() : [];
+  if (catId === 'Massage Menu') {
+    const order = { 'MSG-1': 1, 'MSG-3': 2, 'MSG-5': 3, 'MSG-4': 4, 'MSG-2': 5, 'MSG-6': 6 };
+    return list.sort((a, b) => (order[a.code] ?? 99) - (order[b.code] ?? 99) || String(a.name).localeCompare(String(b.name)));
+  }
+  if (catId === 'Hotel & Home') {
+    return list.sort((a, b) => {
+      if (a.code === 'HHM-1') return -1;
+      if (b.code === 'HHM-1') return 1;
+      return String(a.name).localeCompare(String(b.name));
+    });
+  }
+  return list;
+}
+
 function renderAboutServices() {
   const pillsEl = document.getElementById('aboutCatPills');
   if (pillsEl) {
@@ -1319,7 +1346,10 @@ function renderAboutServices() {
     });
   }
 
-  const items = clientState.services.filter(s => s.category === clientState.aboutCat);
+  const items = sortCategoryServices(
+    clientState.aboutCat,
+    clientState.services.filter(s => s.category === clientState.aboutCat)
+  );
   document.getElementById('aboutCatCount').textContent = `${items.length} service${items.length === 1 ? '' : 's'}`;
   const listEl = document.getElementById('aboutServiceList');
   if (!items.length) {
@@ -1330,7 +1360,7 @@ function renderAboutServices() {
     <div class="about-svc-row" data-book-svc="${escapeHtml(s.id)}">
       <div style="min-width:0;">
         <div style="font-size:13px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
-        <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:3px;">${escapeHtml(s.rate_text)}</div>
+        <div class="svc-rate-pills">${renderServiceRatePills(s)}</div>
       </div>
       <span style="font-size:12px; font-weight:700; color:var(--green-deep); white-space:nowrap;">Book →</span>
     </div>
@@ -1342,6 +1372,7 @@ function renderAboutServices() {
 
 function openBookCategory(catId) {
   clientState.bookCat = catId;
+  clientState.bookDurationFilter = null;
   const first = clientState.services.find(s => s.category === catId);
   if (first) clientState.selectedServiceId = first.id;
   renderBookingSteps();
@@ -1520,19 +1551,54 @@ function formatSlotRange(startTime, durationMins) {
   return `${fmt(startTotal)} – ${fmt(endTotal)}`;
 }
 
+function renderSignatureRateList(svc) {
+  let rows = [];
+  if (svc.code === 'MSG-1') {
+    rows = [
+      ['10:00 AM – 4:59 PM', '₱398 / hr'],
+      ['5:00 PM onwards', '₱448 / hr'],
+      ['1.5 hrs', '₱648'],
+      ['2 hrs', '₱848']
+    ];
+  } else if (svc.code === 'HHM-1') {
+    rows = [
+      ['1 hr', '₱698'],
+      ['1.5 hrs', '₱898'],
+      ['2 hrs', '₱1,098']
+    ];
+  } else {
+    rows = getServiceDurationOptions(svc, clientState.selectedTimeStart).map(o => [
+      o.label,
+      `₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`
+    ]);
+  }
+  return rows.map(([k, v]) => `
+    <div class="svc-sig-rate-row">
+      <span>${escapeHtml(k)}</span>
+      <strong>${escapeHtml(v)}</strong>
+    </div>
+  `).join('');
+}
+
 function renderDurationOptions() {
   const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   const opts = getServiceDurationOptions(svc, clientState.selectedTimeStart);
-  if (opts.length && !opts.some(o => o.mins === clientState.selectedDurationMins)) {
+  if (clientState.bookDurationFilter && opts.some(o => o.mins === clientState.bookDurationFilter)) {
+    clientState.selectedDurationMins = clientState.bookDurationFilter;
+  } else if (opts.length && !opts.some(o => o.mins === clientState.selectedDurationMins)) {
     clientState.selectedDurationMins = opts[0].mins;
   }
 
   const wrap = document.getElementById('bookDurationWrap');
+  const rightWrap = document.getElementById('bookRightDurationWrap');
   const dd1 = document.getElementById('bookDurationDropdown');
+  const ddRight = document.getElementById('bookRightDurationDropdown');
   const dd2 = document.getElementById('bookStep2DurationDropdown');
   const show = opts.length > 1;
+  const showStep1 = show && !clientState.bookDurationFilter;
 
-  if (wrap) wrap.style.display = show ? 'block' : 'none';
+  if (wrap) wrap.style.display = showStep1 ? 'block' : 'none';
+  if (rightWrap) rightWrap.style.display = '';
   if (dd2) dd2.style.display = show ? 'block' : 'none';
 
   if (!window._durDdListenerBound) {
@@ -1576,10 +1642,20 @@ function renderDurationOptions() {
     </div>
   ` : '';
 
-  [dd1, dd2].forEach(dd => {
+  const fixedMarkup = active ? `
+    <div class="dur-dd-fixed">
+      <span class="dur-dd-trigger-left">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>${escapeHtml(active.label)}</span>
+      </span>
+      <span class="dur-dd-price-pill">${escapeHtml(priceFmt(active.price))}</span>
+    </div>
+  ` : '';
+
+  [dd1, ddRight, dd2].forEach(dd => {
     if (!dd) return;
     dd.classList.remove('open');
-    dd.innerHTML = markup;
+    dd.innerHTML = dd === ddRight ? (show ? markup : fixedMarkup) : markup;
     const trigger = dd.querySelector('.dur-dd-trigger');
     if (trigger) {
       trigger.addEventListener('click', (e) => {
@@ -1620,34 +1696,144 @@ function renderBookingSteps() {
     });
   }
 
-  const catItems = clientState.services.filter(s => s.category === clientState.bookCat);
-  const hintEl = document.getElementById('bookSvcScrollHint');
-  if (hintEl) hintEl.textContent = `${catItems.length} item${catItems.length === 1 ? '' : 's'}`;
+  const catItems = sortCategoryServices(
+    clientState.bookCat,
+    clientState.services.filter(s => s.category === clientState.bookCat)
+  );
+  const availDurations = Array.from(new Set(
+    catItems.flatMap(s => getServiceDurationOptions(s, clientState.selectedTimeStart).map(o => o.mins))
+  )).sort((a, b) => a - b);
 
-  const svcBox = document.getElementById('clientServiceChoices');
-  if (svcBox) {
-    if (!catItems.length) {
-      svcBox.innerHTML = '<div class="m-card m-empty-box">No services available in this category yet.</div>';
+  if (clientState.bookDurationFilter && !availDurations.includes(clientState.bookDurationFilter)) {
+    clientState.bookDurationFilter = null;
+  }
+
+  const filterRow = document.getElementById('bookDurFilterRow');
+  if (filterRow) {
+    if (availDurations.length <= 1) {
+      filterRow.style.display = 'none';
+      filterRow.innerHTML = '';
     } else {
-      svcBox.innerHTML = catItems.map(s => `
-        <div class="svc-radio-card ${clientState.selectedServiceId === s.id ? 'selected' : ''}" data-pick-svc="${escapeHtml(s.id)}">
-          <div style="min-width:0; flex:1;">
-            <div style="font-size:13px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
-            <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(s.rate_text)}</div>
-          </div>
-          <div class="radio-dot"></div>
-        </div>
-      `).join('');
-      svcBox.querySelectorAll('[data-pick-svc]').forEach(card => {
-        card.addEventListener('click', () => {
-          clientState.selectedServiceId = card.dataset.pickSvc;
-          const nextSvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
-          const nextOpts = getServiceDurationOptions(nextSvc, clientState.selectedTimeStart);
-          clientState.selectedDurationMins = nextOpts[0] ? nextOpts[0].mins : null;
+      filterRow.style.display = 'flex';
+      filterRow.innerHTML = `
+        <button type="button" class="dur-filter-pill ${clientState.bookDurationFilter === null ? 'active' : ''}" data-dur-filter="">All</button>
+        ${availDurations.map(m => `
+          <button type="button" class="dur-filter-pill ${clientState.bookDurationFilter === m ? 'active' : ''}" data-dur-filter="${m}">${escapeHtml(formatDurationLabel(m))}</button>
+        `).join('')}
+      `;
+      filterRow.querySelectorAll('[data-dur-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.durFilter ? Number(btn.dataset.durFilter) : null;
+          clientState.bookDurationFilter = val;
+          if (val !== null) {
+            clientState.selectedDurationMins = val;
+            const curSvc = catItems.find(s => s.id === clientState.selectedServiceId);
+            const curSupports = curSvc && getServiceDurationOptions(curSvc, clientState.selectedTimeStart).some(o => o.mins === val);
+            if (!curSupports) {
+              const firstMatch = catItems.find(s => getServiceDurationOptions(s, clientState.selectedTimeStart).some(o => o.mins === val));
+              if (firstMatch) clientState.selectedServiceId = firstMatch.id;
+            }
+          }
           renderBookingSteps();
         });
       });
     }
+  }
+
+  const hintEl = document.getElementById('bookSvcScrollHint');
+  if (hintEl) {
+    const matchCount = clientState.bookDurationFilter
+      ? catItems.filter(s => getServiceDurationOptions(s, clientState.selectedTimeStart).some(o => o.mins === clientState.bookDurationFilter)).length
+      : catItems.length;
+    hintEl.textContent = clientState.bookDurationFilter
+      ? `${matchCount} of ${catItems.length} available`
+      : `${catItems.length} item${catItems.length === 1 ? '' : 's'}`;
+  }
+
+  const step1Section = document.getElementById('screen-book-step1');
+  const svcBox = document.getElementById('clientServiceChoices');
+  if (svcBox) {
+    const featuredSvc = catItems.find(s => s.code === 'MSG-1' || s.code === 'HHM-1');
+    const useSigLayout = Boolean(featuredSvc);
+    svcBox.classList.toggle('has-signature-layout', useSigLayout);
+    if (step1Section) step1Section.classList.toggle('signature-desktop-active', useSigLayout);
+
+    const buildCardHtml = (s, isFeaturedCard = false, extraClass = '', extraStyle = '') => {
+      const svcOpts = getServiceDurationOptions(s, clientState.selectedTimeStart);
+      const isBlocked = Boolean(clientState.bookDurationFilter && !svcOpts.some(o => o.mins === clientState.bookDurationFilter));
+      const onlyLabel = `${svcOpts.map(o => o.label).join(' / ')} only`;
+      const rightIndicator = isBlocked
+        ? `<span class="svc-blocked-tag">${escapeHtml(onlyLabel)}</span>`
+        : '<div class="radio-dot"></div>';
+      const styleAttr = extraStyle ? ` style="${extraStyle}"` : '';
+
+      if (isFeaturedCard) {
+        return `
+          <div class="svc-radio-card svc-featured ${extraClass} ${clientState.selectedServiceId === s.id && !isBlocked ? 'selected' : ''} ${isBlocked ? 'blocked' : ''}" data-pick-svc="${escapeHtml(s.id)}" ${isBlocked ? 'aria-disabled="true"' : ''}${styleAttr}>
+            <div class="svc-featured-top">
+              <span class="svc-featured-badge">Signature</span>
+              ${rightIndicator}
+            </div>
+            <div style="width:100%; min-width:0; margin-top:auto;">
+              <div class="svc-card-title" style="font-size:15.5px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
+              <div class="svc-sig-rates">${renderSignatureRateList(s)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="svc-radio-card ${extraClass} ${clientState.selectedServiceId === s.id && !isBlocked ? 'selected' : ''} ${isBlocked ? 'blocked' : ''}" data-pick-svc="${escapeHtml(s.id)}" ${isBlocked ? 'aria-disabled="true"' : ''}${styleAttr}>
+          <div style="min-width:0; flex:1;">
+            <div class="svc-card-title" style="font-size:13px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
+            <div class="svc-rate-pills">${renderServiceRatePills(s, isBlocked ? null : clientState.bookDurationFilter)}</div>
+          </div>
+          ${rightIndicator}
+        </div>
+      `;
+    };
+
+    if (!catItems.length) {
+      svcBox.style.removeProperty('--sig-span');
+      svcBox.style.removeProperty('--dur-row');
+      svcBox.style.removeProperty('--cta-row');
+      svcBox.innerHTML = '<div class="m-card m-empty-box">No services available in this category yet.</div>';
+    } else if (useSigLayout) {
+      const leftItems = catItems.filter(s => s.id !== featuredSvc.id);
+      const sigSpan = Math.max(2, leftItems.length - 2);
+      const durRow = sigSpan + 1;
+      const ctaRow = sigSpan + 2;
+      svcBox.style.setProperty('--sig-span', String(sigSpan));
+      svcBox.style.setProperty('--dur-row', String(durRow));
+      svcBox.style.setProperty('--cta-row', String(ctaRow));
+      svcBox.innerHTML = `
+        ${leftItems.map((s, idx) => buildCardHtml(s, false, 'svc-left-item', `--left-row:${idx + 1};`)).join('')}
+        ${buildCardHtml(featuredSvc, true)}
+        <div class="svc-right-dur-wrap" id="bookRightDurationWrap">
+          <div class="duration-picker-label">Choose duration</div>
+          <div class="dur-dd" id="bookRightDurationDropdown"></div>
+        </div>
+        <button type="button" class="m-btn-primary svc-right-cta" onclick="goToBookStep2()">Continue to Date &amp; Time →</button>
+      `;
+    } else {
+      svcBox.style.removeProperty('--sig-span');
+      svcBox.style.removeProperty('--dur-row');
+      svcBox.style.removeProperty('--cta-row');
+      svcBox.innerHTML = catItems.map(s => buildCardHtml(s, false)).join('');
+    }
+
+    svcBox.querySelectorAll('[data-pick-svc]').forEach(card => {
+      card.addEventListener('click', () => {
+        if (card.classList.contains('blocked')) return;
+        clientState.selectedServiceId = card.dataset.pickSvc;
+        const nextSvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+        const nextOpts = getServiceDurationOptions(nextSvc, clientState.selectedTimeStart);
+        clientState.selectedDurationMins = (clientState.bookDurationFilter && nextOpts.some(o => o.mins === clientState.bookDurationFilter))
+          ? clientState.bookDurationFilter
+          : (nextOpts[0] ? nextOpts[0].mins : null);
+        renderBookingSteps();
+      });
+    });
   }
 
   renderDurationOptions();
