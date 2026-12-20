@@ -68,6 +68,7 @@ const clientState = {
   aboutCat: 'Massage Menu',
   bookCat: 'Massage Menu',
   selectedServiceId: null,
+  selectedDurationMins: null,
   selectedTherapistId: null,
   calYear: initNow.year,
   calMonth: initNow.month, // 1..12
@@ -231,9 +232,6 @@ function toggleClientSidebar() {
 }
 
 function showScreen(screenId) {
-  if (screenId === 'book-step2') {
-    screenId = 'book-step1';
-  }
   if (!clientState.session && ['home', 'profile', 'loyalty-unlock'].includes(screenId)) {
     screenId = 'login';
   }
@@ -263,7 +261,7 @@ function showScreen(screenId) {
 
   window.scrollTo(0, 0);
 
-  if (screenId === 'book-step1') {
+  if (screenId === 'book-step2') {
     fetchBookedSlots();
   }
 }
@@ -288,6 +286,16 @@ function handleBottomTab(tab) {
 
 function handleBackFromAbout() {
   showScreen(clientState.session ? 'home' : 'login');
+}
+
+function goToBookStep2() {
+  if (!clientState.services.length) {
+    return showClientToast('No services available right now.');
+  }
+  if (!clientState.selectedServiceId) {
+    return showClientToast('Please select a service first.');
+  }
+  showScreen('book-step2');
 }
 
 // =========================================================================
@@ -1453,6 +1461,99 @@ function renderBookingCalendar() {
   });
 }
 
+function formatDurationLabel(mins) {
+  const m = Number(mins || 60);
+  if (m === 60) return '1 hr';
+  if (m === 90) return '1.5 hrs';
+  if (m === 120) return '2 hrs';
+  return `${m} mins`;
+}
+
+function getServiceDurationOptions(svc, startTime) {
+  if (!svc) return [];
+  const raw = String(svc.rate_text || '');
+  const opts = [];
+  const seen = new Set();
+  const re = /(\d+(?:\.\d+)?)\s*(?:hrs?|hr|h)\s*₱\s*([\d,]+(?:\.\d+)?)/gi;
+  let match;
+  while ((match = re.exec(raw)) !== null) {
+    const hours = Number(match[1]);
+    const mins = Math.round(hours * 60);
+    if (!mins || seen.has(mins)) continue;
+    seen.add(mins);
+    let price = Number(String(match[2]).replace(/,/g, ''));
+    if (svc.code === 'MSG-1' && mins === 60 && startTime && startTime >= '17:00:00') {
+      price = 448;
+    }
+    opts.push({ mins, label: formatDurationLabel(mins), price });
+  }
+  if (!opts.length) {
+    const fallbackMins = Number(svc.duration_mins || 60);
+    opts.push({
+      mins: fallbackMins,
+      label: formatDurationLabel(fallbackMins),
+      price: Number(svc.price_php || 0)
+    });
+  }
+  return opts.sort((a, b) => a.mins - b.mins);
+}
+
+function getActiveDurationOption(svc, startTime) {
+  const opts = getServiceDurationOptions(svc, startTime);
+  if (!opts.length) return { mins: 60, label: '1 hr', price: 0, isMulti: false };
+  const found = opts.find(o => o.mins === clientState.selectedDurationMins) || opts[0];
+  return { ...found, isMulti: opts.length > 1 };
+}
+
+function formatSlotRange(startTime, durationMins) {
+  if (!startTime) return '';
+  const [hh, mm] = String(startTime).split(':').map(Number);
+  const startTotal = (hh || 0) * 60 + (mm || 0);
+  const endTotal = startTotal + Number(durationMins || 60);
+  const fmt = (total) => {
+    const h24 = Math.floor(total / 60) % 24;
+    const m = total % 60;
+    const ampm = h24 >= 12 ? 'PM' : 'AM';
+    const h12 = h24 % 12 || 12;
+    return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+  };
+  return `${fmt(startTotal)} – ${fmt(endTotal)}`;
+}
+
+function renderDurationOptions() {
+  const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  const opts = getServiceDurationOptions(svc, clientState.selectedTimeStart);
+  if (opts.length && !opts.some(o => o.mins === clientState.selectedDurationMins)) {
+    clientState.selectedDurationMins = opts[0].mins;
+  }
+
+  const wrap = document.getElementById('bookDurationWrap');
+  const row1 = document.getElementById('bookDurationBtns');
+  const row2 = document.getElementById('bookStep2DurationBtns');
+  const show = opts.length > 1;
+
+  if (wrap) wrap.style.display = show ? 'block' : 'none';
+  if (row2) row2.style.display = show ? 'flex' : 'none';
+
+  const markup = opts.map(o => `
+    <button type="button" class="dur-pill-btn ${clientState.selectedDurationMins === o.mins ? 'selected' : ''}" data-pick-dur="${o.mins}">
+      ${escapeHtml(o.label)} · ₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}
+    </button>
+  `).join('');
+
+  [row1, row2].forEach(container => {
+    if (!container) return;
+    container.innerHTML = show ? markup : '';
+    container.querySelectorAll('[data-pick-dur]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clientState.selectedDurationMins = Number(btn.dataset.pickDur);
+        renderDurationOptions();
+        renderTimeSlotsAndSummary();
+      });
+    });
+  });
+}
+
 function renderBookingSteps() {
   const pillsEl = document.getElementById('bookCatPills');
   if (pillsEl) {
@@ -1487,11 +1588,19 @@ function renderBookingSteps() {
       svcBox.querySelectorAll('[data-pick-svc]').forEach(card => {
         card.addEventListener('click', () => {
           clientState.selectedServiceId = card.dataset.pickSvc;
+          const nextSvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+          const nextOpts = getServiceDurationOptions(nextSvc, clientState.selectedTimeStart);
+          clientState.selectedDurationMins = nextOpts[0] ? nextOpts[0].mins : null;
           renderBookingSteps();
         });
       });
     }
   }
+
+  renderDurationOptions();
+
+  const nextBtn = document.getElementById('bookStep1NextBtn');
+  if (nextBtn) nextBtn.disabled = !clientState.services.length;
 
   renderBookingCalendar();
   renderTimeSlotsAndSummary();
@@ -1560,18 +1669,22 @@ function renderTherapistChoices() {
 }
 
 function renderTimeSlotsAndSummary() {
+  const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
+
   const timeEl = document.getElementById('clientTimeGrid');
   if (timeEl) {
     timeEl.innerHTML = TIME_SLOTS.map(slot => {
       const st = evaluateSlotStatus(slot.start, clientState.selectedDate, null, clientState.bookedSlots);
       const sel = st.available && clientState.selectedTimeStart === slot.start;
-      const text = st.available ? slot.range : `${slot.label} (${st.reason})`;
+      const text = st.available ? formatSlotRange(slot.start, activeDur.mins) : `${slot.label} (${st.reason})`;
       return `<button type="button" class="time-pill-btn ${sel ? 'selected' : ''}" data-pick-time="${slot.start}" ${st.available ? '' : 'disabled'}>${escapeHtml(text)}</button>`;
     }).join('');
     timeEl.querySelectorAll('[data-pick-time]').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
         clientState.selectedTimeStart = btn.dataset.pickTime;
+        renderDurationOptions();
         renderTimeSlotsAndSummary();
       });
     });
@@ -1579,16 +1692,18 @@ function renderTimeSlotsAndSummary() {
 
   renderTherapistChoices();
 
-  const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   const ther = clientState.therapists.find(t => t.id === clientState.selectedTherapistId);
   const therLabel = ther ? ther.therapist_name : (clientState.therapists.length ? 'Any Available' : 'Assigned at Spa');
   const slot = TIME_SLOTS.find(s => s.start === clientState.selectedTimeStart);
   const datePretty = parseIsoDateParts(clientState.selectedDate).full;
+  const rangeLabel = slot ? formatSlotRange(slot.start, activeDur.mins) : '';
 
-  document.getElementById('bookSummarySvc').textContent = svc ? svc.name : 'Select a service';
-  document.getElementById('bookSummaryPrice').textContent = svc ? formatPhp(svc.price_php) : '₱0.00';
+  document.getElementById('bookSummarySvc').textContent = svc
+    ? `${svc.name}${activeDur.isMulti ? ` (${activeDur.label})` : ''}`
+    : 'Select a service';
+  document.getElementById('bookSummaryPrice').textContent = svc ? formatPhp(activeDur.price) : '₱0.00';
   document.getElementById('bookSummaryMeta').textContent = slot
-    ? `${datePretty} · ${slot.range} · ${therLabel}`
+    ? `${datePretty} · ${rangeLabel} · ${activeDur.label} · ${therLabel}`
     : `${datePretty} · No available slot · ${therLabel}`;
 
   const confirmBtn = document.getElementById('bookConfirmBtn');
@@ -1610,6 +1725,7 @@ async function confirmClientBooking() {
   }
   const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   if (!svc || !clientState.selectedTimeStart) return showClientToast('Choose a service and available time slot.');
+  const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
 
   setBtnBusy('bookConfirmBtn', true, 'Booking...', 'Book now');
   try {
@@ -1617,7 +1733,8 @@ async function confirmClientBooking() {
       p_service_id: svc.id,
       p_therapist_id: clientState.selectedTherapistId || null,
       p_appointment_date: clientState.selectedDate,
-      p_start_time: clientState.selectedTimeStart
+      p_start_time: clientState.selectedTimeStart,
+      p_duration_mins: activeDur.mins
     });
     if (error) throw error;
     await loadClientData();

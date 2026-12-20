@@ -359,25 +359,50 @@
         </div>
       </section>
 
-      <!-- 6. BOOK APPOINTMENT (SINGLE SCROLLING SCREEN) -->
+      <!-- 6A. BOOK STEP 1 (SERVICE) -->
       <section class="m-screen has-nav" id="screen-book-step1">
         <div class="m-top-actions" style="margin-bottom:8px;">
           <button class="m-circle-btn" onclick="showScreen(clientState.session ? 'home' : 'about')" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">4 quick steps</span>
+          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">Step 1 of 4</span>
         </div>
 
         <div class="m-scroll">
           <h1 class="serif-h1">Book an appointment</h1>
-          <p class="m-sub" style="margin-bottom:10px;">Scroll to pick your service, date, time, and staff.</p>
+          <p class="m-sub" style="margin-bottom:10px;">Choose a menu category and service.</p>
 
           <div class="step-head"><span class="step-badge">1</span><span class="step-title">Choose a service</span><span class="step-hint" id="bookSvcScrollHint"></span></div>
           <div class="cat-pill-row" id="bookCatPills"></div>
           <div id="clientServiceChoices" class="svc-scroll-box"></div>
+          <div id="bookDurationWrap" class="duration-picker-wrap" style="display:none;">
+            <div class="duration-picker-label">Choose duration</div>
+            <div class="duration-btn-row" id="bookDurationBtns"></div>
+          </div>
+        </div>
+        <div class="m-sticky-foot">
+          <button type="button" id="bookStep1NextBtn" class="m-btn-primary" onclick="goToBookStep2()">Continue to Date &amp; Time →</button>
+        </div>
+      </section>
+
+      <!-- 6B. BOOK STEP 2–4 (DATE, TIME & STAFF) -->
+      <section class="m-screen has-nav" id="screen-book-step2">
+        <div class="m-top-actions" style="margin-bottom:8px;">
+          <button class="m-circle-btn" onclick="showScreen('book-step1')" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">Step 2–4 of 4</span>
+        </div>
+
+        <div class="m-scroll">
+          <div class="book-step2-back-row">
+            <button type="button" class="book-back-btn" onclick="showScreen('book-step1')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+              Back to Services
+            </button>
+            <span style="font-size:12px; font-weight:600; color:var(--green-deep);">Step 2–4 of 4</span>
+          </div>
 
           <div class="book-step2-grid">
             <div>
               <div class="step-head" style="margin-top:2px;"><span class="step-badge">2</span><span class="step-title">Pick a date</span></div>
-              <div class="m-card" style="padding:14px; margin-bottom:12px;">
+              <div class="m-card book-cal-card">
                 <div class="cal-head-row">
                   <button type="button" class="cal-month-btn" id="calPrevBtn" onclick="changeBookMonth(-1)" aria-label="Previous month">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
@@ -392,13 +417,14 @@
                 </div>
                 <div class="m-cal-grid" id="clientCalGrid"></div>
               </div>
+
+              <div class="step-head"><span class="step-badge">3</span><span class="step-title">Pick a time</span></div>
+              <div class="duration-btn-row compact" id="bookStep2DurationBtns" style="display:none;"></div>
+              <div class="slot-grid-2" id="clientTimeGrid"></div>
             </div>
 
             <div class="book-step2-right">
-              <div class="step-head"><span class="step-badge">3</span><span class="step-title">Pick a time</span></div>
-              <div class="slot-grid-2" id="clientTimeGrid"></div>
-
-              <div class="step-head"><span class="step-badge">4</span><span class="step-title">Choose a staff</span><span class="step-hint" id="bookTherAvailHint"></span></div>
+              <div class="step-head" style="margin-top:2px;"><span class="step-badge">4</span><span class="step-title">Choose a staff</span><span class="step-hint" id="bookTherAvailHint"></span></div>
               <div id="clientTherapistContainer"></div>
 
               <div class="m-card" style="margin-top:8px; padding:16px;">
