@@ -1109,7 +1109,7 @@ function renderReschedTherapistOptions(dateVal) {
 
   therSel.innerHTML = `<option value="" ${openCount === 0 && clientState.reschedTimeStart ? 'disabled' : ''}>${escapeHtml(anyLabel)}</option>` +
     evaluated.map(({ therapist: t, status: st }) =>
-      `<option value="${escapeHtml(t.id)}" ${st.available ? '' : 'disabled'}>${escapeHtml(t.therapist_name)} (${escapeHtml(t.shift_label)}) · ${escapeHtml(st.reason)}</option>`
+      `<option value="${escapeHtml(t.id)}" ${st.available ? '' : 'disabled'}>${escapeHtml(t.therapist_name)} · ${st.available ? 'Available' : 'Unavailable'}</option>`
     ).join('');
 
   const stillOpen = prevVal && evaluated.some(x => x.therapist.id === prevVal && x.status.available);
@@ -1509,7 +1509,6 @@ function renderTherapistChoices() {
       <div class="therapist-chip-grid">
         <button type="button" class="t-chip selected" data-pick-ther="">
           Any Available
-          <span>10:00 AM – 10:00 PM</span>
           <span class="t-chip-status">Assigned at spa</span>
         </button>
       </div>
@@ -1533,12 +1532,13 @@ function renderTherapistChoices() {
   }
 
   const anySelected = !clientState.selectedTherapistId && openCount > 0;
-  const anySub = openCount > 0 ? 'First open staff' : 'No staff open';
-  const anyStatus = openCount > 0 ? `${openCount} available` : 'Unavailable';
+  const anyAvail = openCount > 0;
+  const anySub = anyAvail ? 'First open staff' : 'No staff open';
+  const anyStatus = anyAvail ? `${openCount} available` : 'Unavailable';
 
   therBox.innerHTML = `
     <div class="therapist-chip-grid">
-      <button type="button" class="t-chip ${anySelected ? 'selected' : ''}" data-pick-ther="" ${openCount > 0 ? '' : 'disabled'}>
+      <button type="button" class="t-chip ${anySelected ? 'selected' : ''}" data-pick-ther="" ${anyAvail ? '' : 'disabled'}>
         Any Available
         <span>${escapeHtml(anySub)}</span>
         <span class="t-chip-status">${escapeHtml(anyStatus)}</span>
@@ -1546,8 +1546,7 @@ function renderTherapistChoices() {
       ${evaluated.map(({ therapist: t, status: st }) => `
         <button type="button" class="t-chip ${clientState.selectedTherapistId === t.id && st.available ? 'selected' : ''}" data-pick-ther="${escapeHtml(t.id)}" ${st.available ? '' : 'disabled'}>
           ${escapeHtml(t.therapist_name)}
-          <span>${escapeHtml(t.shift_label)}</span>
-          <span class="t-chip-status">${escapeHtml(st.reason)}</span>
+          <span class="t-chip-status"><span class="t-status-dot ${st.available ? 'available' : 'unavailable'}"></span>${st.available ? 'Available' : 'Unavailable'}</span>
         </button>
       `).join('')}
     </div>
