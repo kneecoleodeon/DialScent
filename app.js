@@ -1533,14 +1533,12 @@ function renderTherapistChoices() {
 
   const anySelected = !clientState.selectedTherapistId && openCount > 0;
   const anyAvail = openCount > 0;
-  const anySub = anyAvail ? 'First open staff' : 'No staff open';
   const anyStatus = anyAvail ? `${openCount} available` : 'Unavailable';
 
   therBox.innerHTML = `
     <div class="therapist-chip-grid">
       <button type="button" class="t-chip ${anySelected ? 'selected' : ''}" data-pick-ther="" ${anyAvail ? '' : 'disabled'}>
         Any Available
-        <span>${escapeHtml(anySub)}</span>
         <span class="t-chip-status">${escapeHtml(anyStatus)}</span>
       </button>
       ${evaluated.map(({ therapist: t, status: st }) => `
