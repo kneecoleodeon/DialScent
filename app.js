@@ -1528,28 +1528,82 @@ function renderDurationOptions() {
   }
 
   const wrap = document.getElementById('bookDurationWrap');
-  const sel1 = document.getElementById('bookDurationSelect');
-  const sel2 = document.getElementById('bookStep2DurationSelect');
+  const dd1 = document.getElementById('bookDurationDropdown');
+  const dd2 = document.getElementById('bookStep2DurationDropdown');
   const show = opts.length > 1;
 
   if (wrap) wrap.style.display = show ? 'block' : 'none';
-  if (sel2) sel2.style.display = show ? 'block' : 'none';
+  if (dd2) dd2.style.display = show ? 'block' : 'none';
 
-  const markup = opts.map(o => `
-    <option value="${o.mins}">
-      ${escapeHtml(o.label)} · ₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}
-    </option>
-  `).join('');
+  if (!window._durDdListenerBound) {
+    window._durDdListenerBound = true;
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.dur-dd.open').forEach(el => el.classList.remove('open'));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.dur-dd.open').forEach(el => el.classList.remove('open'));
+      }
+    });
+  }
 
-  [sel1, sel2].forEach(sel => {
-    if (!sel) return;
-    sel.innerHTML = show ? markup : '';
-    if (show) sel.value = String(clientState.selectedDurationMins);
-    sel.onchange = () => {
-      clientState.selectedDurationMins = Number(sel.value);
-      renderDurationOptions();
-      renderTimeSlotsAndSummary();
-    };
+  const active = opts.find(o => o.mins === clientState.selectedDurationMins) || opts[0];
+  const priceFmt = (p) => `₱${Number(p).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`;
+  const markup = show && active ? `
+    <button type="button" class="dur-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+      <span class="dur-dd-trigger-left">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>${escapeHtml(active.label)}</span>
+      </span>
+      <span class="dur-dd-trigger-right">
+        <span class="dur-dd-price-pill">${escapeHtml(priceFmt(active.price))}</span>
+        <svg class="dur-dd-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </span>
+    </button>
+    <div class="dur-dd-menu" role="listbox">
+      ${opts.map(o => {
+        const isSel = o.mins === active.mins;
+        return `
+          <button type="button" class="dur-dd-option ${isSel ? 'selected' : ''}" role="option" aria-selected="${isSel}" data-pick-dur="${o.mins}">
+            <span>${escapeHtml(o.label)}</span>
+            <span class="dur-dd-opt-right">
+              <span>${escapeHtml(priceFmt(o.price))}</span>
+              ${isSel ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  [dd1, dd2].forEach(dd => {
+    if (!dd) return;
+    dd.classList.remove('open');
+    dd.innerHTML = markup;
+    const trigger = dd.querySelector('.dur-dd-trigger');
+    if (trigger) {
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !dd.classList.contains('open');
+        document.querySelectorAll('.dur-dd.open').forEach(el => {
+          el.classList.remove('open');
+          el.querySelector('.dur-dd-trigger')?.setAttribute('aria-expanded', 'false');
+        });
+        if (willOpen) {
+          dd.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    }
+    dd.querySelectorAll('[data-pick-dur]').forEach(optBtn => {
+      optBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clientState.selectedDurationMins = Number(optBtn.dataset.pickDur);
+        dd.classList.remove('open');
+        renderDurationOptions();
+        renderTimeSlotsAndSummary();
+      });
+    });
   });
 }
 
