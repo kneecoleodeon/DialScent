@@ -1630,7 +1630,6 @@ button, input, select, textarea { font-family: inherit; }
   border-color: #e2e6dc;
   color: var(--ink-muted);
   cursor: not-allowed;
-  text-decoration: line-through;
   opacity: 0.72;
 }
 

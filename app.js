@@ -297,6 +297,8 @@ function goToBookStep2() {
   if (!clientState.selectedServiceId) {
     return showClientToast('Please select a service first.');
   }
+  ensureValidSelectedTime();
+  renderTimeSlotsAndSummary();
   showScreen('book-step2');
 }
 
@@ -1398,10 +1400,22 @@ function bookSpecificService(svcId) {
   showScreen('book-step1');
 }
 
-function evaluateSlotStatus(startTime, dateStr, therapistId, bookedList) {
+function getSignatureTimeRestriction(svc, durationMins) {
+  if (!svc || svc.code !== 'MSG-1' || Number(durationMins) !== 60) return null;
+  return clientState.selectedSigTier || 'day';
+}
+
+function evaluateSlotStatus(startTime, dateStr, therapistId, bookedList, sigTier = null) {
   const now = getManilaNow();
   if (dateStr < now.isoDate) return { available: false, reason: 'Past' };
   if (dateStr === now.isoDate && startTime <= now.time) return { available: false, reason: 'Passed' };
+
+  if (sigTier === 'day' && startTime >= '17:00:00') {
+    return { available: false, reason: '5 PM+ rate' };
+  }
+  if (sigTier === 'evening' && startTime < '17:00:00') {
+    return { available: false, reason: 'Day rate' };
+  }
 
   const booked = Array.isArray(bookedList) ? bookedList : [];
 
@@ -1442,10 +1456,14 @@ function evaluateTherapistStatus(therapist, dateStr, startTime, bookedList) {
 }
 
 function ensureValidSelectedTime() {
+  const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
+  const sigTier = getSignatureTimeRestriction(svc, activeDur.mins);
+
   if (!clientState.selectedTimeStart ||
-      !evaluateSlotStatus(clientState.selectedTimeStart, clientState.selectedDate, null, clientState.bookedSlots).available) {
+      !evaluateSlotStatus(clientState.selectedTimeStart, clientState.selectedDate, null, clientState.bookedSlots, sigTier).available) {
     const firstOpen = TIME_SLOTS.find(s =>
-      evaluateSlotStatus(s.start, clientState.selectedDate, null, clientState.bookedSlots).available
+      evaluateSlotStatus(s.start, clientState.selectedDate, null, clientState.bookedSlots, sigTier).available
     );
     clientState.selectedTimeStart = firstOpen ? firstOpen.start : null;
   }
@@ -1522,8 +1540,11 @@ function getServiceDurationOptions(svc, startTime) {
     if (!mins || seen.has(mins)) continue;
     seen.add(mins);
     let price = Number(String(match[2]).replace(/,/g, ''));
-    if (svc.code === 'MSG-1' && mins === 60 && startTime && startTime >= '17:00:00') {
-      price = 448;
+    if (svc.code === 'MSG-1' && mins === 60) {
+      const isEvening = clientState.selectedSigTier
+        ? clientState.selectedSigTier === 'evening'
+        : Boolean(startTime && startTime >= '17:00:00');
+      if (isEvening) price = 448;
     }
     opts.push({ mins, label: formatDurationLabel(mins), price });
   }
@@ -1677,6 +1698,7 @@ function renderDurationOptions() {
         e.stopPropagation();
         clientState.selectedDurationMins = Number(optBtn.dataset.pickDur);
         dd2.classList.remove('open');
+        ensureValidSelectedTime();
         renderDurationOptions();
         renderTimeSlotsAndSummary();
       });
@@ -1824,15 +1846,7 @@ function renderBookingSteps() {
         clientState.selectedServiceId = btn.dataset.pickSigSvc;
         clientState.selectedDurationMins = Number(btn.dataset.pickSigDur);
         clientState.selectedSigTier = tier;
-        if (tier === 'evening' && (!clientState.selectedTimeStart || clientState.selectedTimeStart < '17:00:00')) {
-          const eveOpen = TIME_SLOTS.find(sl => sl.start >= '17:00:00' && evaluateSlotStatus(sl.start, clientState.selectedDate, null, clientState.bookedSlots).available);
-          const eveFallback = TIME_SLOTS.find(sl => sl.start >= '17:00:00');
-          if (eveOpen || eveFallback) clientState.selectedTimeStart = (eveOpen || eveFallback).start;
-        } else if (tier === 'day' && clientState.selectedTimeStart && clientState.selectedTimeStart >= '17:00:00') {
-          const dayOpen = TIME_SLOTS.find(sl => sl.start < '17:00:00' && evaluateSlotStatus(sl.start, clientState.selectedDate, null, clientState.bookedSlots).available);
-          const dayFallback = TIME_SLOTS.find(sl => sl.start < '17:00:00');
-          if (dayOpen || dayFallback) clientState.selectedTimeStart = (dayOpen || dayFallback).start;
-        }
+        ensureValidSelectedTime();
         renderBookingSteps();
       });
     });
@@ -1851,12 +1865,17 @@ function renderBookingSteps() {
       card.addEventListener('click', () => {
         if (card.classList.contains('blocked')) return;
         clientState.selectedServiceId = card.dataset.pickSvc;
-        clientState.selectedSigTier = null;
         const nextSvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
         const nextOpts = getServiceDurationOptions(nextSvc, clientState.selectedTimeStart);
         clientState.selectedDurationMins = (clientState.bookDurationFilter && nextOpts.some(o => o.mins === clientState.bookDurationFilter))
           ? clientState.bookDurationFilter
           : (nextOpts[0] ? nextOpts[0].mins : null);
+        if (nextSvc && nextSvc.code === 'MSG-1' && clientState.selectedDurationMins === 60) {
+          clientState.selectedSigTier = clientState.selectedSigTier || 'day';
+        } else {
+          clientState.selectedSigTier = null;
+        }
+        ensureValidSelectedTime();
         renderBookingSteps();
       });
     });
@@ -1936,11 +1955,12 @@ function renderTherapistChoices() {
 function renderTimeSlotsAndSummary() {
   const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
+  const sigTier = getSignatureTimeRestriction(svc, activeDur.mins);
 
   const timeEl = document.getElementById('clientTimeGrid');
   if (timeEl) {
     timeEl.innerHTML = TIME_SLOTS.map(slot => {
-      const st = evaluateSlotStatus(slot.start, clientState.selectedDate, null, clientState.bookedSlots);
+      const st = evaluateSlotStatus(slot.start, clientState.selectedDate, null, clientState.bookedSlots, sigTier);
       const sel = st.available && clientState.selectedTimeStart === slot.start;
       const text = st.available ? formatSlotRange(slot.start, activeDur.mins) : `${slot.label} (${st.reason})`;
       return `<button type="button" class="time-pill-btn ${sel ? 'selected' : ''}" data-pick-time="${slot.start}" ${st.available ? '' : 'disabled'}>${escapeHtml(text)}</button>`;
@@ -1949,7 +1969,9 @@ function renderTimeSlotsAndSummary() {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
         clientState.selectedTimeStart = btn.dataset.pickTime;
-        clientState.selectedSigTier = clientState.selectedTimeStart >= '17:00:00' ? 'evening' : 'day';
+        if (!sigTier) {
+          clientState.selectedSigTier = clientState.selectedTimeStart >= '17:00:00' ? 'evening' : 'day';
+        }
         renderDurationOptions();
         renderTimeSlotsAndSummary();
       });
@@ -1960,7 +1982,8 @@ function renderTimeSlotsAndSummary() {
 
   const ther = clientState.therapists.find(t => t.id === clientState.selectedTherapistId);
   const therLabel = ther ? ther.therapist_name : (clientState.therapists.length ? 'Any Available' : 'Assigned at Spa');
-  const slot = TIME_SLOTS.find(s => s.start === clientState.selectedTimeStart);
+  const curSlotOk = clientState.selectedTimeStart && evaluateSlotStatus(clientState.selectedTimeStart, clientState.selectedDate, null, clientState.bookedSlots, sigTier).available;
+  const slot = curSlotOk ? TIME_SLOTS.find(s => s.start === clientState.selectedTimeStart) : null;
   const datePretty = parseIsoDateParts(clientState.selectedDate).full;
   const rangeLabel = slot ? formatSlotRange(slot.start, activeDur.mins) : '';
 
