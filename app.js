@@ -70,6 +70,7 @@ const clientState = {
   selectedServiceId: null,
   bookDurationFilter: null,
   selectedDurationMins: null,
+  selectedSigTier: null,
   selectedTherapistId: null,
   calYear: initNow.year,
   calMonth: initNow.month, // 1..12
@@ -1304,11 +1305,19 @@ function renderAboutScreen() {
   renderAboutServices();
 }
 
-function renderServiceRatePills(svc, filterMins = null) {
+function renderServiceRatePills(svc, filterMins = null, interactive = false) {
   const opts = getServiceDurationOptions(svc, clientState.selectedTimeStart);
   const shown = (filterMins && opts.some(o => o.mins === filterMins))
     ? opts.filter(o => o.mins === filterMins)
     : opts;
+  if (interactive && shown.length > 1) {
+    const isCardSelected = clientState.selectedServiceId === svc.id;
+    const activeDur = isCardSelected ? getActiveDurationOption(svc, clientState.selectedTimeStart).mins : null;
+    return shown.map(o => {
+      const isPillSelected = isCardSelected && activeDur === o.mins;
+      return `<button type="button" class="svc-rate-pill svc-rate-pill-btn ${isPillSelected ? 'selected' : ''}" data-pick-pill-svc="${escapeHtml(svc.id)}" data-pick-pill-dur="${o.mins}">${escapeHtml(o.label)} · ₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}</button>`;
+    }).join('');
+  }
   return shown.map(o =>
     `<span class="svc-rate-pill">${escapeHtml(o.label)} · ₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}</span>`
   ).join('');
@@ -1551,33 +1560,44 @@ function formatSlotRange(startTime, durationMins) {
   return `${fmt(startTotal)} – ${fmt(endTotal)}`;
 }
 
-function renderSignatureRateList(svc) {
+function renderSignatureRateList(svc, isSelectedCard = false, filterMins = null) {
   let rows = [];
   if (svc.code === 'MSG-1') {
     rows = [
-      ['10:00 AM – 4:59 PM', '₱398 / hr'],
-      ['5:00 PM onwards', '₱448 / hr'],
-      ['1.5 hrs', '₱648'],
-      ['2 hrs', '₱848']
+      { label: '10:00 AM – 4:59 PM', priceText: '₱398 / hr', mins: 60, tier: 'day' },
+      { label: '5:00 PM onwards', priceText: '₱448 / hr', mins: 60, tier: 'evening' },
+      { label: '1.5 hrs', priceText: '₱648', mins: 90, tier: '' },
+      { label: '2 hrs', priceText: '₱848', mins: 120, tier: '' }
     ];
   } else if (svc.code === 'HHM-1') {
     rows = [
-      ['1 hr', '₱698'],
-      ['1.5 hrs', '₱898'],
-      ['2 hrs', '₱1,098']
+      { label: '1 hr', priceText: '₱698', mins: 60, tier: '' },
+      { label: '1.5 hrs', priceText: '₱898', mins: 90, tier: '' },
+      { label: '2 hrs', priceText: '₱1,098', mins: 120, tier: '' }
     ];
   } else {
-    rows = getServiceDurationOptions(svc, clientState.selectedTimeStart).map(o => [
-      o.label,
-      `₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`
-    ]);
+    rows = getServiceDurationOptions(svc, clientState.selectedTimeStart).map(o => ({
+      label: o.label,
+      priceText: `₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`,
+      mins: o.mins,
+      tier: ''
+    }));
   }
-  return rows.map(([k, v]) => `
-    <div class="svc-sig-rate-row">
-      <span>${escapeHtml(k)}</span>
-      <strong>${escapeHtml(v)}</strong>
-    </div>
-  `).join('');
+  const activeDurMins = getActiveDurationOption(svc, clientState.selectedTimeStart).mins;
+  const activeTier = clientState.selectedSigTier || (clientState.selectedTimeStart && clientState.selectedTimeStart >= '17:00:00' ? 'evening' : 'day');
+  return rows.map(row => {
+    const isRowBlocked = Boolean(filterMins && row.mins !== filterMins);
+    const isRowSelected = Boolean(isSelectedCard && !isRowBlocked && activeDurMins === row.mins && (svc.code === 'MSG-1' && row.mins === 60 ? activeTier === row.tier : true));
+    return `
+      <button type="button" class="svc-sig-rate-row svc-sig-rate-btn ${isRowSelected ? 'selected' : ''} ${isRowBlocked ? 'blocked' : ''}" data-pick-sig-svc="${escapeHtml(svc.id)}" data-pick-sig-dur="${row.mins}" data-pick-sig-tier="${row.tier}" ${isRowBlocked ? 'disabled' : ''}>
+        <span class="svc-sig-rate-left">
+          <span class="sig-rate-radio" aria-hidden="true"></span>
+          <span>${escapeHtml(row.label)}</span>
+        </span>
+        <strong>${escapeHtml(row.priceText)}</strong>
+      </button>
+    `;
+  }).join('');
 }
 
 function renderDurationOptions() {
@@ -1589,16 +1609,8 @@ function renderDurationOptions() {
     clientState.selectedDurationMins = opts[0].mins;
   }
 
-  const wrap = document.getElementById('bookDurationWrap');
-  const rightWrap = document.getElementById('bookRightDurationWrap');
-  const dd1 = document.getElementById('bookDurationDropdown');
-  const ddRight = document.getElementById('bookRightDurationDropdown');
   const dd2 = document.getElementById('bookStep2DurationDropdown');
   const show = opts.length > 1;
-  const showStep1 = show && !clientState.bookDurationFilter;
-
-  if (wrap) wrap.style.display = showStep1 ? 'block' : 'none';
-  if (rightWrap) rightWrap.style.display = '';
   if (dd2) dd2.style.display = show ? 'block' : 'none';
 
   if (!window._durDdListenerBound) {
@@ -1642,45 +1654,34 @@ function renderDurationOptions() {
     </div>
   ` : '';
 
-  const fixedMarkup = active ? `
-    <div class="dur-dd-fixed">
-      <span class="dur-dd-trigger-left">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>${escapeHtml(active.label)}</span>
-      </span>
-      <span class="dur-dd-price-pill">${escapeHtml(priceFmt(active.price))}</span>
-    </div>
-  ` : '';
-
-  [dd1, ddRight, dd2].forEach(dd => {
-    if (!dd) return;
-    dd.classList.remove('open');
-    dd.innerHTML = dd === ddRight ? (show ? markup : fixedMarkup) : markup;
-    const trigger = dd.querySelector('.dur-dd-trigger');
+  if (dd2) {
+    dd2.classList.remove('open');
+    dd2.innerHTML = markup;
+    const trigger = dd2.querySelector('.dur-dd-trigger');
     if (trigger) {
       trigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        const willOpen = !dd.classList.contains('open');
+        const willOpen = !dd2.classList.contains('open');
         document.querySelectorAll('.dur-dd.open').forEach(el => {
           el.classList.remove('open');
           el.querySelector('.dur-dd-trigger')?.setAttribute('aria-expanded', 'false');
         });
         if (willOpen) {
-          dd.classList.add('open');
+          dd2.classList.add('open');
           trigger.setAttribute('aria-expanded', 'true');
         }
       });
     }
-    dd.querySelectorAll('[data-pick-dur]').forEach(optBtn => {
+    dd2.querySelectorAll('[data-pick-dur]').forEach(optBtn => {
       optBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         clientState.selectedDurationMins = Number(optBtn.dataset.pickDur);
-        dd.classList.remove('open');
+        dd2.classList.remove('open');
         renderDurationOptions();
         renderTimeSlotsAndSummary();
       });
     });
-  });
+  }
 }
 
 function renderBookingSteps() {
@@ -1768,15 +1769,16 @@ function renderBookingSteps() {
       const styleAttr = extraStyle ? ` style="${extraStyle}"` : '';
 
       if (isFeaturedCard) {
+        const isSelectedCard = clientState.selectedServiceId === s.id && !isBlocked;
         return `
-          <div class="svc-radio-card svc-featured ${extraClass} ${clientState.selectedServiceId === s.id && !isBlocked ? 'selected' : ''} ${isBlocked ? 'blocked' : ''}" data-pick-svc="${escapeHtml(s.id)}" ${isBlocked ? 'aria-disabled="true"' : ''}${styleAttr}>
+          <div class="svc-radio-card svc-featured ${extraClass} ${isSelectedCard ? 'selected' : ''} ${isBlocked ? 'blocked' : ''}" data-pick-svc="${escapeHtml(s.id)}" ${isBlocked ? 'aria-disabled="true"' : ''}${styleAttr}>
             <div class="svc-featured-top">
               <span class="svc-featured-badge">Signature</span>
               ${rightIndicator}
             </div>
-            <div style="width:100%; min-width:0; margin-top:auto;">
-              <div class="svc-card-title" style="font-size:15.5px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
-              <div class="svc-sig-rates">${renderSignatureRateList(s)}</div>
+            <div style="width:100%; min-width:0;">
+              <div class="svc-card-title" style="font-size:14px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
+              <div class="svc-sig-rates">${renderSignatureRateList(s, isSelectedCard, isBlocked ? null : clientState.bookDurationFilter)}</div>
             </div>
           </div>
         `;
@@ -1786,7 +1788,7 @@ function renderBookingSteps() {
         <div class="svc-radio-card ${extraClass} ${clientState.selectedServiceId === s.id && !isBlocked ? 'selected' : ''} ${isBlocked ? 'blocked' : ''}" data-pick-svc="${escapeHtml(s.id)}" ${isBlocked ? 'aria-disabled="true"' : ''}${styleAttr}>
           <div style="min-width:0; flex:1;">
             <div class="svc-card-title" style="font-size:13px; font-weight:600; color:var(--magenta); line-height:1.25;">${escapeHtml(s.name)}</div>
-            <div class="svc-rate-pills">${renderServiceRatePills(s, isBlocked ? null : clientState.bookDurationFilter)}</div>
+            <div class="svc-rate-pills">${renderServiceRatePills(s, isBlocked ? null : clientState.bookDurationFilter, !isBlocked)}</div>
           </div>
           ${rightIndicator}
         </div>
@@ -1795,37 +1797,61 @@ function renderBookingSteps() {
 
     if (!catItems.length) {
       svcBox.style.removeProperty('--sig-span');
-      svcBox.style.removeProperty('--dur-row');
       svcBox.style.removeProperty('--cta-row');
       svcBox.innerHTML = '<div class="m-card m-empty-box">No services available in this category yet.</div>';
     } else if (useSigLayout) {
       const leftItems = catItems.filter(s => s.id !== featuredSvc.id);
-      const sigSpan = Math.max(2, leftItems.length - 2);
-      const durRow = sigSpan + 1;
-      const ctaRow = sigSpan + 2;
+      const sigSpan = Math.max(2, leftItems.length - 1);
+      const ctaRow = sigSpan + 1;
       svcBox.style.setProperty('--sig-span', String(sigSpan));
-      svcBox.style.setProperty('--dur-row', String(durRow));
       svcBox.style.setProperty('--cta-row', String(ctaRow));
       svcBox.innerHTML = `
         ${leftItems.map((s, idx) => buildCardHtml(s, false, 'svc-left-item', `--left-row:${idx + 1};`)).join('')}
         ${buildCardHtml(featuredSvc, true)}
-        <div class="svc-right-dur-wrap" id="bookRightDurationWrap">
-          <div class="duration-picker-label">Choose duration</div>
-          <div class="dur-dd" id="bookRightDurationDropdown"></div>
-        </div>
         <button type="button" class="m-btn-primary svc-right-cta" onclick="goToBookStep2()">Continue to Date &amp; Time →</button>
       `;
     } else {
       svcBox.style.removeProperty('--sig-span');
-      svcBox.style.removeProperty('--dur-row');
       svcBox.style.removeProperty('--cta-row');
       svcBox.innerHTML = catItems.map(s => buildCardHtml(s, false)).join('');
     }
+
+    svcBox.querySelectorAll('[data-pick-sig-svc]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.disabled) return;
+        const tier = btn.dataset.pickSigTier || null;
+        clientState.selectedServiceId = btn.dataset.pickSigSvc;
+        clientState.selectedDurationMins = Number(btn.dataset.pickSigDur);
+        clientState.selectedSigTier = tier;
+        if (tier === 'evening' && (!clientState.selectedTimeStart || clientState.selectedTimeStart < '17:00:00')) {
+          const eveOpen = TIME_SLOTS.find(sl => sl.start >= '17:00:00' && evaluateSlotStatus(sl.start, clientState.selectedDate, null, clientState.bookedSlots).available);
+          const eveFallback = TIME_SLOTS.find(sl => sl.start >= '17:00:00');
+          if (eveOpen || eveFallback) clientState.selectedTimeStart = (eveOpen || eveFallback).start;
+        } else if (tier === 'day' && clientState.selectedTimeStart && clientState.selectedTimeStart >= '17:00:00') {
+          const dayOpen = TIME_SLOTS.find(sl => sl.start < '17:00:00' && evaluateSlotStatus(sl.start, clientState.selectedDate, null, clientState.bookedSlots).available);
+          const dayFallback = TIME_SLOTS.find(sl => sl.start < '17:00:00');
+          if (dayOpen || dayFallback) clientState.selectedTimeStart = (dayOpen || dayFallback).start;
+        }
+        renderBookingSteps();
+      });
+    });
+
+    svcBox.querySelectorAll('[data-pick-pill-svc]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clientState.selectedServiceId = btn.dataset.pickPillSvc;
+        clientState.selectedDurationMins = Number(btn.dataset.pickPillDur);
+        clientState.selectedSigTier = null;
+        renderBookingSteps();
+      });
+    });
 
     svcBox.querySelectorAll('[data-pick-svc]').forEach(card => {
       card.addEventListener('click', () => {
         if (card.classList.contains('blocked')) return;
         clientState.selectedServiceId = card.dataset.pickSvc;
+        clientState.selectedSigTier = null;
         const nextSvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
         const nextOpts = getServiceDurationOptions(nextSvc, clientState.selectedTimeStart);
         clientState.selectedDurationMins = (clientState.bookDurationFilter && nextOpts.some(o => o.mins === clientState.bookDurationFilter))
@@ -1923,6 +1949,7 @@ function renderTimeSlotsAndSummary() {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
         clientState.selectedTimeStart = btn.dataset.pickTime;
+        clientState.selectedSigTier = clientState.selectedTimeStart >= '17:00:00' ? 'evening' : 'day';
         renderDurationOptions();
         renderTimeSlotsAndSummary();
       });

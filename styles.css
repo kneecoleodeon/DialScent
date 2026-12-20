@@ -772,14 +772,11 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .svc-scroll-box {
-  max-height: clamp(280px, 46vh, 420px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 4px;
-  margin-bottom: 8px;
-  flex: 1;
-  scrollbar-width: thin;
-  scrollbar-color: #c7d1c3 transparent;
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+  margin-bottom: 12px;
+  flex: 0 0 auto;
 }
 
 .svc-scroll-box::-webkit-scrollbar { width: 4px; }
@@ -812,11 +809,15 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .svc-radio-card.svc-featured {
-  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
 }
 
 .svc-radio-card.svc-featured .svc-card-title {
-  font-size: 15.5px !important;
+  font-size: 14px !important;
 }
 
 .svc-radio-card.svc-featured .svc-rate-pill {
@@ -828,6 +829,21 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   flex-direction: column;
   gap: 9px;
+}
+
+.svc-scroll-box.has-signature-layout .svc-radio-card {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .svc-scroll-box.has-signature-layout .svc-radio-card.svc-featured {
+    order: -1;
+  }
+
+  .svc-radio-card {
+    padding: 11px 13px;
+    border-radius: 14px;
+  }
 }
 
 .svc-featured-top {
@@ -843,8 +859,8 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--magenta);
   border: 1px solid #ecc6dc;
   border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 11px;
+  padding: 2px 9px;
+  font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -853,15 +869,11 @@ button, input, select, textarea { font-family: inherit; }
   display: none;
 }
 
-.svc-right-dur-wrap {
-  display: none;
-}
-
 .svc-sig-rates {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-top: 8px;
+  gap: 4px;
+  margin-top: 6px;
   width: 100%;
 }
 
@@ -871,7 +883,7 @@ button, input, select, textarea { font-family: inherit; }
   justify-content: space-between;
   gap: 10px;
   padding: 5px 9px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-subtle);
   font-size: 11.5px;
   color: var(--ink-secondary);
@@ -883,18 +895,73 @@ button, input, select, textarea { font-family: inherit; }
   white-space: nowrap;
 }
 
-.svc-radio-card.selected .svc-sig-rate-row {
+.svc-sig-rate-btn {
+  width: 100%;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.svc-sig-rate-btn:hover:not(:disabled):not(.selected) {
+  border-color: #d8c2d0;
+  background: #fdf5fa;
+}
+
+.svc-sig-rate-btn.selected {
+  border-color: var(--magenta);
+  background: #fff4fa;
+  box-shadow: 0 2px 8px rgba(163, 31, 116, 0.10);
+}
+
+.svc-sig-rate-btn.selected strong {
+  color: var(--magenta);
+}
+
+.svc-sig-rate-btn.blocked,
+.svc-sig-rate-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.svc-sig-rate-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sig-rate-radio {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid #b8c2b3;
+  flex-shrink: 0;
+  position: relative;
+  background: #ffffff;
+}
+
+.svc-sig-rate-btn.selected .sig-rate-radio {
+  border-color: var(--magenta);
+}
+
+.svc-sig-rate-btn.selected .sig-rate-radio::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--magenta);
+}
+
+.svc-radio-card.selected .svc-sig-rate-row:not(.selected) {
   background: #ffffff;
 }
 
 .svc-radio-card.blocked .svc-sig-rate-row {
   opacity: 0.7;
-}
-
-@media (max-width: 767px) {
-  .svc-right-dur-wrap {
-    display: none !important;
-  }
 }
 
 .svc-rate-pills {
@@ -927,6 +994,25 @@ button, input, select, textarea { font-family: inherit; }
   background: #e8ece4;
   border-color: transparent;
   color: var(--ink-muted);
+}
+
+.svc-rate-pill-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.svc-rate-pill-btn:hover:not(.selected) {
+  border-color: var(--magenta);
+  background: #fff4fa;
+  color: var(--magenta);
+}
+
+.svc-rate-pill-btn.selected,
+.svc-radio-card.selected .svc-rate-pill-btn.selected {
+  background: var(--magenta);
+  border-color: var(--magenta);
+  color: #ffffff;
 }
 
 .radio-dot {
@@ -2199,8 +2285,8 @@ button, input, select, textarea { font-family: inherit; }
   .svc-scroll-box.has-signature-layout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(76px, 1fr);
-    gap: 12px 14px;
+    grid-auto-rows: minmax(62px, 1fr);
+    gap: 9px 12px;
     align-items: stretch;
   }
 
@@ -2208,45 +2294,18 @@ button, input, select, textarea { font-family: inherit; }
     grid-column: 1;
     grid-row: var(--left-row);
     height: 100%;
+    padding: 10px 13px;
   }
 
   .svc-scroll-box.has-signature-layout .svc-radio-card.svc-featured {
     grid-column: 2;
-    grid-row: 1 / span var(--sig-span, 3);
+    grid-row: 1 / span var(--sig-span, 4);
     height: 100%;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
-    padding: 14px 18px;
-  }
-
-  .svc-scroll-box.has-signature-layout .svc-right-dur-wrap {
-    grid-column: 2;
-    grid-row: var(--dur-row, 4);
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    background: #ffffff;
-    border: 1px solid var(--border-card);
-    border-radius: 16px;
-    padding: 8px 12px;
-    box-shadow: 0 2px 8px rgba(47, 82, 55, 0.04);
-  }
-
-  .svc-right-dur-wrap .duration-picker-label {
-    margin-bottom: 4px !important;
-    font-size: 11px;
-  }
-
-  .svc-right-dur-wrap .dur-dd-trigger,
-  .svc-right-dur-wrap .dur-dd-fixed {
-    height: 36px;
-    font-size: 12px;
-  }
-
-  #screen-book-step1.signature-desktop-active #bookDurationWrap {
-    display: none !important;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 14px;
   }
 
   .svc-scroll-box.has-signature-layout .svc-right-cta {
@@ -2254,10 +2313,11 @@ button, input, select, textarea { font-family: inherit; }
     grid-row: var(--cta-row, 5);
     display: flex;
     width: 100%;
-    height: 100%;
-    min-height: 52px;
-    border-radius: 16px;
-    font-size: 14px;
+    height: 46px;
+    min-height: 46px;
+    align-self: end;
+    border-radius: 13px;
+    font-size: 13.5px;
   }
 
   #screen-book-step1.signature-desktop-active .m-sticky-foot {
