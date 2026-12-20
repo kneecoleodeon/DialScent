@@ -1528,29 +1528,28 @@ function renderDurationOptions() {
   }
 
   const wrap = document.getElementById('bookDurationWrap');
-  const row1 = document.getElementById('bookDurationBtns');
-  const row2 = document.getElementById('bookStep2DurationBtns');
+  const sel1 = document.getElementById('bookDurationSelect');
+  const sel2 = document.getElementById('bookStep2DurationSelect');
   const show = opts.length > 1;
 
   if (wrap) wrap.style.display = show ? 'block' : 'none';
-  if (row2) row2.style.display = show ? 'flex' : 'none';
+  if (sel2) sel2.style.display = show ? 'block' : 'none';
 
   const markup = opts.map(o => `
-    <button type="button" class="dur-pill-btn ${clientState.selectedDurationMins === o.mins ? 'selected' : ''}" data-pick-dur="${o.mins}">
+    <option value="${o.mins}">
       ${escapeHtml(o.label)} · ₱${Number(o.price).toLocaleString('en-PH', { maximumFractionDigits: 0 })}
-    </button>
+    </option>
   `).join('');
 
-  [row1, row2].forEach(container => {
-    if (!container) return;
-    container.innerHTML = show ? markup : '';
-    container.querySelectorAll('[data-pick-dur]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        clientState.selectedDurationMins = Number(btn.dataset.pickDur);
-        renderDurationOptions();
-        renderTimeSlotsAndSummary();
-      });
-    });
+  [sel1, sel2].forEach(sel => {
+    if (!sel) return;
+    sel.innerHTML = show ? markup : '';
+    if (show) sel.value = String(clientState.selectedDurationMins);
+    sel.onchange = () => {
+      clientState.selectedDurationMins = Number(sel.value);
+      renderDurationOptions();
+      renderTimeSlotsAndSummary();
+    };
   });
 }
 

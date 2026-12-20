@@ -374,8 +374,8 @@
           <div class="cat-pill-row" id="bookCatPills"></div>
           <div id="clientServiceChoices" class="svc-scroll-box"></div>
           <div id="bookDurationWrap" class="duration-picker-wrap" style="display:none;">
-            <div class="duration-picker-label">Choose duration</div>
-            <div class="duration-btn-row" id="bookDurationBtns"></div>
+            <label class="duration-picker-label" for="bookDurationSelect">Choose duration</label>
+            <select class="dur-select" id="bookDurationSelect" aria-label="Choose duration"></select>
           </div>
         </div>
         <div class="m-sticky-foot">
@@ -419,7 +419,7 @@
               </div>
 
               <div class="step-head"><span class="step-badge">3</span><span class="step-title">Pick a time</span></div>
-              <div class="duration-btn-row compact" id="bookStep2DurationBtns" style="display:none;"></div>
+              <select class="dur-select compact" id="bookStep2DurationSelect" aria-label="Choose duration" style="display:none;"></select>
               <div class="slot-grid-2" id="clientTimeGrid"></div>
             </div>
 
