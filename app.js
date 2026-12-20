@@ -1751,13 +1751,22 @@ function renderTimeSlotsAndSummary() {
   const datePretty = parseIsoDateParts(clientState.selectedDate).full;
   const rangeLabel = slot ? formatSlotRange(slot.start, activeDur.mins) : '';
 
-  document.getElementById('bookSummarySvc').textContent = svc
-    ? `${svc.name}${activeDur.isMulti ? ` (${activeDur.label})` : ''}`
-    : 'Select a service';
-  document.getElementById('bookSummaryPrice').textContent = svc ? formatPhp(activeDur.price) : '₱0.00';
-  document.getElementById('bookSummaryMeta').textContent = slot
-    ? `${datePretty} · ${rangeLabel} · ${activeDur.label} · ${therLabel}`
-    : `${datePretty} · No available slot · ${therLabel}`;
+  const svcEl = document.getElementById('bookSummarySvc');
+  const durBadge = document.getElementById('bookSummaryDurBadge');
+  const dateEl = document.getElementById('bookSummaryDate');
+  const timeSumEl = document.getElementById('bookSummaryTime');
+  const staffEl = document.getElementById('bookSummaryStaff');
+  const priceEl = document.getElementById('bookSummaryPrice');
+
+  if (svcEl) svcEl.textContent = svc ? svc.name : 'Select a service';
+  if (durBadge) {
+    durBadge.style.display = svc ? 'inline-flex' : 'none';
+    durBadge.textContent = activeDur.label;
+  }
+  if (dateEl) dateEl.textContent = datePretty;
+  if (timeSumEl) timeSumEl.textContent = slot ? rangeLabel : 'No available slot';
+  if (staffEl) staffEl.textContent = therLabel;
+  if (priceEl) priceEl.textContent = svc ? formatPhp(activeDur.price) : '₱0.00';
 
   const confirmBtn = document.getElementById('bookConfirmBtn');
   if (confirmBtn) {

@@ -427,14 +427,40 @@
               <div class="step-head" style="margin-top:2px;"><span class="step-badge">4</span><span class="step-title">Choose a staff</span><span class="step-hint" id="bookTherAvailHint"></span></div>
               <div id="clientTherapistContainer"></div>
 
-              <div class="m-card" style="margin-top:8px; padding:16px;">
-                <div style="font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:var(--ink-muted);">YOUR BOOKING</div>
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:3px 0;">
-                  <div id="bookSummarySvc" style="font-size:13.5px; font-weight:700; color:var(--magenta);">Select a service</div>
-                  <div id="bookSummaryPrice" style="font-size:13.5px; font-weight:700; white-space:nowrap;">₱0.00</div>
+              <div class="m-card booking-receipt-card">
+                <div class="receipt-head">
+                  <div>
+                    <div class="receipt-eyebrow">BOOKING SUMMARY</div>
+                    <div class="receipt-service" id="bookSummarySvc">Select a service</div>
+                  </div>
+                  <span class="receipt-dur-badge" id="bookSummaryDurBadge">1 hr</span>
                 </div>
-                <div id="bookSummaryMeta" style="font-size:11.5px; color:var(--ink-secondary); margin-bottom:12px;"></div>
-                <button type="button" id="bookConfirmBtn" class="m-btn-primary" style="height:44px;" onclick="confirmClientBooking()">Book now</button>
+
+                <div class="receipt-divider"></div>
+
+                <div class="receipt-rows">
+                  <div class="receipt-row">
+                    <span class="receipt-k">Date</span>
+                    <span class="receipt-v" id="bookSummaryDate">—</span>
+                  </div>
+                  <div class="receipt-row">
+                    <span class="receipt-k">Time</span>
+                    <span class="receipt-v" id="bookSummaryTime">—</span>
+                  </div>
+                  <div class="receipt-row">
+                    <span class="receipt-k">Staff</span>
+                    <span class="receipt-v" id="bookSummaryStaff">—</span>
+                  </div>
+                </div>
+
+                <div class="receipt-divider"></div>
+
+                <div class="receipt-total-row">
+                  <span class="receipt-total-label">Total</span>
+                  <span class="receipt-total-val" id="bookSummaryPrice">₱0.00</span>
+                </div>
+
+                <button type="button" id="bookConfirmBtn" class="m-btn-primary" style="height:44px; margin-top:12px;" onclick="confirmClientBooking()">Book now</button>
               </div>
             </div>
           </div>
