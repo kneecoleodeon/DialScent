@@ -348,15 +348,35 @@ function renderOverview() {
   `).join('');
 }
 
-function toggleOwnerPwdReveal(profileId) {
+async function toggleOwnerPwdReveal(profileId) {
   if (state.revealedOwnerIds.has(profileId)) {
     state.revealedOwnerIds.delete(profileId);
-  } else {
-    state.revealedOwnerIds.add(profileId);
-    if (!state.sessionOwnerPasswords.has(profileId)) {
-      showToast('Existing passwords are stored as one-way bcrypt hashes. Use Reset Password to set a new one.');
+    renderOwnersTable();
+    return;
+  }
+
+  let pwd = state.sessionOwnerPasswords.get(profileId) || '';
+  if (!pwd && sb) {
+    try {
+      const { data, error } = await sb.rpc('admin_reveal_owner_password', { p_profile_id: profileId });
+      if (error) throw error;
+      if (data) {
+        pwd = data;
+        state.sessionOwnerPasswords.set(profileId, pwd);
+      }
+    } catch (err) {
+      showToast(err.message || 'Could not reveal password.');
+      return;
     }
   }
+
+  if (!pwd) {
+    showToast('Set a password once via Reset Password to enable viewing.');
+    openResetPwdModal(profileId);
+    return;
+  }
+
+  state.revealedOwnerIds.add(profileId);
   renderOwnersTable();
 }
 
@@ -387,18 +407,12 @@ function renderOwnersTable() {
   tbody.innerHTML = owners.map(o => {
     const isRevealed = state.revealedOwnerIds.has(o.id);
     const sessionPwd = state.sessionOwnerPasswords.get(o.id) || '';
-    const pwdCell = isRevealed
-      ? (sessionPwd
-          ? `<div class="admin-pwd-cell">
-               <code class="admin-pwd-plain">${escapeHtml(sessionPwd)}</code>
-               <button type="button" class="admin-pwd-eye" onclick="copyOwnerSessionPwd('${o.id}')" title="Copy password" aria-label="Copy password">Copy</button>
-               <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Hide password" aria-label="Hide password">${eyeOffSvg}</button>
-             </div>`
-          : `<div class="admin-pwd-cell">
-               <span class="pill pill-locked" title="Stored securely as a one-way bcrypt hash">Encrypted (bcrypt)</span>
-               <button type="button" class="admin-pwd-eye" onclick="openResetPwdModal('${o.id}')" title="Set new password">Set new</button>
-               <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Hide" aria-label="Hide">${eyeOffSvg}</button>
-             </div>`)
+    const pwdCell = (isRevealed && sessionPwd)
+      ? `<div class="admin-pwd-cell">
+           <code class="admin-pwd-plain">${escapeHtml(sessionPwd)}</code>
+           <button type="button" class="admin-pwd-eye" onclick="copyOwnerSessionPwd('${o.id}')" title="Copy password" aria-label="Copy password">Copy</button>
+           <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Hide password" aria-label="Hide password">${eyeOffSvg}</button>
+         </div>`
       : `<div class="admin-pwd-cell">
            <span class="admin-pwd-mask" aria-label="Password hidden">••••••••••</span>
            <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Show password" aria-label="Show password">${eyeSvg}</button>
