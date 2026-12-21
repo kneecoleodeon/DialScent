@@ -4378,5 +4378,246 @@ select.resched-select:focus-visible {
   }
 }
 
+/* =========================================================================
+   RESPONSIVE CONSISTENCY LAYER: PHONE (<768px) · TABLET (768–1023px) · DESKTOP (>=1024px)
+   ========================================================================= */
+
+/* PHONE (< 768px) */
+@media (max-width: 767px) {
+  .m-screen {
+    padding: 14px 16px 24px;
+  }
+
+  .m-top-actions {
+    min-height: 44px;
+    margin-bottom: 12px;
+  }
+
+  .m-header-logo {
+    height: 38px;
+  }
+
+  /* Match Desktop segmented Soft UI bar for category tabs */
+  .cat-pill-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid var(--border-card);
+    border-radius: 14px;
+    padding: 5px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 14px;
+  }
+
+  .cat-pill-row .cat-pill {
+    border-color: transparent;
+    background: transparent;
+    border-radius: 10px;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .cat-pill-row .cat-pill.active {
+    background: var(--green-primary);
+    border-color: var(--green-primary);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(63, 107, 71, 0.18);
+  }
+
+  /* Clean 2-col grids with comfortable touch targets */
+  .therapist-chip-grid,
+  .slot-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .time-pill-btn {
+    min-height: 40px;
+    padding: 8px 6px;
+    font-size: 11.5px;
+  }
+
+  .t-chip {
+    min-height: 52px;
+  }
+
+  /* Consistent vertical card rhythm */
+  .home-desktop-grid,
+  .about-desktop-top,
+  .book-step2-grid,
+  .profile-desktop-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .about-svc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Keep Step 1 Continue button always visible on Phone */
+  #screen-book-step1 .m-sticky-foot {
+    display: block;
+    margin-top: 14px;
+    padding-top: 0;
+    background: transparent;
+  }
+
+  /* Wrap extra service row cleanly on narrow screens */
+  .extra-svc-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  /* Bottom-docked smooth modal sheets */
+  .m-sheet-backdrop {
+    align-items: flex-end;
+    padding: 10px 10px max(10px, env(safe-area-inset-bottom, 10px));
+  }
+
+  .m-sheet-card {
+    max-width: 100%;
+    max-height: 86dvh;
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 420px) {
+  .extra-svc-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .m-appt-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* TABLET (768px – 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .client-sidebar {
+    width: 210px;
+    padding: 16px 12px 18px;
+  }
+
+  .desktop-brand-logo {
+    height: 58px;
+    max-width: 144px;
+  }
+
+  .desktop-topbar {
+    padding: 14px 20px;
+    gap: 10px;
+  }
+
+  .client-page-title {
+    font-size: 26px;
+  }
+
+  .client-date-text {
+    display: none;
+  }
+
+  .m-screen {
+    padding: 20px 20px 36px;
+  }
+
+  /* Spacious single-column stacks on Tablet instead of cramped splits */
+  .home-desktop-grid,
+  .about-desktop-top,
+  .book-step2-grid,
+  .profile-desktop-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  /* Keep category cards balanced 2x2 on Tablet */
+  .m-cat-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  /* Clean 2-col booking service grid without rigid row spans */
+  .svc-scroll-box.has-signature-layout {
+    grid-auto-rows: auto;
+    gap: 12px;
+  }
+
+  .svc-scroll-box.has-signature-layout .svc-left-item,
+  .svc-scroll-box.has-signature-layout .svc-radio-card.svc-featured {
+    grid-column: auto;
+    grid-row: auto;
+    height: auto;
+  }
+
+  .svc-scroll-box .svc-right-cta,
+  .svc-scroll-box.has-signature-layout .svc-right-cta,
+  .svc-scroll-box .svc-right-cta.svc-odd-cta {
+    display: none !important;
+  }
+
+  #screen-book-step1.signature-desktop-active .m-sticky-foot {
+    display: block !important;
+  }
+
+  /* 2-col pills below 900px, 4-col at 900px+ */
+  .cat-pill-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Skeleton parity on Tablet */
+  .dash-sk-top-grid,
+  .sk-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-sk-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1023px) {
+  .cat-pill-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Keep Auth split card single-column centered below 920px */
+@media (max-width: 919px) {
+  .auth-split-card {
+    grid-template-columns: 1fr !important;
+    max-width: 460px !important;
+    margin: auto !important;
+  }
+
+  .auth-brand-panel {
+    display: none !important;
+  }
+
+  .auth-mobile-logo {
+    display: flex !important;
+  }
+
+  .auth-badge-row,
+  .auth-heading,
+  .auth-sub {
+    text-align: center !important;
+  }
+}
+
+/* DESKTOP (>= 1024px) explicit topbar & category parity */
+@media (min-width: 1024px) {
+  .m-cat-grid-2 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cat-pill-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 
 
