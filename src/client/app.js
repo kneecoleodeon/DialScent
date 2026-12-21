@@ -923,8 +923,8 @@ async function startGoogleOtpChallenge(session) {
     sessionStorage.removeItem('ds_oauth_pending');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.setItem('ds_client_last_screen', 'login');
-  sessionStorage.removeItem('ds_client_last_svc_id');
+    sessionStorage.setItem('ds_client_last_screen', 'login');
+    sessionStorage.removeItem('ds_client_last_svc_id');
     if (sb) await sb.auth.signOut();
     showScreen('login');
     return;
@@ -979,8 +979,8 @@ async function handleVerifyBack() {
     sessionStorage.removeItem('ds_oauth_pending');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.setItem('ds_client_last_screen', 'login');
-  sessionStorage.removeItem('ds_client_last_svc_id');
+    sessionStorage.setItem('ds_client_last_screen', 'login');
+    sessionStorage.removeItem('ds_client_last_svc_id');
     clientState.pendingVerifyType = 'signup';
     clientState.pendingVerifyEmail = '';
     clientState.session = null;
@@ -1179,8 +1179,8 @@ async function handleSocialAuth(provider) {
   try {
     sessionStorage.setItem('ds_oauth_pending', '1');
     sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.setItem('ds_client_last_screen', 'login');
-  sessionStorage.removeItem('ds_client_last_svc_id');
+    sessionStorage.setItem('ds_client_last_screen', 'login');
+    sessionStorage.removeItem('ds_client_last_svc_id');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     const redirectTo = window.location.origin.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`

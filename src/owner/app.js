@@ -1139,23 +1139,6 @@ async function creditApptStamp(id) {
     : `Credited +1 stamp (${data?.stamp_count}/10).`);
 }
 
-async function reassignTherapist(apptId, nextTherapistId) {
-  const appt = state.appointments.find(a => a.id === apptId);
-  if (!appt) return;
-  const ther = nextTherapistId ? state.therapists.find(t => t.id === nextTherapistId) : null;
-  const payload = ther
-    ? { therapist_id: ther.id, therapist_name: ther.name }
-    : { therapist_id: null, therapist_name: 'Assigned at Spa' };
-  const { error } = await sb.from('appointments').update(payload).eq('id', apptId);
-  if (error) {
-    showToast(error.message || 'Could not reassign therapist (slot conflict?).');
-    renderAppointments();
-    return;
-  }
-  await loadAllFromSupabase();
-  showToast(`Assigned ${payload.therapist_name} to ${appt.client}.`);
-}
-
 async function updateGroupApptStatus(groupCode, nextStatus, triggerBtn) {
   const lockKey = `grp:${groupCode}:${nextStatus}`;
   if (pendingStatusAppts.has(lockKey)) return;

@@ -2416,60 +2416,6 @@ body.app-booting .m-bottom-nav {
   pointer-events: none;
 }
 
-.sk-boot-card {
-  width: 100%;
-  max-width: 440px;
-  background: #ffffff;
-  border: 1px solid var(--border-card);
-  border-radius: 24px;
-  padding: 32px 30px;
-  box-shadow: 0 12px 32px rgba(47, 82, 55, 0.06);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sk-logo {
-  width: 112px;
-  height: 36px;
-  border-radius: 999px;
-  margin: 0 auto 4px;
-}
-
-.sk-title {
-  width: 58%;
-  height: 22px;
-  border-radius: 8px;
-  margin: 0 auto;
-}
-
-.sk-sub {
-  width: 78%;
-  height: 13px;
-  border-radius: 6px;
-  margin: 0 auto 8px;
-}
-
-.sk-input {
-  width: 100%;
-  height: 44px;
-  border-radius: 13px;
-}
-
-.sk-input-sm {
-  width: 52%;
-  height: 14px;
-  border-radius: 6px;
-  margin-top: 2px;
-}
-
-.sk-btn {
-  width: 100%;
-  height: 44px;
-  border-radius: 13px;
-  margin-top: 6px;
-}
-
 .sk-slot {
   height: 38px;
   border-radius: 12px;
@@ -3885,13 +3831,6 @@ select.resched-select:focus-visible {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 5px;
-}
-
-.guest-name-hint {
-  font-size: 11px;
-  color: var(--ink-secondary);
-  margin-top: 4px;
-  line-height: 1.35;
 }
 
 .m-group-pill {
