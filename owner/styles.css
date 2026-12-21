@@ -373,17 +373,179 @@ body.sidebar-hidden #sidebarOpenBtn {
   position: absolute;
   top: 48px;
   right: 0;
-  width: 330px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
   background: var(--bg-surface);
   border: 1px solid var(--border-card);
   border-radius: 18px;
   box-shadow: var(--shadow-float);
-  padding: 16px;
-  z-index: 40;
+  padding: 0;
+  overflow: hidden;
+  z-index: 45;
   display: none;
 }
 
 .notif-popover.open { display: block; }
+
+.notif-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.notif-pop-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notif-pop-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.notif-pop-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #fafbf8;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.notif-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.notif-tab:hover:not(.active) {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.notif-tab.active {
+  background: #ffffff;
+  color: var(--green-deep);
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 4px rgba(47, 82, 55, 0.06);
+}
+
+.notif-pop-body {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: thin;
+}
+
+.notif-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  padding: 6px 6px 2px;
+}
+
+.notif-list-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notif-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.notif-card:hover {
+  background: #f8faf5;
+  border-color: var(--border-card);
+}
+
+.notif-card.unread {
+  background: #fdf8fb;
+  border-color: #f0dce7;
+}
+
+.notif-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.notif-ico.booking { background: var(--green-sage); color: var(--green-deep); }
+.notif-ico.loyalty { background: var(--magenta-soft); color: var(--magenta); }
+.notif-ico.general { background: var(--bg-subtle); color: var(--ink-secondary); }
+
+.notif-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notif-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notif-card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.3;
+}
+
+.notif-card-detail {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.notif-card-time {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+  display: block;
+}
+
+.notif-unread-pill {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--magenta);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
 
 /* Buttons & Minimal Pills */
 .btn-primary {

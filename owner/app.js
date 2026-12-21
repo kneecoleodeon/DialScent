@@ -66,6 +66,7 @@ const state = {
   cardCodes: [],
   auditLog: [],
   alerts: [],
+  notifFilter: 'all',
   settings: null,
   realtimeChannel: null
 };
@@ -647,16 +648,9 @@ function renderDashboard() {
       </td>
     </tr>`;
 
-  document.getElementById('dashboardAlertList').innerHTML = state.alerts.length ? state.alerts.slice(0, 5).map(al => `
-    <div class="alert-item">
-      <span class="alert-dot" style="background:${escapeHtml(al.color)};"></span>
-      <div style="flex:1; min-width:0;">
-        <div class="alert-title">${escapeHtml(al.title)}</div>
-        <div class="alert-meta">${escapeHtml(al.detail)}</div>
-      </div>
-      <span class="alert-time">${escapeHtml(al.time)}</span>
-    </div>
-  `).join('') : `
+  document.getElementById('dashboardAlertList').innerHTML = state.alerts.length
+    ? `<div class="notif-list-feed">${state.alerts.slice(0, 5).map(renderNotifCardHtml).join('')}</div>`
+    : `
     <div class="dash-empty-state compact">
       <div class="dash-empty-title">All caught up</div>
       <div class="dash-empty-sub">New client bookings and loyalty card activations will appear here.</div>
@@ -669,17 +663,109 @@ function renderDashboard() {
   document.getElementById('notifMarkAllBtn').style.display = unread > 0 ? 'inline-flex' : 'none';
   const dashMarkBtn = document.getElementById('dashMarkAllReadBtn');
   if (dashMarkBtn) dashMarkBtn.style.display = unread > 0 ? 'inline-flex' : 'none';
-  document.getElementById('notifPopoverList').innerHTML = state.alerts.length ? state.alerts.slice(0, 8).map(al => `
-    <div class="alert-item" style="${al.isRead ? 'opacity:0.7;' : ''}">
-      <span class="alert-dot" style="background:${escapeHtml(al.color)};"></span>
-      <div style="min-width:0;">
-        <div class="alert-title">${escapeHtml(al.title)}</div>
-        <div class="alert-meta">${escapeHtml(al.detail)} · ${escapeHtml(al.time)}</div>
-      </div>
-    </div>
-  `).join('') : `<div style="padding:12px 0; font-size:12px; color:var(--ink-muted); text-align:center;">No notifications yet.</div>`;
+  renderOwnerNotifPopover();
 
   renderCalendars();
+}
+
+function getNotifCategory(al) {
+  const txt = `${al.title || ''} ${al.detail || ''}`;
+  if (/stamp|card|reward|loyalty/i.test(txt)) return 'loyalty';
+  if (/book|appoint|resched|cancel|confirm|complete/i.test(txt)) return 'booking';
+  return 'general';
+}
+
+function renderNotifIconSvg(cat) {
+  if (cat === 'booking') {
+    return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+  }
+  if (cat === 'loyalty') {
+    return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
+  }
+  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+}
+
+function renderNotifCardHtml(al) {
+  const cat = getNotifCategory(al);
+  return `
+    <button type="button" class="notif-card ${al.isRead ? '' : 'unread'}" onclick="handleOwnerNotifClick('${escapeHtml(al.id)}')">
+      <span class="notif-ico ${cat}" aria-hidden="true">${renderNotifIconSvg(cat)}</span>
+      <span class="notif-body">
+        <span class="notif-card-top">
+          <span class="notif-card-title">${escapeHtml(al.title)}</span>
+          ${al.isRead ? '' : '<span class="notif-unread-pill" aria-label="Unread"></span>'}
+        </span>
+        <span class="notif-card-detail">${escapeHtml(al.detail)}</span>
+        <span class="notif-card-time">${escapeHtml(al.time)}</span>
+      </span>
+    </button>
+  `;
+}
+
+function setOwnerNotifFilter(filter) {
+  state.notifFilter = filter === 'unread' ? 'unread' : 'all';
+  document.querySelectorAll('[data-notif-filter]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.notifFilter === state.notifFilter);
+  });
+  renderOwnerNotifPopover();
+}
+
+function renderOwnerNotifPopover() {
+  const listEl = document.getElementById('notifPopoverList');
+  if (!listEl) return;
+  const isUnreadOnly = state.notifFilter === 'unread';
+  const filtered = isUnreadOnly
+    ? state.alerts.filter(a => !a.isRead)
+    : state.alerts;
+
+  if (!filtered.length) {
+    listEl.innerHTML = `
+      <div class="dash-empty-state compact">
+        <div class="dash-empty-title">${isUnreadOnly ? 'No unread notifications' : 'No notifications yet'}</div>
+        <div class="dash-empty-sub">${isUnreadOnly ? 'You are all caught up on new updates.' : 'New bookings and loyalty updates will appear here.'}</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (isUnreadOnly) {
+    listEl.innerHTML = filtered.slice(0, 15).map(renderNotifCardHtml).join('');
+    return;
+  }
+
+  const newItems = filtered.filter(a => !a.isRead);
+  const earlierItems = filtered.filter(a => a.isRead);
+  let html = '';
+  if (newItems.length && earlierItems.length) {
+    html += `<div class="notif-group-label">New</div>`;
+    html += newItems.slice(0, 10).map(renderNotifCardHtml).join('');
+    html += `<div class="notif-group-label">Earlier</div>`;
+    html += earlierItems.slice(0, 10).map(renderNotifCardHtml).join('');
+  } else {
+    html = filtered.slice(0, 15).map(renderNotifCardHtml).join('');
+  }
+  listEl.innerHTML = html;
+}
+
+async function handleOwnerNotifClick(id) {
+  const al = state.alerts.find(x => String(x.id) === String(id));
+  if (!al) return;
+  const cat = getNotifCategory(al);
+  document.getElementById('notifPopover')?.classList.remove('open');
+
+  if (!al.isRead) {
+    al.isRead = true;
+    renderDashboard();
+    if (sb && state.ownerProfile) {
+      await sb.from('notifications').update({ is_read: true }).eq('id', al.id);
+    }
+  }
+
+  if (cat === 'booking') {
+    switchScreen('appointments');
+  } else if (cat === 'loyalty') {
+    switchScreen('loyalty');
+  }
 }
 
 async function markAllOwnerNotifsRead() {
@@ -1499,8 +1585,16 @@ document.getElementById('notifBellBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   document.getElementById('notifPopover').classList.toggle('open');
 });
+document.getElementById('notifPopover').addEventListener('click', (e) => {
+  e.stopPropagation();
+});
 document.addEventListener('click', () => {
   document.getElementById('notifPopover').classList.remove('open');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('notifPopover').classList.remove('open');
+  }
 });
 
 (async function boot() {
