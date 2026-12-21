@@ -1143,6 +1143,48 @@ async function updateGroupApptStatus(groupCode, nextStatus, triggerBtn) {
 
 const walkinState = { qty: 1, extraServices: [] };
 
+function formatOwnerDurationLabel(mins) {
+  const m = Number(mins || 60);
+  if (m === 60) return '1 hr';
+  if (m === 90) return '1.5 hrs';
+  if (m === 120) return '2 hrs';
+  return `${m} mins`;
+}
+
+function getOwnerServiceDurationOptions(svc, pgTime) {
+  if (!svc) return [];
+  const raw = String(svc.rateText || '');
+  const opts = [];
+  const seen = new Set();
+  const re = /(\d+(?:\.\d+)?)\s*(?:hrs?|hr|h)\s*₱\s*([\d,]+(?:\.\d+)?)/gi;
+  let match;
+  while ((match = re.exec(raw)) !== null) {
+    const mins = Math.round(Number(match[1]) * 60);
+    if (!mins || seen.has(mins)) continue;
+    seen.add(mins);
+    let price = Number(String(match[2]).replace(/,/g, ''));
+    if (svc.code === 'MSG-1' && mins === 60 && pgTime && pgTime >= '17:00:00') {
+      price = 448;
+    }
+    opts.push({ mins, label: formatOwnerDurationLabel(mins), price });
+  }
+  if (!opts.length) {
+    const mins = Number(svc.durationMins || 60);
+    let price = Number(svc.pricePhp || 0);
+    if (svc.code === 'MSG-1' && mins === 60 && pgTime && pgTime >= '17:00:00') {
+      price = 448;
+    }
+    opts.push({ mins, label: formatOwnerDurationLabel(mins), price });
+  }
+  return opts;
+}
+
+function resolveOwnerServiceOption(svc, pgTime, preferredMins) {
+  const opts = getOwnerServiceDurationOptions(svc, pgTime);
+  if (!opts.length) return { mins: 60, label: '1 hr', price: 0 };
+  return opts.find(o => o.mins === Number(preferredMins)) || opts[0];
+}
+
 function getWalkinMaxGuests() {
   return Math.min(5, Math.max(1, state.therapists.length || 5));
 }
@@ -1178,7 +1220,9 @@ function addWalkinExtraService() {
   if (willSplit) {
     walkinState.qty = Math.max(1, walkinState.qty - 1);
   }
-  walkinState.extraServices.push({ serviceId: fallbackSvc.id, quantity: 1 });
+  const pgTime = timeToPg(document.getElementById('newBookTime')?.value || '');
+  const defaultOpt = resolveOwnerServiceOption(fallbackSvc, pgTime, null);
+  walkinState.extraServices.push({ serviceId: fallbackSvc.id, durationMins: defaultOpt.mins, quantity: 1 });
   renderWalkinGuestControls();
 }
 
@@ -1187,6 +1231,11 @@ function updateWalkinExtraService(idx, field, val) {
   if (!item) return;
   if (field === 'serviceId') {
     item.serviceId = val;
+    const svc = state.services.find(s => s.id === val);
+    const pgTime = timeToPg(document.getElementById('newBookTime')?.value || '');
+    item.durationMins = resolveOwnerServiceOption(svc, pgTime, null).mins;
+  } else if (field === 'durationMins') {
+    item.durationMins = Number(val);
   } else if (field === 'qtyDelta') {
     const delta = Number(val);
     if (delta > 0 && getWalkinTotalGuests() >= getWalkinMaxGuests()) {
@@ -1211,6 +1260,21 @@ function renderWalkinGuestControls() {
   const activeSvcs = state.services.filter(s => s.active);
   const primarySvcId = document.getElementById('newBookService')?.value || activeSvcs[0]?.id;
   const primarySvc = activeSvcs.find(s => s.id === primarySvcId);
+  const pgTime = timeToPg(document.getElementById('newBookTime')?.value || '');
+
+  const durWrap = document.getElementById('walkinDurationWrap');
+  const durSel = document.getElementById('newBookDuration');
+  const primaryOpts = getOwnerServiceDurationOptions(primarySvc, pgTime);
+  const prevDur = Number(durSel?.value || 0);
+  const primaryOpt = resolveOwnerServiceOption(primarySvc, pgTime, prevDur);
+  if (durSel) {
+    durSel.innerHTML = primaryOpts.map(o =>
+      `<option value="${o.mins}" ${o.mins === primaryOpt.mins ? 'selected' : ''}>${escapeHtml(o.label)} — ${formatPhp(o.price)}</option>`
+    ).join('');
+  }
+  if (durWrap) {
+    durWrap.style.display = primaryOpts.length > 1 ? 'flex' : 'none';
+  }
 
   const subEl = document.getElementById('walkinQtySub');
   const valEl = document.getElementById('walkinQtyVal');
@@ -1221,7 +1285,7 @@ function renderWalkinGuestControls() {
   const sumLabelEl = document.getElementById('walkinSummaryLabel');
   const sumTotalEl = document.getElementById('walkinSummaryTotal');
 
-  if (subEl) subEl.textContent = walkinState.extraServices.length && primarySvc ? primarySvc.name : 'Same date & time slot';
+  if (subEl) subEl.textContent = walkinState.extraServices.length && primarySvc ? `${primarySvc.name} (${primaryOpt.label})` : `${primaryOpt.label} · ${formatPhp(primaryOpt.price)}`;
   if (valEl) valEl.textContent = String(qty);
   if (minusBtn) minusBtn.disabled = qty <= 1;
   if (plusBtn) plusBtn.disabled = totalQty >= maxQty;
@@ -1230,17 +1294,25 @@ function renderWalkinGuestControls() {
     addBtn.disabled = totalQty >= maxQty && qty <= 1;
   }
 
-  let totalPrice = primarySvc ? Number(primarySvc.pricePhp || 0) * qty : 0;
+  let totalPrice = primarySvc ? primaryOpt.price * qty : 0;
   if (listEl) {
     listEl.innerHTML = walkinState.extraServices.map((it, idx) => {
       const s = activeSvcs.find(x => x.id === it.serviceId) || activeSvcs[0];
-      if (s) totalPrice += Number(s.pricePhp || 0) * (it.quantity || 1);
-      const optsHtml = activeSvcs.map(sv =>
-        `<option value="${escapeHtml(sv.id)}" ${sv.id === it.serviceId ? 'selected' : ''}>${escapeHtml(sv.name)} — ${formatPhp(sv.pricePhp)}</option>`
-      ).join('');
+      const sOpts = getOwnerServiceDurationOptions(s, pgTime);
+      const sOpt = resolveOwnerServiceOption(s, pgTime, it.durationMins);
+      it.durationMins = sOpt.mins;
+      if (s) totalPrice += sOpt.price * (it.quantity || 1);
+      const optsHtml = activeSvcs.map(sv => {
+        const svOpt = resolveOwnerServiceOption(sv, pgTime, sv.id === s?.id ? sOpt.mins : null);
+        return `<option value="${escapeHtml(sv.id)}" ${sv.id === it.serviceId ? 'selected' : ''}>${escapeHtml(sv.name)} — ${formatPhp(svOpt.price)}</option>`;
+      }).join('');
+      const durHtml = sOpts.length > 1
+        ? `<select class="select-control walkin-extra-select" style="flex:0 0 108px;" onchange="updateWalkinExtraService(${idx}, 'durationMins', this.value)">${sOpts.map(o => `<option value="${o.mins}" ${o.mins === sOpt.mins ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select>`
+        : '';
       return `
-        <div class="walkin-extra-row">
+        <div class="walkin-extra-row" style="flex-wrap:wrap;">
           <select class="select-control walkin-extra-select" onchange="updateWalkinExtraService(${idx}, 'serviceId', this.value)">${optsHtml}</select>
+          ${durHtml}
           <div class="walkin-stepper compact">
             <button type="button" class="walkin-qty-btn" onclick="updateWalkinExtraService(${idx}, 'qtyDelta', -1)" aria-label="Decrease"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
             <span class="walkin-qty-val">${it.quantity}</span>
@@ -1289,12 +1361,13 @@ async function saveNewBooking() {
   const primarySvc = state.services.find(s => s.id === primaryServiceId);
   if (!primarySvc) return showToast('Select a service.');
 
+  const primaryDurMins = Number(document.getElementById('newBookDuration')?.value || 0) || null;
   const slotServices = [];
-  for (let i = 0; i < Math.max(1, walkinState.qty || 1); i++) slotServices.push(primarySvc);
+  for (let i = 0; i < Math.max(1, walkinState.qty || 1); i++) slotServices.push({ svc: primarySvc, durationMins: primaryDurMins });
   for (const ex of walkinState.extraServices) {
     const s = state.services.find(x => x.id === ex.serviceId && x.active);
     if (!s) return showToast('One of the added services is unavailable.');
-    for (let i = 0; i < Math.max(1, ex.quantity || 1); i++) slotServices.push(s);
+    for (let i = 0; i < Math.max(1, ex.quantity || 1); i++) slotServices.push({ svc: s, durationMins: ex.durationMins || null });
   }
 
   const totalGuests = slotServices.length;
@@ -1320,7 +1393,8 @@ async function saveNewBooking() {
   const rows = [];
 
   for (let i = 0; i < slotServices.length; i++) {
-    const svc = slotServices[i];
+    const { svc, durationMins } = slotServices[i];
+    const resolvedOpt = resolveOwnerServiceOption(svc, pgTime, durationMins);
     let assigned = null;
     if (state.therapists.length > 0) {
       if (i === 0 && primaryTherapistId) {
@@ -1333,7 +1407,6 @@ async function saveNewBooking() {
       if (assigned) usedIds.add(assigned.id);
     }
 
-    const durationLabel = svc.durationMins === 60 ? '1 hr' : svc.durationMins === 90 ? '1.5 hrs' : `${svc.durationMins} mins`;
     const bookingCode = 'WLK-' + Math.random().toString(36).slice(2, 8).toUpperCase();
     const guestName = i === 0 ? clientName : `${clientName} (Guest ${i + 1})`;
 
@@ -1345,8 +1418,8 @@ async function saveNewBooking() {
       client_phone: phone || null,
       service_id: svc.id,
       service_name: svc.name,
-      duration_label: durationLabel,
-      price_php: svc.pricePhp,
+      duration_label: resolvedOpt.label,
+      price_php: resolvedOpt.price,
       therapist_id: assigned ? assigned.id : null,
       therapist_name: assigned ? assigned.name : 'Assigned at Spa',
       appointment_date: date,

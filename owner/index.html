@@ -33,7 +33,7 @@
     <div class="owner-sk-main" aria-hidden="true">
       <div class="owner-sk-topbar">
         <div style="display:flex; align-items:center; gap:12px;">
-          <div class="owner-sk-block" style="width:44px; height:44px; border-radius:13px; flex-shrink:0;"></div>
+          <div class="owner-sk-block" style="width:52px; height:52px; border-radius:15px; flex-shrink:0;"></div>
           <div style="display:flex; flex-direction:column; gap:8px;">
             <div class="owner-sk-block" style="width:220px; height:24px; border-radius:8px;"></div>
             <div class="owner-sk-block" style="width:170px; height:12px; border-radius:6px;"></div>
@@ -1162,11 +1162,15 @@
         </div>
         <div class="form-field">
           <label class="form-label" for="newBookTime">Time Slot</label>
-          <select class="select-control" id="newBookTime"></select>
+          <select class="select-control" id="newBookTime" onchange="renderWalkinGuestControls()"></select>
         </div>
         <div class="form-field full">
           <label class="form-label" for="newBookService">Service</label>
           <select class="select-control" id="newBookService" onchange="renderWalkinGuestControls()"></select>
+        </div>
+        <div class="form-field full" id="walkinDurationWrap" style="display:none;">
+          <label class="form-label" for="newBookDuration">Duration</label>
+          <select class="select-control" id="newBookDuration" onchange="renderWalkinGuestControls()"></select>
         </div>
         <div class="form-field full">
           <div class="walkin-qty-row">
@@ -1220,6 +1224,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>
