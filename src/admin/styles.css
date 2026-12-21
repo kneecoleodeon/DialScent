@@ -11,6 +11,28 @@
   color: var(--magenta);
 }
 
+.kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card-mint {
+  border-top: 3px solid #6b9e76;
+}
+
+.tint-mint {
+  background: #e8f3ea;
+  color: var(--green-primary);
+}
+
+.modal-desc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
 .admin-two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -248,6 +270,12 @@
   background: #e8f1e6;
 }
 
+@media (max-width: 1180px) {
+  .kpi-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 960px) {
   .admin-two-col,
   .admin-quick-actions,
@@ -257,5 +285,11 @@
 
   .admin-pwd-row {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-grid-4 {
+    grid-template-columns: 1fr;
   }
 }

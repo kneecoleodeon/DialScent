@@ -367,8 +367,8 @@ function renderOwnersTable() {
       <td class="nowrap">${escapeHtml(formatDateShort(o.created_at))}</td>
       <td style="text-align:right;" class="nowrap">
         <div class="admin-row-actions">
-          <button type="button" class="btn-outline btn-sm" onclick="openOwnerModal('${o.id}')">Edit</button>
-          <button type="button" class="btn-outline btn-sm" onclick="openResetPwdModal('${o.id}')">Reset Password</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="openOwnerModal('${o.id}')">Edit</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="openResetPwdModal('${o.id}')">Reset Password</button>
           <button type="button" class="btn-danger-soft btn-sm" onclick="openDeleteModal('${o.id}')">Delete</button>
         </div>
       </td>

@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Admin Portal</title>
   <link rel="icon" href="../src/assets/dialscent-logo.png?v=4" type="image/png" />
   <link rel="stylesheet" href="../src/owner/styles.css?v=36" />
-  <link rel="stylesheet" href="../src/admin/styles.css?v=1" />
+  <link rel="stylesheet" href="../src/admin/styles.css?v=2" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body class="login-mode owner-booting">
@@ -47,7 +47,7 @@
 
       <!-- OVERVIEW -->
       <div class="owner-sk-view" data-sk-view="overview">
-        <div class="owner-sk-kpis">
+        <div class="owner-sk-kpi-grid">
           <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
           <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
           <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
@@ -139,8 +139,8 @@
           </button>
         </div>
 
-        <nav class="nav-group" id="sidebarNav">
-          <div class="nav-section-label">Administration</div>
+        <div class="sidebar-section-label">Administration</div>
+        <nav class="nav-list" id="sidebarNav">
           <button class="nav-item active" data-screen="overview">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             System Overview
@@ -161,15 +161,15 @@
       </div>
 
       <div class="sidebar-footer">
-        <div class="user-card">
-          <div class="avatar-circle admin-avatar" id="sidebarAdminInitial">A</div>
+        <div class="owner-row">
+          <div class="owner-avatar admin-avatar" id="sidebarAdminInitial">A</div>
           <div style="min-width:0;">
-            <div class="user-name" id="sidebarAdminName">System Admin</div>
-            <div class="user-role">System Administrator</div>
+            <div class="owner-name" id="sidebarAdminName">System Admin</div>
+            <div class="owner-role">System Administrator</div>
           </div>
         </div>
-        <button class="btn-logout-sidebar" onclick="openLogoutModal()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <button class="logout-btn" onclick="openLogoutModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Log out
         </button>
       </div>
@@ -179,8 +179,8 @@
     <main class="main-area">
       <!-- Top Utility Bar -->
       <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="icon-btn sidebar-toggle-btn" id="sidebarOpenBtn" onclick="toggleSidebar()" title="Show sidebar" aria-expanded="true">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <button type="button" class="icon-circle-btn" id="sidebarOpenBtn" onclick="toggleSidebar()" title="Show sidebar" aria-expanded="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
           </button>
           <div class="brand-emblem-wrap" aria-hidden="true">
@@ -190,17 +190,19 @@
               <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
             </svg>
           </div>
-          <div class="page-title-wrap">
-            <h1 class="page-title" id="pageTitle">System <span class="accent">Overview</span></h1>
+          <div>
+            <div class="topbar-title-row">
+              <h1 class="page-title" id="pageTitle">System <span class="accent">Overview</span></h1>
+            </div>
             <div class="page-subtitle" id="pageSubtitle">Account provisioning &amp; platform health</div>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <div class="date-label" id="topbarDateText"></div>
+          <span class="date-text" id="topbarDateText"></span>
           <a class="quick-link-pill" href="../owner/" target="_blank" rel="noopener noreferrer">Owner Portal ↗</a>
           <a class="quick-link-pill" href="../index.html" target="_blank" rel="noopener noreferrer">Client App ↗</a>
-          <button class="btn-primary-pill" onclick="openOwnerModal()">+ Create Owner</button>
+          <button class="btn-primary" onclick="openOwnerModal()">+ Create Owner</button>
         </div>
       </header>
 
@@ -249,27 +251,27 @@
                 <img src="../src/assets/dialscent-logo.png?v=4" alt="DialScent by Auly" />
               </div>
               <div class="login-badge-row">
-                <span class="login-portal-pill admin-pill">System Admin</span>
+                <span class="pill pill-magenta">Admin Portal</span>
               </div>
-              <h1 class="login-heading">Admin Portal</h1>
+              <h1 class="login-heading">Welcome back</h1>
               <p class="login-sub">Sign in with your System Administrator account</p>
 
               <form onsubmit="handleAdminSignIn(event)" autocomplete="on">
                 <div class="login-field">
-                  <label class="login-field-label" for="loginEmail">Admin Email</label>
-                  <div class="login-input-wrap">
-                    <span class="login-input-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                  <label for="loginEmail">Admin Email</label>
+                  <div class="input-with-icon">
+                    <span class="lead-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
                     <input id="loginEmail" type="email" autocomplete="email" placeholder="admin@yourdomain.com" required />
                   </div>
                 </div>
 
                 <div class="login-field">
-                  <label class="login-field-label" for="loginPassword">Password</label>
-                  <div class="login-input-wrap">
-                    <span class="login-input-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                  <label for="loginPassword">Password</label>
+                  <div class="input-with-icon">
+                    <span class="lead-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                     <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-                    <button type="button" class="login-eye-btn" onclick="toggleInputVisibility('loginPassword', this)" aria-label="Show password">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <button type="button" class="eye-toggle-btn" onclick="toggleInputVisibility('loginPassword', this)" aria-label="Show password">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
                   </div>
                 </div>
@@ -280,8 +282,8 @@
               </form>
 
               <div class="login-foot-note">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                Restricted to authorized System Administrators
+                <div>Admin account access only · Secured by Supabase Auth &amp; RLS</div>
+                <a href="../index.html" class="login-client-link">← Open Client App</a>
               </div>
             </div>
           </div>
@@ -291,76 +293,78 @@
       <!-- SCREEN 2: SYSTEM OVERVIEW -->
       <section class="screen-view" id="view-overview">
         <div class="kpi-grid-4">
-          <div class="kpi-card kpi-clickable card-sage" onclick="switchScreen('owners')" role="button" tabindex="0">
+          <div class="kpi-card kpi-clickable card-sage" onclick="switchScreen('owners')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" role="button" tabindex="0">
             <div class="kpi-head">
               <div class="kpi-head-left">
-                <div class="kpi-icon-badge badge-sage">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5.5 3.8 10 9 11 5.2-1 9-5.5 9-11V7l-9-5Z"/></svg>
+                <div class="kpi-icon tint-sage">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2 3 7v6c0 5.5 3.8 10 9 11 5.2-1 9-5.5 9-11V7l-9-5Z"/></svg>
                 </div>
                 <div class="kpi-label">Owner Accounts</div>
               </div>
+              <span class="kpi-link-hint" aria-hidden="true">View <svg class="kpi-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
             </div>
-            <div class="kpi-body">
+            <div class="kpi-stat-row">
               <div class="kpi-value-group">
                 <span class="kpi-value" id="kpiOwners">0</span>
                 <span class="kpi-unit">active</span>
               </div>
+              <span class="kpi-status-pill pill-sage">Owners</span>
             </div>
-            <div class="kpi-foot-link">Manage owners →</div>
           </div>
 
-          <div class="kpi-card kpi-clickable card-blush" onclick="switchScreen('clients')" role="button" tabindex="0">
+          <div class="kpi-card kpi-clickable card-blush" onclick="switchScreen('clients')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" role="button" tabindex="0">
             <div class="kpi-head">
               <div class="kpi-head-left">
-                <div class="kpi-icon-badge badge-blush">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                <div class="kpi-icon tint-blush">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                 </div>
                 <div class="kpi-label">Client Accounts</div>
               </div>
+              <span class="kpi-link-hint" aria-hidden="true">View <svg class="kpi-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
             </div>
-            <div class="kpi-body">
+            <div class="kpi-stat-row">
               <div class="kpi-value-group">
                 <span class="kpi-value" id="kpiClients">0</span>
                 <span class="kpi-unit">registered</span>
               </div>
+              <span class="kpi-status-pill pill-magenta">Clients</span>
             </div>
-            <div class="kpi-foot-link">View clients →</div>
           </div>
 
           <div class="kpi-card card-mint">
             <div class="kpi-head">
               <div class="kpi-head-left">
-                <div class="kpi-icon-badge badge-mint">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <div class="kpi-icon tint-mint">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 </div>
                 <div class="kpi-label">Total Bookings</div>
               </div>
             </div>
-            <div class="kpi-body">
+            <div class="kpi-stat-row">
               <div class="kpi-value-group">
                 <span class="kpi-value" id="kpiBookings">0</span>
                 <span class="kpi-unit">records</span>
               </div>
+              <span class="kpi-status-pill pill-sage" id="kpiBookingsMeta">0 pending · 0 confirmed</span>
             </div>
-            <div class="kpi-foot-meta" id="kpiBookingsMeta">0 pending · 0 confirmed</div>
           </div>
 
           <div class="kpi-card card-olive">
             <div class="kpi-head">
               <div class="kpi-head-left">
-                <div class="kpi-icon-badge badge-olive">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+                <div class="kpi-icon tint-olive">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
                 </div>
                 <div class="kpi-label">Catalog &amp; Staff</div>
               </div>
             </div>
-            <div class="kpi-body">
+            <div class="kpi-stat-row">
               <div class="kpi-value-group">
                 <span class="kpi-value" id="kpiServices">0</span>
                 <span class="kpi-unit">services</span>
               </div>
+              <span class="kpi-status-pill pill-olive" id="kpiTherapistsMeta">0 therapists active</span>
             </div>
-            <div class="kpi-foot-meta" id="kpiTherapistsMeta">0 therapists active</div>
           </div>
         </div>
 
@@ -419,7 +423,7 @@
               <h2 class="card-title">Owner Accounts</h2>
               <div class="card-subtitle">Create, edit, reset passwords, or remove spa Owner accounts</div>
             </div>
-            <button type="button" class="btn-primary-pill" onclick="openOwnerModal()">+ Create Owner Account</button>
+            <button type="button" class="btn-primary" onclick="openOwnerModal()">+ Create Owner Account</button>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -489,7 +493,7 @@
                 <input class="form-control" id="adminConfirmPwd" type="password" minlength="8" placeholder="Re-enter new password" required />
               </div>
               <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
-                <button type="submit" class="btn-primary-pill" id="adminPwdSaveBtn">Update Password</button>
+                <button type="submit" class="btn-primary" id="adminPwdSaveBtn">Update Password</button>
               </div>
             </form>
           </div>
@@ -541,7 +545,7 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3 class="modal-title" id="ownerModalTitle">Create Owner Account</h3>
-        <button type="button" class="icon-btn" onclick="closeOwnerModal()" aria-label="Close">×</button>
+        <button type="button" class="icon-circle-btn" onclick="closeOwnerModal()" aria-label="Close">×</button>
       </div>
       <form onsubmit="saveOwnerAccount(event)">
         <div class="form-group">
@@ -560,13 +564,13 @@
           <label class="form-label" id="ownerPwdLabel" for="ownerPwdInput">Password</label>
           <div class="admin-pwd-row">
             <input class="form-control" id="ownerPwdInput" type="password" placeholder="At least 8 characters" />
-            <button type="button" class="btn-outline" onclick="toggleInputVisibility('ownerPwdInput', this)">Show</button>
-            <button type="button" class="btn-outline" onclick="fillGeneratedPassword('ownerPwdInput')">Generate</button>
+            <button type="button" class="btn-secondary" onclick="toggleInputVisibility('ownerPwdInput', this)">Show</button>
+            <button type="button" class="btn-secondary" onclick="fillGeneratedPassword('ownerPwdInput')">Generate</button>
           </div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn-outline" onclick="closeOwnerModal()">Cancel</button>
-          <button type="submit" class="btn-primary-pill" id="ownerSaveBtn">Create Owner</button>
+          <button type="button" class="btn-secondary" onclick="closeOwnerModal()">Cancel</button>
+          <button type="submit" class="btn-primary" id="ownerSaveBtn">Create Owner</button>
         </div>
       </form>
     </div>
@@ -577,21 +581,21 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3 class="modal-title">Reset Owner Password</h3>
-        <button type="button" class="icon-btn" onclick="closeResetPwdModal()" aria-label="Close">×</button>
+        <button type="button" class="icon-circle-btn" onclick="closeResetPwdModal()" aria-label="Close">×</button>
       </div>
-      <p class="modal-desc" id="resetPwdDesc" style="margin:0 0 14px; font-size:13px; color:var(--ink-secondary);"></p>
+      <p class="modal-desc" id="resetPwdDesc"></p>
       <form onsubmit="submitResetOwnerPwd(event)">
         <div class="form-group">
           <label class="form-label" for="resetOwnerPwdInput">New Password</label>
           <div class="admin-pwd-row">
             <input class="form-control" id="resetOwnerPwdInput" type="password" minlength="8" placeholder="At least 8 characters" required />
-            <button type="button" class="btn-outline" onclick="toggleInputVisibility('resetOwnerPwdInput', this)">Show</button>
-            <button type="button" class="btn-outline" onclick="fillGeneratedPassword('resetOwnerPwdInput')">Generate</button>
+            <button type="button" class="btn-secondary" onclick="toggleInputVisibility('resetOwnerPwdInput', this)">Show</button>
+            <button type="button" class="btn-secondary" onclick="fillGeneratedPassword('resetOwnerPwdInput')">Generate</button>
           </div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn-outline" onclick="closeResetPwdModal()">Cancel</button>
-          <button type="submit" class="btn-primary-pill" id="resetOwnerPwdBtn">Update Password</button>
+          <button type="button" class="btn-secondary" onclick="closeResetPwdModal()">Cancel</button>
+          <button type="submit" class="btn-primary" id="resetOwnerPwdBtn">Update Password</button>
         </div>
       </form>
     </div>
@@ -625,6 +629,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../src/config/supabase-config.js?v=3"></script>
-  <script src="../src/admin/app.js?v=1"></script>
+  <script src="../src/admin/app.js?v=2"></script>
 </body>
 </html>
