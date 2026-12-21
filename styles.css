@@ -3359,6 +3359,7 @@ select.resched-select:focus-visible {
   #screen-register {
     width: 100%;
     max-width: 900px;
+    min-height: 0;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -3380,6 +3381,7 @@ select.resched-select:focus-visible {
   #screen-verify {
     width: 100%;
     max-width: 460px;
+    min-height: 0;
     background: #ffffff;
     border: 1px solid var(--border-card);
     border-radius: 26px;
