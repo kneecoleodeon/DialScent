@@ -20,7 +20,9 @@ const state = {
   notifications: [],
   editingOwnerId: null,
   resetOwnerId: null,
-  pendingDeleteProfile: null
+  pendingDeleteProfile: null,
+  sessionOwnerPasswords: new Map(),
+  revealedOwnerIds: new Set()
 };
 
 const SCREEN_META = {
@@ -259,6 +261,8 @@ async function confirmAdminLogout() {
   closeLogoutModal();
   if (sb) await sb.auth.signOut();
   state.adminProfile = null;
+  state.sessionOwnerPasswords.clear();
+  state.revealedOwnerIds.clear();
   try { sessionStorage.setItem('ds_admin_last_screen', 'login'); } catch {}
   switchScreen('login');
   document.getElementById('logoutSuccessBanner').classList.add('show');
@@ -344,12 +348,31 @@ function renderOverview() {
   `).join('');
 }
 
+function toggleOwnerPwdReveal(profileId) {
+  if (state.revealedOwnerIds.has(profileId)) {
+    state.revealedOwnerIds.delete(profileId);
+  } else {
+    state.revealedOwnerIds.add(profileId);
+    if (!state.sessionOwnerPasswords.has(profileId)) {
+      showToast('Existing passwords are stored as one-way bcrypt hashes. Use Reset Password to set a new one.');
+    }
+  }
+  renderOwnersTable();
+}
+
+function copyOwnerSessionPwd(profileId) {
+  const pwd = state.sessionOwnerPasswords.get(profileId);
+  if (!pwd) return;
+  navigator.clipboard?.writeText(pwd);
+  showToast('Password copied to clipboard.');
+}
+
 function renderOwnersTable() {
   const owners = state.profiles.filter(p => p.role === 'owner');
   const tbody = document.getElementById('ownersTableBody');
   if (!owners.length) {
     tbody.innerHTML = `
-      <tr><td colspan="6">
+      <tr><td colspan="7">
         <div class="dash-empty-state compact">
           <div class="dash-empty-title">No Owner accounts yet</div>
           <div class="dash-empty-sub">Click “+ Create Owner Account” to provision a spa Owner login.</div>
@@ -358,22 +381,47 @@ function renderOwnersTable() {
     return;
   }
 
-  tbody.innerHTML = owners.map(o => `
-    <tr>
-      <td class="cell-main">${escapeHtml(o.full_name || '—')}</td>
-      <td>${escapeHtml(o.email || '—')}</td>
-      <td class="nowrap">${escapeHtml(o.phone || '—')}</td>
-      <td><span class="pill pill-sage">Owner</span></td>
-      <td class="nowrap">${escapeHtml(formatDateShort(o.created_at))}</td>
-      <td style="text-align:right;" class="nowrap">
-        <div class="admin-row-actions">
-          <button type="button" class="btn-secondary btn-sm" onclick="openOwnerModal('${o.id}')">Edit</button>
-          <button type="button" class="btn-secondary btn-sm" onclick="openResetPwdModal('${o.id}')">Reset Password</button>
-          <button type="button" class="btn-danger-soft btn-sm" onclick="openDeleteModal('${o.id}')">Delete</button>
-        </div>
-      </td>
-    </tr>
-  `).join('');
+  const eyeSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const eyeOffSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  tbody.innerHTML = owners.map(o => {
+    const isRevealed = state.revealedOwnerIds.has(o.id);
+    const sessionPwd = state.sessionOwnerPasswords.get(o.id) || '';
+    const pwdCell = isRevealed
+      ? (sessionPwd
+          ? `<div class="admin-pwd-cell">
+               <code class="admin-pwd-plain">${escapeHtml(sessionPwd)}</code>
+               <button type="button" class="admin-pwd-eye" onclick="copyOwnerSessionPwd('${o.id}')" title="Copy password" aria-label="Copy password">Copy</button>
+               <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Hide password" aria-label="Hide password">${eyeOffSvg}</button>
+             </div>`
+          : `<div class="admin-pwd-cell">
+               <span class="pill pill-locked" title="Stored securely as a one-way bcrypt hash">Encrypted (bcrypt)</span>
+               <button type="button" class="admin-pwd-eye" onclick="openResetPwdModal('${o.id}')" title="Set new password">Set new</button>
+               <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Hide" aria-label="Hide">${eyeOffSvg}</button>
+             </div>`)
+      : `<div class="admin-pwd-cell">
+           <span class="admin-pwd-mask" aria-label="Password hidden">••••••••••</span>
+           <button type="button" class="admin-pwd-eye" onclick="toggleOwnerPwdReveal('${o.id}')" title="Show password" aria-label="Show password">${eyeSvg}</button>
+         </div>`;
+
+    return `
+      <tr>
+        <td class="cell-main">${escapeHtml(o.full_name || '—')}</td>
+        <td>${escapeHtml(o.email || '—')}</td>
+        <td class="nowrap">${pwdCell}</td>
+        <td class="nowrap">${escapeHtml(o.phone || '—')}</td>
+        <td><span class="pill pill-sage">Owner</span></td>
+        <td class="nowrap">${escapeHtml(formatDateShort(o.created_at))}</td>
+        <td style="text-align:right;" class="nowrap">
+          <div class="admin-row-actions">
+            <button type="button" class="btn-secondary btn-sm" onclick="openOwnerModal('${o.id}')">Edit</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="openResetPwdModal('${o.id}')">Reset Password</button>
+            <button type="button" class="btn-danger-soft btn-sm" onclick="openDeleteModal('${o.id}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function renderClientsTable() {
@@ -527,15 +575,17 @@ async function saveOwnerAccount(e) {
         p_password: password || null
       });
       if (error) throw error;
+      if (password) state.sessionOwnerPasswords.set(state.editingOwnerId, password);
       showToast(`Updated Owner account (${fullName}).`);
     } else {
-      const { error } = await sb.rpc('admin_create_owner', {
+      const { data, error } = await sb.rpc('admin_create_owner', {
         p_full_name: fullName,
         p_email: email,
         p_password: password,
         p_phone: phone
       });
       if (error) throw error;
+      if (data?.profile_id) state.sessionOwnerPasswords.set(data.profile_id, password);
       showToast(`Created Owner account: ${email}`);
     }
     closeOwnerModal();
@@ -579,7 +629,9 @@ async function submitResetOwnerPwd(e) {
       p_password: password
     });
     if (error) throw error;
+    state.sessionOwnerPasswords.set(state.resetOwnerId, password);
     closeResetPwdModal();
+    renderOwnersTable();
     showToast('Owner password updated.');
   } catch (err) {
     showToast(err.message || 'Could not reset password.');
