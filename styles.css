@@ -3246,9 +3246,9 @@ select.resched-select:focus-visible {
   }
 
   .brand-emblem-wrap {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
     background: linear-gradient(145deg, #eef5eb, #e3eee0);
     border: 1px solid #d7e5d2;
     display: flex;
