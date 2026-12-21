@@ -1689,6 +1689,113 @@ table.data-table tbody tr.row-selected {
   box-shadow: 0 0 0 3px rgba(63, 107, 71, 0.10);
 }
 
+/* Soft UI Custom Dropdown Controls */
+.select-control {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 8px 36px 8px 13px;
+  min-height: 38px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233f6b47' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-size: 15px 15px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 2px rgba(24, 38, 28, 0.03);
+  font-weight: 500;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.select-control:hover {
+  border-color: #aebfa8;
+  background-color: #fbfdf9;
+  box-shadow: 0 3px 10px rgba(47, 82, 55, 0.06);
+}
+
+.select-control:focus-visible {
+  border-color: var(--green-primary);
+  box-shadow: 0 0 0 3px rgba(63, 107, 71, 0.14);
+  outline: 2px solid var(--green-primary);
+  outline-offset: 1px;
+}
+
+.select-control.select-compact {
+  min-height: 34px;
+  padding: 6px 34px 6px 11px;
+  font-size: 12px;
+}
+
+@supports (appearance: base-select) {
+  .select-control,
+  .select-control::picker(select) {
+    appearance: base-select;
+  }
+
+  .select-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 13px;
+    background-image: none;
+  }
+
+  .select-control.select-compact {
+    padding: 6px 11px;
+  }
+
+  .select-control::picker-icon {
+    color: var(--green-primary);
+    width: 14px;
+    height: 14px;
+    transition: transform 0.18s ease;
+  }
+
+  .select-control:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .select-control::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: 16px;
+    border: 1px solid var(--border-card);
+    background: #ffffff;
+    box-shadow: 0 14px 32px rgba(47, 82, 55, 0.14);
+  }
+
+  .select-control option {
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .select-control option:hover,
+  .select-control option:focus-visible {
+    background: #f1f6ee;
+    color: var(--green-deep);
+    outline: none;
+  }
+
+  .select-control option:checked {
+    background: var(--green-sage);
+    color: var(--green-deep);
+    font-weight: 600;
+  }
+
+  .select-control option::checkmark {
+    color: var(--green-primary);
+    font-weight: 700;
+  }
+}
+
 .textarea-control { width: 100%; resize: vertical; }
 
 /* Clean Service Cards */
@@ -2475,7 +2582,9 @@ body.login-mode .main-area {
   .kpi-link-hint,
   .kpi-arrow,
   .quick-link-pill,
-  .btn-primary {
+  .btn-primary,
+  .select-control,
+  .select-control::picker-icon {
     transition: none;
   }
 
