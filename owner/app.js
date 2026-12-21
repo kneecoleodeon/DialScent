@@ -655,7 +655,7 @@ function renderDashboard() {
         ${a.duration ? `<div class="dash-sub-meta">${escapeHtml(a.duration)}</div>` : ''}
       </td>
       <td class="nowrap">
-        <div class="cell-main">${escapeHtml(a.client)}</div>
+        <div class="cell-main">${escapeHtml(a.client)}${a.groupCode ? `<span class="pill pill-locked" style="margin-left:6px; font-size:10px; padding:2px 6px;">Group</span>` : ''}</div>
         ${a.therapist ? `<div class="dash-sub-meta">${escapeHtml(a.therapist)}</div>` : ''}
       </td>
       <td>
@@ -924,6 +924,12 @@ function renderAppointments() {
   const hasPhone = sel.phone && sel.phone.trim() && sel.phone.trim() !== '—';
   const isConfirmedOrDone = sel.status === 'confirmed' || sel.status === 'completed' || sel.status === 'canceled';
   const isDone = sel.status === 'completed' || sel.status === 'canceled';
+  const groupSiblings = sel.groupCode
+    ? state.appointments.filter(a => a.groupCode === sel.groupCode).sort((a, b) => a.client.localeCompare(b.client))
+    : [];
+  const groupTotal = groupSiblings.reduce((sum, a) => sum + Number(a.pricePhp || 0), 0);
+  const groupPendingCount = groupSiblings.filter(a => a.status === 'pending').length;
+  const groupOpenCount = groupSiblings.filter(a => a.status !== 'completed' && a.status !== 'canceled').length;
 
   box.innerHTML = `
     <div class="insp-hero">
@@ -970,6 +976,24 @@ function renderAppointments() {
           <code class="insp-ref-chip">${escapeHtml(sel.bookingCode)}</code>
         </div>` : ''}
       </div>
+      ${groupSiblings.length > 1 ? `
+      <div class="insp-group-box">
+        <div class="insp-group-head">
+          <span>Group Booking · ${groupSiblings.length} guests</span>
+          <strong>${formatPhp(groupTotal)}</strong>
+        </div>
+        <div class="insp-group-list">
+          ${groupSiblings.map(g => `
+            <button type="button" class="insp-group-item ${g.id === sel.id ? 'active' : ''}" onclick="state.selectedApptId='${g.id}'; renderAppointments();">
+              <div class="insp-group-item-left">
+                <div class="insp-group-item-name">${escapeHtml(g.client)}</div>
+                <div class="insp-group-item-meta">${escapeHtml(g.service)} · ${escapeHtml(g.therapist || 'Assigned at Spa')}</div>
+              </div>
+              <span class="pill ${pillClass(g.status)}" style="font-size:10px; padding:2px 7px;">${escapeHtml(g.status)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>` : ''}
     </div>
 
     <div class="insp-section">
@@ -978,6 +1002,11 @@ function renderAppointments() {
         <button class="btn-secondary btn-sm" ${isConfirmedOrDone ? 'disabled' : ''} onclick="updateApptStatus('${sel.id}', 'confirmed', this)">${sel.status === 'confirmed' || sel.status === 'completed' ? '✓ Confirmed' : 'Confirm'}</button>
         <button class="btn-primary btn-sm" ${isDone ? 'disabled' : ''} onclick="updateApptStatus('${sel.id}', 'completed', this)">${sel.status === 'completed' ? '✓ Completed' : 'Complete'}</button>
       </div>
+      ${groupSiblings.length > 1 && (groupPendingCount > 1 || groupOpenCount > 1) ? `
+      <div class="insp-group-actions">
+        ${groupPendingCount > 1 ? `<button class="btn-secondary btn-sm" onclick="updateGroupApptStatus('${escapeHtml(sel.groupCode)}', 'confirmed', this)">Confirm All (${groupPendingCount})</button>` : ''}
+        ${groupOpenCount > 1 ? `<button class="btn-primary btn-sm" onclick="updateGroupApptStatus('${escapeHtml(sel.groupCode)}', 'completed', this)">Complete All (${groupOpenCount})</button>` : ''}
+      </div>` : ''}
     </div>
 
     <div class="insp-stamp-wrap">
@@ -1058,17 +1087,180 @@ async function reassignTherapist(apptId, nextTherapistId) {
   showToast(`Assigned ${payload.therapist_name} to ${appt.client}.`);
 }
 
+async function updateGroupApptStatus(groupCode, nextStatus, triggerBtn) {
+  const lockKey = `grp:${groupCode}:${nextStatus}`;
+  if (pendingStatusAppts.has(lockKey)) return;
+  const targets = state.appointments.filter(a => {
+    if (a.groupCode !== groupCode) return false;
+    if (nextStatus === 'confirmed') return a.status === 'pending';
+    if (nextStatus === 'completed') return a.status !== 'completed' && a.status !== 'canceled';
+    return false;
+  });
+  if (!targets.length) return;
+
+  pendingStatusAppts.add(lockKey);
+  if (triggerBtn) triggerBtn.disabled = true;
+
+  try {
+    const targetIds = targets.map(a => a.id);
+    const { error } = await sb.from('appointments').update({ status: nextStatus }).in('id', targetIds);
+    if (error) {
+      if (triggerBtn) triggerBtn.disabled = false;
+      return showToast(error.message);
+    }
+
+    const first = targets[0];
+    if (first?.clientId) {
+      const title = nextStatus === 'confirmed'
+        ? `Group Booking Confirmed (${targets.length} Guests)`
+        : `Group Visit Completed (${targets.length} Guests)`;
+      const detail = nextStatus === 'confirmed'
+        ? `Your group booking (${groupCode}) on ${formatShortDate(first.date)} at ${first.time} is confirmed.`
+        : `Thank you for visiting DialScent! (${groupCode})`;
+      await sb.from('notifications').insert({
+        user_id: first.clientId,
+        title,
+        detail,
+        accent_color: '#3f6b47'
+      });
+    }
+
+    await loadAllFromSupabase();
+    showToast(`Marked ${targets.length} group bookings (${groupCode}) as ${nextStatus}.`);
+  } finally {
+    pendingStatusAppts.delete(lockKey);
+  }
+}
+
+const walkinState = { qty: 1, extraServices: [] };
+
+function getWalkinMaxGuests() {
+  return Math.min(5, Math.max(1, state.therapists.length || 5));
+}
+
+function getWalkinTotalGuests() {
+  const primary = Math.max(1, walkinState.qty || 1);
+  const extra = walkinState.extraServices.reduce((sum, it) => sum + Math.max(1, it.quantity || 1), 0);
+  return primary + extra;
+}
+
+function changeWalkinQty(delta) {
+  const maxQty = getWalkinMaxGuests();
+  const extraQty = walkinState.extraServices.reduce((sum, it) => sum + Math.max(1, it.quantity || 1), 0);
+  const maxPrimary = Math.max(1, maxQty - extraQty);
+  const next = Math.max(1, Math.min(maxPrimary, (walkinState.qty || 1) + delta));
+  if (next === walkinState.qty) return;
+  walkinState.qty = next;
+  renderWalkinGuestControls();
+}
+
+function addWalkinExtraService() {
+  const activeSvcs = state.services.filter(s => s.active);
+  if (!activeSvcs.length) return showToast('No active services available.');
+  const maxQty = getWalkinMaxGuests();
+  const primaryId = document.getElementById('newBookService')?.value || activeSvcs[0].id;
+  const fallbackSvc = activeSvcs.find(s => s.id !== primaryId) || activeSvcs[0];
+
+  const willSplit = (walkinState.qty || 1) > 1 &&
+    (walkinState.extraServices.length === 0 || getWalkinTotalGuests() >= maxQty);
+  if (!willSplit && getWalkinTotalGuests() >= maxQty) {
+    return showToast(`Maximum of ${maxQty} guests per group booking.`);
+  }
+  if (willSplit) {
+    walkinState.qty = Math.max(1, walkinState.qty - 1);
+  }
+  walkinState.extraServices.push({ serviceId: fallbackSvc.id, quantity: 1 });
+  renderWalkinGuestControls();
+}
+
+function updateWalkinExtraService(idx, field, val) {
+  const item = walkinState.extraServices[idx];
+  if (!item) return;
+  if (field === 'serviceId') {
+    item.serviceId = val;
+  } else if (field === 'qtyDelta') {
+    const delta = Number(val);
+    if (delta > 0 && getWalkinTotalGuests() >= getWalkinMaxGuests()) {
+      return showToast(`Maximum of ${getWalkinMaxGuests()} guests per group booking.`);
+    }
+    const next = (item.quantity || 1) + delta;
+    if (next <= 0) walkinState.extraServices.splice(idx, 1);
+    else item.quantity = next;
+  }
+  renderWalkinGuestControls();
+}
+
+function removeWalkinExtraService(idx) {
+  walkinState.extraServices.splice(idx, 1);
+  renderWalkinGuestControls();
+}
+
+function renderWalkinGuestControls() {
+  const qty = Math.max(1, walkinState.qty || 1);
+  const totalQty = getWalkinTotalGuests();
+  const maxQty = getWalkinMaxGuests();
+  const activeSvcs = state.services.filter(s => s.active);
+  const primarySvcId = document.getElementById('newBookService')?.value || activeSvcs[0]?.id;
+  const primarySvc = activeSvcs.find(s => s.id === primarySvcId);
+
+  const subEl = document.getElementById('walkinQtySub');
+  const valEl = document.getElementById('walkinQtyVal');
+  const minusBtn = document.getElementById('walkinQtyMinusBtn');
+  const plusBtn = document.getElementById('walkinQtyPlusBtn');
+  const addBtn = document.getElementById('walkinAddSvcBtn');
+  const listEl = document.getElementById('walkinExtraServicesList');
+  const sumLabelEl = document.getElementById('walkinSummaryLabel');
+  const sumTotalEl = document.getElementById('walkinSummaryTotal');
+
+  if (subEl) subEl.textContent = walkinState.extraServices.length && primarySvc ? primarySvc.name : 'Same date & time slot';
+  if (valEl) valEl.textContent = String(qty);
+  if (minusBtn) minusBtn.disabled = qty <= 1;
+  if (plusBtn) plusBtn.disabled = totalQty >= maxQty;
+  if (addBtn) {
+    addBtn.style.display = totalQty > 1 ? 'inline-flex' : 'none';
+    addBtn.disabled = totalQty >= maxQty && qty <= 1;
+  }
+
+  let totalPrice = primarySvc ? Number(primarySvc.pricePhp || 0) * qty : 0;
+  if (listEl) {
+    listEl.innerHTML = walkinState.extraServices.map((it, idx) => {
+      const s = activeSvcs.find(x => x.id === it.serviceId) || activeSvcs[0];
+      if (s) totalPrice += Number(s.pricePhp || 0) * (it.quantity || 1);
+      const optsHtml = activeSvcs.map(sv =>
+        `<option value="${escapeHtml(sv.id)}" ${sv.id === it.serviceId ? 'selected' : ''}>${escapeHtml(sv.name)} — ${formatPhp(sv.pricePhp)}</option>`
+      ).join('');
+      return `
+        <div class="walkin-extra-row">
+          <select class="select-control walkin-extra-select" onchange="updateWalkinExtraService(${idx}, 'serviceId', this.value)">${optsHtml}</select>
+          <div class="walkin-stepper compact">
+            <button type="button" class="walkin-qty-btn" onclick="updateWalkinExtraService(${idx}, 'qtyDelta', -1)" aria-label="Decrease"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            <span class="walkin-qty-val">${it.quantity}</span>
+            <button type="button" class="walkin-qty-btn" onclick="updateWalkinExtraService(${idx}, 'qtyDelta', 1)" ${totalQty >= maxQty ? 'disabled' : ''} aria-label="Increase"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          </div>
+          <button type="button" class="walkin-extra-rm" onclick="removeWalkinExtraService(${idx})" aria-label="Remove service"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (sumLabelEl) sumLabelEl.textContent = `Total · ${totalQty === 1 ? '1 guest' : `${totalQty} guests`}`;
+  if (sumTotalEl) sumTotalEl.textContent = formatPhp(totalPrice);
+}
+
 function openBookingModal() {
   const svcSel = document.getElementById('newBookService');
   svcSel.innerHTML = state.services.filter(s => s.active).map(s =>
     `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} — ${formatPhp(s.pricePhp)}</option>`
   ).join('');
+  walkinState.qty = 1;
+  walkinState.extraServices = [];
   syncTherapistDropdowns();
   document.getElementById('newBookDate').value = state.selectedDate;
   document.getElementById('newBookDate').min = getManilaNow().isoDate;
   document.getElementById('newBookClient').value = '';
   document.getElementById('newBookPhone').value = '';
   ensureBookingTimeOptions();
+  renderWalkinGuestControls();
   document.getElementById('bookingModal').classList.add('open');
 }
 
@@ -1081,38 +1273,90 @@ async function saveNewBooking() {
   const phone = document.getElementById('newBookPhone').value.trim();
   const date = document.getElementById('newBookDate').value;
   const timeLabel = document.getElementById('newBookTime').value;
-  const serviceId = document.getElementById('newBookService').value;
-  const therapistId = document.getElementById('newBookTherapist')?.value || null;
+  const primaryServiceId = document.getElementById('newBookService').value;
+  const primaryTherapistId = document.getElementById('newBookTherapist')?.value || null;
   if (!clientName) return showToast('Enter a client name.');
 
-  const svc = state.services.find(s => s.id === serviceId);
-  if (!svc) return showToast('Select a service.');
-  const ther = therapistId ? state.therapists.find(t => t.id === therapistId) : null;
+  const primarySvc = state.services.find(s => s.id === primaryServiceId);
+  if (!primarySvc) return showToast('Select a service.');
 
-  const durationLabel = svc.durationMins === 60 ? '1 hr' : svc.durationMins === 90 ? '1.5 hrs' : `${svc.durationMins} mins`;
-  const bookingCode = 'WLK-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const slotServices = [];
+  for (let i = 0; i < Math.max(1, walkinState.qty || 1); i++) slotServices.push(primarySvc);
+  for (const ex of walkinState.extraServices) {
+    const s = state.services.find(x => x.id === ex.serviceId && x.active);
+    if (!s) return showToast('One of the added services is unavailable.');
+    for (let i = 0; i < Math.max(1, ex.quantity || 1); i++) slotServices.push(s);
+  }
 
-  const { error } = await sb.from('appointments').insert({
-    booking_code: bookingCode,
-    client_id: null,
-    client_name: clientName,
-    client_phone: phone || null,
-    service_id: svc.id,
-    service_name: svc.name,
-    duration_label: durationLabel,
-    price_php: svc.pricePhp,
-    therapist_id: ther ? ther.id : null,
-    therapist_name: ther ? ther.name : 'Assigned at Spa',
-    appointment_date: date,
-    start_time: timeToPg(timeLabel),
-    status: 'confirmed',
-    stamp_credited: false
+  const totalGuests = slotServices.length;
+  const pgTime = timeToPg(timeLabel);
+  const hhmm = pgTime.slice(0, 5);
+
+  const openTherapists = state.therapists.filter(t => {
+    if (!t.available) return false;
+    if (state.therapistAbsences.some(ab => ab.therapist_id === t.id && ab.absent_date === date)) return false;
+    if (!(t.workStart <= hhmm && t.workEnd > hhmm)) return false;
+    const isBooked = state.appointments.some(a =>
+      a.therapistId === t.id && a.date === date && a.startTimeHHMM === hhmm && a.status !== 'canceled'
+    );
+    return !isBooked;
   });
+
+  if (state.therapists.length > 0 && openTherapists.length < totalGuests) {
+    return showToast(`Only ${openTherapists.length} therapist(s) available at ${timeLabel}. Reduce guests or pick another slot.`);
+  }
+
+  const usedIds = new Set();
+  const groupCode = totalGuests > 1 ? 'GRP-' + Math.random().toString(36).slice(2, 8).toUpperCase() : null;
+  const rows = [];
+
+  for (let i = 0; i < slotServices.length; i++) {
+    const svc = slotServices[i];
+    let assigned = null;
+    if (state.therapists.length > 0) {
+      if (i === 0 && primaryTherapistId) {
+        const picked = openTherapists.find(t => t.id === primaryTherapistId && !usedIds.has(t.id));
+        if (!picked) return showToast('Selected therapist is unavailable for that date and time.');
+        assigned = picked;
+      } else {
+        assigned = openTherapists.find(t => !usedIds.has(t.id)) || null;
+      }
+      if (assigned) usedIds.add(assigned.id);
+    }
+
+    const durationLabel = svc.durationMins === 60 ? '1 hr' : svc.durationMins === 90 ? '1.5 hrs' : `${svc.durationMins} mins`;
+    const bookingCode = 'WLK-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const guestName = i === 0 ? clientName : `${clientName} (Guest ${i + 1})`;
+
+    rows.push({
+      booking_code: bookingCode,
+      group_code: groupCode,
+      client_id: null,
+      client_name: guestName,
+      client_phone: phone || null,
+      service_id: svc.id,
+      service_name: svc.name,
+      duration_label: durationLabel,
+      price_php: svc.pricePhp,
+      therapist_id: assigned ? assigned.id : null,
+      therapist_name: assigned ? assigned.name : 'Assigned at Spa',
+      appointment_date: date,
+      start_time: pgTime,
+      status: 'confirmed',
+      stamp_credited: false
+    });
+  }
+
+  const { error } = await sb.from('appointments').insert(rows);
   if (error) return showToast(error.message);
   closeBookingModal();
   state.selectedDate = date;
   await loadAllFromSupabase();
-  showToast(`Booked ${clientName} for ${svc.name}.`);
+  if (totalGuests > 1) {
+    showToast(`Booked ${clientName} (${totalGuests} guests · ${groupCode}).`);
+  } else {
+    showToast(`Booked ${clientName} for ${primarySvc.name}.`);
+  }
 }
 
 // =========================================================================

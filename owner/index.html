@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=4" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body class="login-mode owner-booting">
   <!-- Full-Page Boot / Refresh Skeleton View -->
@@ -972,7 +972,7 @@
       </div>
       <div class="form-grid">
         <div class="form-field">
-          <label class="form-label" for="newBookClient">Client Name</label>
+          <label class="form-label" for="newBookClient">Booker / Client Name</label>
           <input class="input-control" id="newBookClient" placeholder="Guest full name" />
         </div>
         <div class="form-field">
@@ -989,11 +989,32 @@
         </div>
         <div class="form-field full">
           <label class="form-label" for="newBookService">Service</label>
-          <select class="select-control" id="newBookService"></select>
+          <select class="select-control" id="newBookService" onchange="renderWalkinGuestControls()"></select>
         </div>
         <div class="form-field full">
-          <label class="form-label" for="newBookTherapist">Therapist</label>
+          <div class="walkin-qty-row">
+            <div>
+              <div class="walkin-qty-label">Number of guests</div>
+              <div class="walkin-qty-sub" id="walkinQtySub">Same date &amp; time slot</div>
+            </div>
+            <div class="walkin-stepper" role="group" aria-label="Number of guests">
+              <button type="button" class="walkin-qty-btn" id="walkinQtyMinusBtn" onclick="changeWalkinQty(-1)" aria-label="Decrease guests"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+              <span class="walkin-qty-val" id="walkinQtyVal">1</span>
+              <button type="button" class="walkin-qty-btn" id="walkinQtyPlusBtn" onclick="changeWalkinQty(1)" aria-label="Increase guests"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            </div>
+          </div>
+          <div class="walkin-extra-list" id="walkinExtraServicesList"></div>
+          <button type="button" class="walkin-add-svc-btn" id="walkinAddSvcBtn" style="display:none;" onclick="addWalkinExtraService()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add another service</span></button>
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="newBookTherapist">Primary Therapist (extra guests auto-assigned)</label>
           <select class="select-control" id="newBookTherapist"></select>
+        </div>
+        <div class="form-field full">
+          <div class="walkin-summary-bar" id="walkinSummaryBar">
+            <span id="walkinSummaryLabel">Total · 1 guest</span>
+            <strong id="walkinSummaryTotal">₱0.00</strong>
+          </div>
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
@@ -1022,6 +1043,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
