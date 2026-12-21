@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body class="login-mode owner-booting">
   <!-- Full-Page Boot / Refresh Skeleton View -->
@@ -172,48 +172,84 @@
             You have been logged out securely.
           </div>
 
-          <div class="login-card">
-            <div class="login-logo-box">
-              <img src="../assets/dialscent-logo.png?v=2" alt="DialScent by Auly" class="login-logo-img" />
-              <span class="pill pill-sage">Owner Portal</span>
+          <div class="login-split-card">
+            <div class="login-brand-panel">
+              <div>
+                <div class="login-brand-logo-card">
+                  <img src="../assets/dialscent-logo.png?v=2" alt="DialScent by Auly" class="login-logo-img" />
+                </div>
+                <h2 class="login-brand-title">Manage calm, effortless spa days.</h2>
+                <p class="login-brand-desc">Everything you need to run DialScent by Auly — live bookings, loyalty stamps, and staff schedules in one place.</p>
+                <div class="login-feature-list">
+                  <div class="login-feature-item">
+                    <span class="login-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                    <span>Real-time bookings &amp; schedule control</span>
+                  </div>
+                  <div class="login-feature-item">
+                    <span class="login-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </span>
+                    <span>10-stamp loyalty cards &amp; single-use codes</span>
+                  </div>
+                  <div class="login-feature-item">
+                    <span class="login-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <span>Live therapist shifts &amp; per-date absences</span>
+                  </div>
+                </div>
+              </div>
+              <div class="login-brand-foot">DialScent by Auly · Damilag, Bukidnon</div>
             </div>
 
-            <h1 class="login-heading">Welcome back</h1>
-            <p class="login-sub">Sign in to manage DialScent by Auly</p>
+            <div class="login-form-panel">
+              <div class="login-mobile-logo">
+                <img src="../assets/dialscent-logo.png?v=2" alt="DialScent by Auly" />
+              </div>
+              <div class="login-badge-row">
+                <span class="pill pill-sage">Owner Portal</span>
+              </div>
 
-            <form onsubmit="handleAdminLogin(event)">
-              <div class="login-field">
-                <label for="loginEmail">Email</label>
-                <div class="input-with-icon">
-                  <span class="lead-icon">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                  </span>
-                  <input id="loginEmail" type="email" autocomplete="email" placeholder="owner@yourdomain.com" required />
+              <h1 class="login-heading">Welcome back</h1>
+              <p class="login-sub">Sign in with your owner credentials to continue.</p>
+
+              <form onsubmit="handleAdminLogin(event)">
+                <div class="login-field">
+                  <label for="loginEmail">Email</label>
+                  <div class="input-with-icon">
+                    <span class="lead-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    </span>
+                    <input id="loginEmail" type="email" autocomplete="email" placeholder="owner@yourdomain.com" required />
+                  </div>
                 </div>
-              </div>
 
-              <div class="login-field">
-                <label for="loginPassword">Password</label>
-                <div class="input-with-icon">
-                  <span class="lead-icon">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  </span>
-                  <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-                  <button type="button" id="loginPasswordToggle" class="eye-toggle-btn" onclick="toggleLoginPassword()" title="Show password" aria-label="Show password">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
+                <div class="login-field">
+                  <label for="loginPassword">Password</label>
+                  <div class="input-with-icon">
+                    <span class="lead-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </span>
+                    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                    <button type="button" id="loginPasswordToggle" class="eye-toggle-btn" onclick="toggleLoginPassword()" title="Show password" aria-label="Show password">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
                 </div>
+
+                <div class="login-forgot-row">
+                  <button type="button" class="login-forgot-link" onclick="handleForgotPassword()">Forgot your password?</button>
+                </div>
+
+                <button type="submit" class="login-submit-btn" id="loginSubmitBtn">Log in</button>
+              </form>
+
+              <div class="login-foot-note">
+                <div>Owner account access only · Secured by Supabase Auth &amp; RLS</div>
+                <a href="../index.html" class="login-client-link">← Open Client App</a>
               </div>
-
-              <div class="login-forgot-row">
-                <button type="button" class="login-forgot-link" onclick="handleForgotPassword()">Forgot your password?</button>
-              </div>
-
-              <button type="submit" class="login-submit-btn" id="loginSubmitBtn">Log in</button>
-            </form>
-
-            <div class="login-foot-note">
-              Owner account access only · Secured by Supabase Auth &amp; RLS
             </div>
           </div>
         </div>
