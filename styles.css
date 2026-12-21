@@ -888,6 +888,14 @@ select.auth-suffix-select {
   opacity: 0.9;
 }
 
+.m-cat-card.tile-sage,
+.m-cat-card.tile-blush,
+.m-cat-card.tile-olive,
+.m-cat-card.tile-cream {
+  background: #ffffff;
+  color: var(--ink-primary);
+}
+
 .m-cat-card.tile-sage::before { background: #3f6b47; }
 .m-cat-card.tile-blush::before { background: #a31f74; }
 .m-cat-card.tile-olive::before { background: #7a8a2e; }
