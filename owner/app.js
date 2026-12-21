@@ -410,7 +410,9 @@ async function loadAllFromSupabase() {
     return {
       id: a.id,
       bookingCode: a.booking_code,
+      groupCode: a.group_code || null,
       clientId: a.client_id,
+      accountName: a.client_id ? (profileById.get(a.client_id)?.full_name || null) : null,
       client: a.client_name,
       phone: a.client_phone || '—',
       serviceId: a.service_id,
@@ -878,14 +880,14 @@ function renderAppointments() {
   const filtered = dayAppts.filter(a => {
     const okStatus = state.apptStatusFilter === 'all' || a.status === state.apptStatusFilter;
     const okTher = therFilter === 'all' || a.therapistId === therFilter;
-    const okQ = !q || a.client.toLowerCase().includes(q) || a.service.toLowerCase().includes(q) || a.therapist.toLowerCase().includes(q) || (a.bookingCode || '').toLowerCase().includes(q);
+    const okQ = !q || a.client.toLowerCase().includes(q) || a.service.toLowerCase().includes(q) || a.therapist.toLowerCase().includes(q) || (a.bookingCode || '').toLowerCase().includes(q) || (a.groupCode || '').toLowerCase().includes(q) || (a.accountName || '').toLowerCase().includes(q);
     return okStatus && okTher && okQ;
   });
 
   document.getElementById('apptTableBody').innerHTML = filtered.length ? filtered.map(a => `
     <tr class="clickable ${a.id === state.selectedApptId ? 'row-selected' : ''}" onclick="state.selectedApptId='${a.id}'; renderAppointments();">
       <td class="nowrap"><strong>${escapeHtml(a.time)}</strong></td>
-      <td class="nowrap cell-main">${escapeHtml(a.client)}</td>
+      <td class="nowrap cell-main">${escapeHtml(a.client)}${a.groupCode ? `<span class="pill pill-locked" style="margin-left:6px; font-size:10px; padding:2px 6px;">Group</span>` : ''}</td>
       <td>${escapeHtml(a.service)}</td>
       <td class="nowrap"><span class="pill ${pillClass(a.status)}">${escapeHtml(a.status)}</span></td>
     </tr>
@@ -952,6 +954,16 @@ function renderAppointments() {
           <span class="insp-kv-label">Loyalty</span>
           <span class="insp-kv-val">${escapeHtml(sel.clientStamps)} stamps</span>
         </div>
+        ${sel.accountName && sel.accountName.trim().toLowerCase() !== (sel.client || '').trim().toLowerCase() ? `
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Booked by</span>
+          <span class="insp-kv-val">${escapeHtml(sel.accountName)}</span>
+        </div>` : ''}
+        ${sel.groupCode ? `
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Group</span>
+          <code class="insp-ref-chip">${escapeHtml(sel.groupCode)}</code>
+        </div>` : ''}
         ${sel.bookingCode ? `
         <div class="insp-kv-row">
           <span class="insp-kv-label">Reference</span>

@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=4" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -524,7 +524,7 @@
       <section class="m-screen has-nav" id="screen-book-step1">
         <div class="m-top-actions" style="margin-bottom:8px;">
           <button class="m-circle-btn" onclick="showScreen(clientState.session ? 'home' : 'about')" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">Step 1 of 4</span>
+          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">Step 1 of 5</span>
         </div>
 
         <div class="m-scroll">
@@ -541,11 +541,11 @@
         </div>
       </section>
 
-      <!-- 6B. BOOK STEP 2–4 (DATE, TIME & STAFF) -->
+      <!-- 6B. BOOK STEP 2–5 (DATE, TIME, GUESTS & STAFF) -->
       <section class="m-screen has-nav" id="screen-book-step2">
         <div class="m-top-actions" style="margin-bottom:8px;">
           <button class="m-circle-btn" onclick="showScreen('book-step1')" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">Step 2–4 of 4</span>
+          <span style="font-size:11.5px; font-weight:600; color:var(--green-deep);">Step 2–5 of 5</span>
         </div>
 
         <div class="m-scroll">
@@ -554,7 +554,7 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
               Back to Services
             </button>
-            <span style="font-size:12px; font-weight:600; color:var(--green-deep);">Step 2–4 of 4</span>
+            <span style="font-size:12px; font-weight:600; color:var(--green-deep);">Step 2–5 of 5</span>
           </div>
 
           <div class="book-step2-grid">
@@ -582,7 +582,23 @@
             </div>
 
             <div class="book-step2-right">
-              <div class="step-head" style="margin-top:2px;"><span class="step-badge">4</span><span class="step-title">Choose a staff</span><span class="step-hint" id="bookTherAvailHint"></span></div>
+              <div class="step-head" style="margin-top:2px;"><span class="step-badge">4</span><span class="step-title">Guests &amp; booker name</span><span class="step-hint" id="bookQtyHint">1 guest</span></div>
+              <div class="m-card book-guests-card">
+                <div class="qty-stepper-row">
+                  <div>
+                    <div class="qty-stepper-label">Number of guests</div>
+                    <div class="qty-stepper-sub">Same date &amp; time slot</div>
+                  </div>
+                  <div class="qty-stepper" role="group" aria-label="Number of guests">
+                    <button type="button" class="qty-btn" id="bookQtyMinusBtn" onclick="changeBookingQuantity(-1)" aria-label="Decrease guests">−</button>
+                    <span class="qty-val" id="bookQtyVal">1</span>
+                    <button type="button" class="qty-btn" id="bookQtyPlusBtn" onclick="changeBookingQuantity(1)" aria-label="Increase guests">+</button>
+                  </div>
+                </div>
+                <div class="guest-name-list" id="bookGuestNamesContainer"></div>
+              </div>
+
+              <div class="step-head"><span class="step-badge">5</span><span class="step-title">Choose a staff</span><span class="step-hint" id="bookTherAvailHint"></span></div>
               <div id="clientTherapistContainer"></div>
 
               <div class="m-card booking-receipt-card">
@@ -597,6 +613,14 @@
                 <div class="receipt-divider"></div>
 
                 <div class="receipt-rows">
+                  <div class="receipt-row">
+                    <span class="receipt-k">Booker</span>
+                    <span class="receipt-v" id="bookSummaryBooker">—</span>
+                  </div>
+                  <div class="receipt-row">
+                    <span class="receipt-k">Guests</span>
+                    <span class="receipt-v" id="bookSummaryQty">1 guest</span>
+                  </div>
                   <div class="receipt-row">
                     <span class="receipt-k">Date</span>
                     <span class="receipt-v" id="bookSummaryDate">—</span>
@@ -754,16 +778,36 @@
       <!-- Edit Profile Sheet -->
       <div class="m-sheet-backdrop" id="editProfileSheet" onclick="if(event.target===this) closeEditProfileModal()">
         <div class="m-sheet-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <strong style="font-size:15px;">Edit Profile</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong id="editProfileTitle" style="font-size:15px; color:var(--green-deep);">Edit profile</strong>
             <button type="button" class="m-link" onclick="closeEditProfileModal()">Close</button>
           </div>
+          <div class="edit-profile-hint" id="editProfileHint" style="display:none;"></div>
           <form onsubmit="handleSaveProfile(event)" novalidate>
             <div class="m-field">
-              <label class="m-label" for="editProfileName">Full name</label>
+              <label class="m-label" for="editProfileFirstName">First name</label>
               <div class="m-input-box">
                 <span class="m-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-                <input class="m-input" id="editProfileName" type="text" required />
+                <input class="m-input" id="editProfileFirstName" type="text" autocomplete="given-name" placeholder="First name" required />
+              </div>
+            </div>
+            <div class="edit-profile-name-row">
+              <div class="m-field">
+                <label class="m-label" for="editProfileLastName">Last name</label>
+                <div class="m-input-box">
+                  <input class="m-input no-icon" id="editProfileLastName" type="text" autocomplete="family-name" placeholder="Last name" required />
+                </div>
+              </div>
+              <div class="m-field edit-profile-suffix">
+                <label class="m-label" for="editProfileSuffix">Suffix <span class="m-label-opt">(opt.)</span></label>
+                <select class="resched-select auth-suffix-select" id="editProfileSuffix" aria-label="Suffix (optional)">
+                  <option value="">None</option>
+                  <option value="Jr.">Jr.</option>
+                  <option value="Sr.">Sr.</option>
+                  <option value="II">II</option>
+                  <option value="III">III</option>
+                  <option value="IV">IV</option>
+                </select>
               </div>
             </div>
             <div class="m-field">
@@ -903,6 +947,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>
