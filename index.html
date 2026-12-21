@@ -6,9 +6,9 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png" type="image/png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
-<body>
+<body class="auth-mode">
   <div class="app-backdrop">
     <div class="app-shell">
 
@@ -82,7 +82,7 @@
             <h1 class="serif-h1" style="text-align:center;">Welcome back</h1>
             <p class="m-sub" style="text-align:center; margin-bottom:20px;">Sign in to book appointments and track your rewards</p>
 
-            <form onsubmit="handleClientLogin(event)">
+            <form onsubmit="handleClientLogin(event)" novalidate>
               <div class="m-field">
                 <label class="m-label" for="loginEmail">Email</label>
                 <div class="m-input-box">
@@ -130,9 +130,6 @@
             <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:16px;">
               Don't have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('register')">Sign up</button>
             </p>
-            <p style="text-align:center; margin-top:8px;">
-              <button type="button" class="m-link" style="font-size:11.5px; color:var(--green-deep); text-decoration:underline; font-weight:500;" onclick="showScreen('about')">Browse Services &amp; Spa Info</button>
-            </p>
           </div>
         </div>
       </section>
@@ -147,7 +144,7 @@
             <h1 class="serif-h1" style="text-align:center;">Create your account</h1>
             <p class="m-sub" style="text-align:center; margin-bottom:14px;">Book faster and collect 10 stamps for a free sauna bath</p>
 
-            <form onsubmit="handleClientRegister(event)">
+            <form onsubmit="handleClientRegister(event)" novalidate>
               <div class="m-field">
                 <label class="m-label" for="regName">Full name</label>
                 <div class="m-input-box">
@@ -191,7 +188,7 @@
 
               <label style="display:flex; align-items:flex-start; gap:8px; font-size:11.5px; color:var(--ink-primary); margin:8px 0 14px; cursor:pointer;">
                 <input id="regTerms" type="checkbox" style="accent-color:var(--green-primary); width:16px; height:16px; margin-top:1px;" required />
-                <span>I agree to DialScent by Auly's booking terms and privacy notice.</span>
+                <span>I agree to DialScent by Auly's <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('terms');">Terms of Service</a> and <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('privacy');">Privacy Policy</a>.</span>
               </label>
 
               <button type="submit" id="regSubmitBtn" class="m-btn-primary">Create account</button>
@@ -542,7 +539,7 @@
             <div id="unlockGuideList" style="display:flex; flex-direction:column; gap:7px; color:var(--ink-primary);"></div>
           </div>
 
-          <form onsubmit="unlockClientCard(event)">
+          <form onsubmit="unlockClientCard(event)" novalidate>
             <div class="m-field" style="margin-bottom:12px;">
               <label class="m-label" for="unlockCodeInp">Card Code</label>
               <div class="m-input-box">
@@ -597,7 +594,7 @@
             <strong style="font-size:15px;">Edit Profile</strong>
             <button type="button" class="m-link" onclick="closeEditProfileModal()">Close</button>
           </div>
-          <form onsubmit="handleSaveProfile(event)">
+          <form onsubmit="handleSaveProfile(event)" novalidate>
             <div class="m-field">
               <label class="m-label" for="editProfileName">Full name</label>
               <div class="m-input-box">
@@ -628,7 +625,7 @@
             <button type="button" class="m-link" onclick="closeReschedModal()">Close</button>
           </div>
           <p id="reschedApptTitle" style="margin:0 0 10px; font-size:12px; color:var(--ink-secondary);"></p>
-          <form onsubmit="confirmRescheduleAppointment(event)">
+          <form onsubmit="confirmRescheduleAppointment(event)" novalidate>
             <div class="m-field">
               <label class="m-label" for="reschedDate">New Date</label>
               <input class="resched-select" id="reschedDate" type="date" required onchange="refreshReschedSlots()" />
@@ -666,7 +663,7 @@
         <div class="m-sheet-card">
           <strong style="font-size:15px; display:block; margin-bottom:4px;">Set a new password</strong>
           <p style="margin:0 0 12px; font-size:12px; color:var(--ink-secondary);">Choose a strong password (at least 8 characters).</p>
-          <form onsubmit="handleUpdatePassword(event)">
+          <form onsubmit="handleUpdatePassword(event)" novalidate>
             <div class="m-field">
               <label class="m-label" for="newRecoveryPwd">New password</label>
               <div class="m-input-box">
@@ -677,6 +674,24 @@
             </div>
             <button type="submit" id="saveRecoveryPwdBtn" class="m-btn-primary">Update password</button>
           </form>
+        </div>
+      </div>
+
+      <!-- Terms of Service & Privacy Policy Sheet -->
+      <div class="m-sheet-backdrop" id="legalSheet" onclick="if(event.target===this) closeLegalModal()">
+        <div class="m-sheet-card m-legal-card" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+          <div class="m-legal-head">
+            <strong id="legalModalTitle" style="font-size:15px; color:var(--green-deep);">Terms of Service</strong>
+            <button type="button" class="m-circle-btn" onclick="closeLegalModal()" aria-label="Close">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="m-legal-tabs">
+            <button type="button" class="m-legal-tab active" id="legalTabTerms" onclick="openLegalModal('terms')">Terms of Service</button>
+            <button type="button" class="m-legal-tab" id="legalTabPrivacy" onclick="openLegalModal('privacy')">Privacy Policy</button>
+          </div>
+          <div class="m-legal-body" id="legalModalBody"></div>
+          <button type="button" class="m-btn-primary" style="height:40px; margin-top:12px;" onclick="closeLegalModal()">Close</button>
         </div>
       </div>
 
@@ -701,6 +716,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

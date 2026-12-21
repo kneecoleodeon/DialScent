@@ -535,7 +535,7 @@ async function handleClientRegister(e) {
 
   if (!fullName || !email || !phone) return showClientToast('Please complete all fields.');
   if (password.length < 8) return showClientToast('Password must be at least 8 characters.');
-  if (!termsOk) return showClientToast('Please agree to the booking terms.');
+  if (!termsOk) return showClientToast('Please agree to the Terms of Service and Privacy Policy.');
 
   setBtnBusy('regSubmitBtn', true, 'Creating account...', 'Create account');
   try {
@@ -2100,9 +2100,160 @@ function wireOtpInputs() {
   });
 }
 
+function openLegalModal(tab = 'terms') {
+  const isPrivacy = tab === 'privacy';
+  const sheet = document.getElementById('legalSheet');
+  const title = document.getElementById('legalModalTitle');
+  const body = document.getElementById('legalModalBody');
+  const tabTerms = document.getElementById('legalTabTerms');
+  const tabPrivacy = document.getElementById('legalTabPrivacy');
+
+  if (tabTerms) tabTerms.classList.toggle('active', !isPrivacy);
+  if (tabPrivacy) tabPrivacy.classList.toggle('active', isPrivacy);
+  if (title) title.textContent = isPrivacy ? 'Privacy Policy' : 'Terms of Service';
+
+  if (body) {
+    if (isPrivacy) {
+      body.innerHTML = `
+        <p class="m-legal-updated">Effective Date: December 2026</p>
+        <h4>1. Information We Collect</h4>
+        <p>When you create an account or book with DialScent by Auly, we collect your name, email address, phone number, appointment history, preferred therapist selections, and loyalty card activity.</p>
+        <h4>2. How We Use Your Information</h4>
+        <ul>
+          <li>To schedule, confirm, reschedule, and manage your spa appointments.</li>
+          <li>To send booking confirmations, verification codes, and service reminders.</li>
+          <li>To track your loyalty stamps and available rewards.</li>
+          <li>To improve our services and respond to your inquiries.</li>
+        </ul>
+        <h4>3. Data Storage &amp; Security</h4>
+        <p>Your account and booking data are stored securely using encrypted connections and access-controlled database policies. We never sell or rent your personal information to third parties.</p>
+        <h4>4. Your Rights &amp; Contact</h4>
+        <p>You may update your profile details anytime in the app. To request access, correction, or deletion of your account and personal data, please contact DialScent by Auly directly through our listed phone number or Facebook page.</p>
+      `;
+    } else {
+      body.innerHTML = `
+        <p class="m-legal-updated">Effective Date: December 2026</p>
+        <h4>1. Appointments &amp; Bookings</h4>
+        <p>All bookings made through the DialScent by Auly client app are subject to real-time schedule and therapist availability. Please provide accurate contact details so our team can reach you regarding your reservation.</p>
+        <h4>2. Arrival, Rescheduling &amp; Cancellations</h4>
+        <ul>
+          <li>Please arrive at least 10 minutes before your scheduled appointment time.</li>
+          <li>Late arrivals may result in a shortened session to avoid delaying the next client.</li>
+          <li>If you need to reschedule or cancel, please update your booking in advance through the app or contact the spa directly.</li>
+        </ul>
+        <h4>3. Pricing &amp; Service Duration</h4>
+        <p>Rates and durations displayed during booking reflect our current menu. Time-based offers (such as Signature Body Massage day and evening tiers) apply strictly to their stated hours. Payment is settled at the spa unless otherwise stated.</p>
+        <h4>4. Spa Etiquette &amp; Safety</h4>
+        <p>Please inform your therapist of any health conditions, allergies, injuries, or sensitivities before your session begins. DialScent by Auly reserves the right to refuse or discontinue service for inappropriate behavior or safety concerns.</p>
+        <h4>5. Loyalty Rewards</h4>
+        <p>Loyalty stamps and rewards are issued according to active spa rules, are non-transferable, and may not be exchanged for cash.</p>
+      `;
+    }
+    body.scrollTop = 0;
+  }
+
+  sheet?.classList.add('open');
+}
+
+function closeLegalModal() {
+  document.getElementById('legalSheet')?.classList.remove('open');
+}
+
+function clearFieldValidation(el) {
+  if (!el) return;
+  const inputBox = el.closest('.m-input-box');
+  if (inputBox) {
+    inputBox.classList.remove('is-invalid');
+    const next = inputBox.nextElementSibling;
+    if (next && next.classList.contains('m-field-error')) next.remove();
+    return;
+  }
+  if (el.type === 'checkbox') {
+    const lbl = el.closest('label');
+    if (lbl) {
+      lbl.classList.remove('m-check-invalid');
+      const next = lbl.nextElementSibling;
+      if (next && next.classList.contains('m-field-error')) next.remove();
+    }
+    return;
+  }
+  el.classList.remove('is-invalid');
+  const next = el.nextElementSibling;
+  if (next && next.classList.contains('m-field-error')) next.remove();
+}
+
+function showFieldValidation(el, message) {
+  if (!el) return;
+  clearFieldValidation(el);
+  const errEl = document.createElement('div');
+  errEl.className = 'm-field-error';
+  errEl.setAttribute('role', 'alert');
+  errEl.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>${escapeHtml(message)}</span>`;
+
+  const inputBox = el.closest('.m-input-box');
+  if (inputBox) {
+    inputBox.classList.add('is-invalid');
+    inputBox.insertAdjacentElement('afterend', errEl);
+    return;
+  }
+  if (el.type === 'checkbox') {
+    const lbl = el.closest('label');
+    if (lbl) {
+      lbl.classList.add('m-check-invalid');
+      lbl.insertAdjacentElement('afterend', errEl);
+      return;
+    }
+  }
+  el.classList.add('is-invalid');
+  el.insertAdjacentElement('afterend', errEl);
+}
+
+function getFriendlyValidationMsg(el) {
+  const v = el.validity;
+  if (v.valueMissing) {
+    return el.type === 'checkbox'
+      ? 'Please agree to the Terms of Service and Privacy Policy.'
+      : 'Please fill out this field.';
+  }
+  if (v.typeMismatch && el.type === 'email') {
+    return 'Please enter a valid email address.';
+  }
+  if (v.tooShort) {
+    return `Must be at least ${el.minLength} characters.`;
+  }
+  return el.validationMessage || 'Please check this field.';
+}
+
+function wireCustomFormValidation() {
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    form.querySelectorAll('input, select, textarea').forEach(clearFieldValidation);
+    if (!form.checkValidity()) {
+      e.preventDefault();
+      e.stopPropagation();
+      const invalids = Array.from(form.querySelectorAll(':invalid')).filter(
+        el => el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
+      );
+      invalids.forEach(el => showFieldValidation(el, getFriendlyValidationMsg(el)));
+      if (invalids[0]) invalids[0].focus();
+    }
+  }, true);
+
+  const onFieldEdit = (e) => {
+    const el = e.target;
+    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
+      clearFieldValidation(el);
+    }
+  };
+  document.addEventListener('input', onFieldEdit);
+  document.addEventListener('change', onFieldEdit);
+}
+
 async function initApp() {
   renderTodayDate();
   wireOtpInputs();
+  wireCustomFormValidation();
   if (sb) {
     sb.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {

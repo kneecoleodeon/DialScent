@@ -1767,6 +1767,137 @@ button, input, select, textarea { font-family: inherit; }
 
 .m-sheet-backdrop.open { display: flex; }
 
+.m-input-box.is-invalid,
+.resched-select.is-invalid {
+  border-color: var(--magenta);
+  background: #fff7fb;
+  box-shadow: 0 0 0 3px rgba(163, 31, 116, 0.12);
+}
+
+.m-check-invalid {
+  outline: 1.5px solid #e7bfd6;
+  background: #fff7fb;
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+}
+
+.m-field-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff4fa;
+  border: 1px solid #ecc6dc;
+  color: var(--magenta);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.m-field-error svg {
+  flex-shrink: 0;
+  color: var(--magenta);
+}
+
+.m-legal-link {
+  display: inline;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--magenta);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.m-legal-link:hover {
+  color: var(--green-deep);
+}
+
+.m-legal-card {
+  max-width: 440px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.m-legal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.m-legal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.m-legal-tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.m-legal-tab.active {
+  background: #ffffff;
+  color: var(--green-deep);
+  box-shadow: 0 2px 6px rgba(47, 82, 55, 0.08);
+}
+
+.m-legal-body {
+  overflow-y: auto;
+  max-height: 52vh;
+  padding-right: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.m-legal-body .m-legal-updated {
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin: 0 0 10px;
+}
+
+.m-legal-body h4 {
+  margin: 12px 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--green-deep);
+}
+
+.m-legal-body p {
+  margin: 0 0 8px;
+}
+
+.m-legal-body ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.m-legal-body li {
+  margin-bottom: 4px;
+}
+
 .m-sheet-card {
   width: 100%;
   background: #ffffff;
@@ -2156,6 +2287,7 @@ button, input, select, textarea { font-family: inherit; }
   body.client-sidebar-hidden .client-main-area,
   body.auth-mode .client-main-area {
     margin-left: 0;
+    transition: none;
   }
 
   .desktop-topbar {
