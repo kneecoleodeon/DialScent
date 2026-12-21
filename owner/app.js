@@ -86,6 +86,18 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function formatPhPhoneValue(raw) {
+  const d = String(raw || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 4) return d;
+  if (d.length <= 7) return `${d.slice(0, 4)} ${d.slice(4)}`;
+  return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+}
+
+function formatPhoneInput(el) {
+  if (!el) return;
+  el.value = formatPhPhoneValue(el.value);
+}
+
 function formatPhp(num) {
   return '₱' + Number(num || 0).toLocaleString('en-PH', {
     minimumFractionDigits: 2,

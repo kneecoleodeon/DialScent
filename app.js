@@ -573,6 +573,18 @@ function goToLoginWithEmail() {
   showScreen('login');
 }
 
+function formatPhPhoneValue(raw) {
+  const d = String(raw || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 4) return d;
+  if (d.length <= 7) return `${d.slice(0, 4)} ${d.slice(4)}`;
+  return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+}
+
+function formatPhoneInput(el) {
+  if (!el) return;
+  el.value = formatPhPhoneValue(el.value);
+}
+
 function showSignupCompleteModal(email) {
   clientState.pendingLoginEmail = email || '';
   ['regFirstName', 'regLastName', 'regSuffix', 'regEmail', 'regPhone', 'regPwd'].forEach(id => {
@@ -605,7 +617,7 @@ async function handleClientRegister(e) {
   const suffix = document.getElementById('regSuffix').value.trim();
   const fullName = [firstName, lastName, suffix].filter(Boolean).join(' ');
   const email = document.getElementById('regEmail').value.trim();
-  const phone = document.getElementById('regPhone').value.trim();
+  const phone = formatPhPhoneValue(document.getElementById('regPhone').value.trim());
   const password = document.getElementById('regPwd').value;
   const termsOk = document.getElementById('regTerms').checked;
 
