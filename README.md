@@ -24,11 +24,15 @@ DialScent by Auly provides customers with a fast, responsive experience to brows
 ## Project Structure
 
 ```text
-.
-├── index.html   # Web application entry point
-├── src/         # Application source files (scripts, styles, configuration)
-├── assets/      # Static branding and media assets
-└── _headers     # Deployment response headers
+dialscent-app/
+├── assets/          # Brand logo and static media
+├── owner/           # Staff portal entry point
+├── src/
+│   ├── client/      # Client portal scripts and styles
+│   ├── owner/       # Staff portal scripts and styles
+│   └── config/      # Client runtime configuration
+├── index.html       # Client portal entry point
+└── _headers         # Cloudflare Pages HTTP headers
 ```
 
 ## Copyright
