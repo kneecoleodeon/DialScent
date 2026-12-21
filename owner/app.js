@@ -56,6 +56,7 @@ const state = {
   deletingServiceId: null,
   editingTherapistId: null,
   deletingTherapistId: null,
+  absenceTherapistId: null,
   deletingCardCode: null,
   selectedLoyaltyClientId: null,
   profiles: [],
@@ -63,6 +64,7 @@ const state = {
   appointments: [],
   services: [],
   therapists: [],
+  therapistAbsences: [],
   cardCodes: [],
   auditLog: [],
   alerts: [],
@@ -337,11 +339,12 @@ async function confirmAdminLogout() {
 
 async function loadAllFromSupabase() {
   const [
-    profRes, svcRes, therRes, apptRes, cardRes, codeRes, txRes, notifRes, setRes
+    profRes, svcRes, therRes, absRes, apptRes, cardRes, codeRes, txRes, notifRes, setRes
   ] = await Promise.all([
     sb.from('profiles').select('*').order('full_name'),
     sb.from('services').select('*').order('category').order('name'),
     sb.from('therapist_schedules').select('id, therapist_name, shift_label, work_start, work_end, is_available').order('therapist_name'),
+    sb.from('therapist_absences').select('id, therapist_id, absent_date, reason').gte('absent_date', getManilaNow().isoDate).order('absent_date'),
     sb.from('appointments').select('*').order('appointment_date', { ascending: true }).order('start_time', { ascending: true }),
     sb.from('loyalty_cards').select('*'),
     sb.from('card_codes').select('*').order('issued_at', { ascending: false }),
@@ -350,7 +353,7 @@ async function loadAllFromSupabase() {
     sb.from('spa_settings').select('*').eq('id', 1).maybeSingle()
   ]);
 
-  const firstErr = [profRes, svcRes, therRes, apptRes, cardRes, codeRes, txRes, notifRes, setRes].find(r => r.error)?.error;
+  const firstErr = [profRes, svcRes, therRes, absRes, apptRes, cardRes, codeRes, txRes, notifRes, setRes].find(r => r.error)?.error;
   if (firstErr) {
     console.error('Load error:', firstErr);
     showToast('Error loading data: ' + firstErr.message);
@@ -387,6 +390,8 @@ async function loadAllFromSupabase() {
     workEnd: String(t.work_end || '22:00:00').slice(0, 5),
     available: Boolean(t.is_available)
   }));
+
+  state.therapistAbsences = absRes.data || [];
 
   state.appointments = (apptRes.data || []).map(a => {
     const card = a.client_id ? cardByClientId.get(a.client_id) : null;
@@ -474,6 +479,7 @@ function subscribeOwnerRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'loyalty_transactions' }, reload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, reload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_schedules' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_absences' }, reload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'spa_settings' }, reload)
     .on('postgres_changes', {
       event: 'INSERT',
@@ -1128,12 +1134,18 @@ function renderServices() {
   const subEl = document.getElementById('therapistScheduleSub');
   const listEl = document.getElementById('therapistScheduleList');
   if (subEl) {
-    const availCnt = state.therapists.filter(t => t.available).length;
+    const availCnt = state.therapists.filter(t =>
+      t.available && !state.therapistAbsences.some(ab => ab.therapist_id === t.id && ab.absent_date === state.selectedDate)
+    ).length;
     subEl.textContent = `${availCnt} of ${state.therapists.length} available on ${formatShortDate(state.selectedDate)}`;
   }
   if (listEl) {
     listEl.innerHTML = state.therapists.length ? state.therapists.map(t => {
       const bookedCnt = state.appointments.filter(a => a.date === state.selectedDate && a.therapistId === t.id && a.status !== 'canceled').length;
+      const tAbsences = state.therapistAbsences.filter(ab => ab.therapist_id === t.id);
+      const absentSelectedDay = tAbsences.some(ab => ab.absent_date === state.selectedDate);
+      const statusPillClass = !t.available ? 'pill-locked' : absentSelectedDay ? 'pill-absent' : 'pill-confirmed';
+      const statusPillLabel = !t.available ? 'Off' : absentSelectedDay ? 'Absent' : 'Available';
       const initial = (t.name || 'T').trim().charAt(0).toUpperCase();
       return `
         <div class="therapist-card">
@@ -1148,8 +1160,17 @@ function renderServices() {
                 </div>
               </div>
             </div>
-            <span class="pill ${t.available ? 'pill-confirmed' : 'pill-locked'}">${t.available ? 'Available' : 'Off'}</span>
+            <span class="pill ${statusPillClass}">${statusPillLabel}</span>
           </div>
+          ${tAbsences.length ? `
+          <div class="therapist-absences-bar">
+            ${tAbsences.map(ab => `
+              <span class="absence-date-chip" title="${escapeHtml(ab.reason || 'Marked absent')}">
+                Off ${escapeHtml(formatShortDate(ab.absent_date))}${ab.reason ? ` · ${escapeHtml(ab.reason)}` : ''}
+                <button type="button" class="absence-chip-x" aria-label="Remove absence on ${escapeHtml(formatShortDate(ab.absent_date))}" onclick="removeTherapistAbsence('${escapeHtml(ab.id)}')">&times;</button>
+              </span>
+            `).join('')}
+          </div>` : ''}
           <div class="therapist-row-actions">
             <label style="display:inline-flex; align-items:center; gap:7px; font-size:11.5px; font-weight:500; color:var(--ink-secondary); cursor:pointer;">
               <span class="switch" title="Toggle availability">
@@ -1159,6 +1180,7 @@ function renderServices() {
               <span>${t.available ? 'On duty' : 'Unavailable'}</span>
             </label>
             <div class="svc-card-actions">
+              <button class="svc-btn-absent" onclick="openTherapistAbsenceModal('${t.id}')">Mark Absent</button>
               <button class="svc-btn-edit" onclick="openTherapistModal('${t.id}')">Update</button>
               <button class="svc-btn-delete" onclick="openDeleteTherapistModal('${t.id}')">Delete</button>
             </div>
@@ -1361,6 +1383,50 @@ async function confirmDeleteTherapist() {
   if (error) return showToast(error.message);
   await loadAllFromSupabase();
   showToast('Therapist deleted.');
+}
+
+function openTherapistAbsenceModal(therapistId) {
+  const t = state.therapists.find(item => item.id === therapistId);
+  if (!t) return;
+  state.absenceTherapistId = therapistId;
+  const todayIso = getManilaNow().isoDate;
+  document.getElementById('absenceModalTitle').textContent = `Mark ${t.name} Absent`;
+  const dateInput = document.getElementById('absenceDateInput');
+  dateInput.min = todayIso;
+  dateInput.value = state.selectedDate >= todayIso ? state.selectedDate : todayIso;
+  document.getElementById('absenceReasonInput').value = '';
+  document.getElementById('therapistAbsenceModal').classList.add('open');
+}
+
+function closeTherapistAbsenceModal() {
+  state.absenceTherapistId = null;
+  document.getElementById('therapistAbsenceModal').classList.remove('open');
+}
+
+async function saveTherapistAbsence() {
+  if (!state.absenceTherapistId) return;
+  const absent_date = document.getElementById('absenceDateInput').value;
+  const reason = document.getElementById('absenceReasonInput').value.trim() || null;
+  if (!absent_date) return showToast('Select a date.');
+
+  const t = state.therapists.find(item => item.id === state.absenceTherapistId);
+  const { error } = await sb
+    .from('therapist_absences')
+    .upsert(
+      { therapist_id: state.absenceTherapistId, absent_date, reason },
+      { onConflict: 'therapist_id,absent_date' }
+    );
+  if (error) return showToast(error.message);
+  closeTherapistAbsenceModal();
+  await loadAllFromSupabase();
+  showToast(`Marked ${t ? t.name : 'therapist'} absent on ${formatShortDate(absent_date)}.`);
+}
+
+async function removeTherapistAbsence(absenceId) {
+  const { error } = await sb.from('therapist_absences').delete().eq('id', absenceId);
+  if (error) return showToast(error.message);
+  await loadAllFromSupabase();
+  showToast('Absence removed — therapist is available again on that date.');
 }
 
 // =========================================================================

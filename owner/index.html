@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body class="login-mode owner-booting">
   <!-- Full-Page Boot / Refresh Skeleton View -->
@@ -886,6 +886,33 @@
     </div>
   </div>
 
+  <!-- Mark Therapist Absent Modal -->
+  <div class="modal-backdrop" id="therapistAbsenceModal">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="absenceModalTitle">Mark Therapist Absent</h3>
+          <div class="card-subtitle">Blocks this therapist on the Client Portal for the chosen date only</div>
+        </div>
+        <button class="btn-secondary btn-sm" onclick="closeTherapistAbsenceModal()">Close</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label class="form-label" for="absenceDateInput">Absent Date</label>
+          <input class="input-control" id="absenceDateInput" type="date" />
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="absenceReasonInput">Reason (optional)</label>
+          <input class="input-control" id="absenceReasonInput" placeholder="e.g., Day off, Sick leave (optional)" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn-secondary" onclick="closeTherapistAbsenceModal()">Cancel</button>
+        <button class="btn-primary" id="absenceModalSaveBtn" onclick="saveTherapistAbsence()">Mark Absent</button>
+      </div>
+    </div>
+  </div>
+
   <!-- New Walk-in Booking Modal -->
   <div class="modal-backdrop" id="bookingModal">
     <div class="modal-card">
@@ -948,6 +975,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

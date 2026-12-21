@@ -1974,6 +1974,72 @@ table.data-table tbody tr.row-selected {
 
 .svc-btn-delete:hover { background: var(--magenta-soft); border-color: #d9a0c0; }
 
+.svc-btn-absent {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  background: #fdf6f8;
+  color: #8c3144;
+  border: 1px solid #eccfd5;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.svc-btn-absent:hover {
+  background: #f9e4e8;
+  border-color: #dfb0b9;
+}
+
+.pill-absent {
+  background: var(--status-canceled-bg);
+  color: var(--status-canceled-fg);
+}
+
+.therapist-absences-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.absence-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px 3px 9px;
+  border-radius: 999px;
+  background: #fdf0f2;
+  border: 1px solid #f0cfd4;
+  color: #9c2b38;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.absence-chip-x {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(156, 43, 56, 0.12);
+  color: #9c2b38;
+  font-size: 12px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease;
+}
+
+.absence-chip-x:hover {
+  background: rgba(156, 43, 56, 0.24);
+}
+
 /* Therapist Schedule Cards */
 #therapistScheduleList {
   display: flex;

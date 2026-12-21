@@ -61,6 +61,7 @@ const clientState = {
   loyaltyHistoryOpen: false,
   services: [],
   therapists: [],
+  therapistAbsences: [],
   spaSettings: null,
   appointments: [],
   notifications: [],
@@ -308,6 +309,11 @@ function goToBookStep2() {
 // SUPABASE DATA LOADING & REALTIME
 // =========================================================================
 
+function isTherapistAbsentOnDate(therapistId, dateStr) {
+  if (!therapistId || !dateStr) return false;
+  return clientState.therapistAbsences.some(ab => ab.therapist_id === therapistId && ab.absent_date === dateStr);
+}
+
 async function loadPublicCatalog() {
   if (!sb) {
     showClientToast('System configuration missing.');
@@ -315,18 +321,21 @@ async function loadPublicCatalog() {
   }
 
   try {
-    const [svcRes, therRes, setRes] = await Promise.all([
+    const [svcRes, therRes, absRes, setRes] = await Promise.all([
       sb.from('services').select('*').eq('is_active', true).order('category').order('name'),
       sb.from('therapist_schedules').select('id, therapist_name, shift_label, work_start, work_end, is_available').eq('is_available', true).order('therapist_name'),
+      sb.from('therapist_absences').select('therapist_id, absent_date').gte('absent_date', getManilaNow().isoDate),
       sb.from('spa_settings').select('*').eq('id', 1).maybeSingle()
     ]);
 
     if (svcRes.error) throw svcRes.error;
     if (therRes.error) throw therRes.error;
+    if (absRes.error) throw absRes.error;
     if (setRes.error) throw setRes.error;
 
     clientState.services = svcRes.data || [];
     clientState.therapists = therRes.data || [];
+    clientState.therapistAbsences = absRes.data || [];
     clientState.spaSettings = setRes.data || null;
 
     if (clientState.selectedTherapistId && !clientState.therapists.some(t => t.id === clientState.selectedTherapistId)) {
@@ -449,6 +458,7 @@ function subscribeCatalogRealtime() {
     .channel('client-public-catalog')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, () => loadPublicCatalog())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_schedules' }, () => loadPublicCatalog())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'therapist_absences' }, () => loadPublicCatalog())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'spa_settings' }, () => loadPublicCatalog())
     .subscribe();
 }
@@ -1743,6 +1753,7 @@ function evaluateSlotStatus(startTime, dateStr, therapistId, bookedList, sigTier
   if (therapistId) {
     const t = clientState.therapists.find(item => item.id === therapistId);
     if (!t) return { available: false, reason: 'Unavailable' };
+    if (isTherapistAbsentOnDate(therapistId, dateStr)) return { available: false, reason: 'Unavailable' };
     if (!(t.work_start <= startTime && t.work_end > startTime)) {
       return { available: false, reason: 'Off shift' };
     }
@@ -1756,8 +1767,12 @@ function evaluateSlotStatus(startTime, dateStr, therapistId, bookedList, sigTier
     return { available: true, reason: '' };
   }
 
-  const onShift = clientState.therapists.filter(t => t.work_start <= startTime && t.work_end > startTime);
-  if (!onShift.length) return { available: false, reason: 'No shift' };
+  const onShift = clientState.therapists.filter(t =>
+    t.work_start <= startTime &&
+    t.work_end > startTime &&
+    !isTherapistAbsentOnDate(t.id, dateStr)
+  );
+  if (!onShift.length) return { available: false, reason: 'Unavailable' };
 
   const hasOpen = onShift.some(t => !booked.some(b => b.therapist_id === t.id && b.start_time === startTime));
   if (!hasOpen) return { available: false, reason: 'Full' };
@@ -1765,6 +1780,9 @@ function evaluateSlotStatus(startTime, dateStr, therapistId, bookedList, sigTier
 }
 
 function evaluateTherapistStatus(therapist, dateStr, startTime, bookedList) {
+  if (isTherapistAbsentOnDate(therapist.id, dateStr)) {
+    return { available: false, reason: 'Unavailable' };
+  }
   if (!startTime) return { available: false, reason: 'Pick a time first' };
   if (!(therapist.work_start <= startTime && therapist.work_end > startTime)) {
     return { available: false, reason: 'Off shift' };
