@@ -511,9 +511,16 @@ body.sidebar-hidden #sidebarOpenBtn {
 
 .notif-card-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.notif-card-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .notif-card-title {
@@ -524,6 +531,7 @@ body.sidebar-hidden #sidebarOpenBtn {
 }
 
 .notif-card-detail {
+  display: block;
   font-size: 11.5px;
   color: var(--ink-secondary);
   margin-top: 2px;
@@ -531,11 +539,52 @@ body.sidebar-hidden #sidebarOpenBtn {
   overflow-wrap: anywhere;
 }
 
+.notif-card-service {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--magenta);
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+.notif-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.notif-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.notif-chip.dur {
+  background: var(--magenta-soft);
+  border-color: #ecc6dc;
+  color: var(--magenta);
+  font-weight: 600;
+}
+
+.notif-card.unread .notif-chip:not(.dur) {
+  background: #ffffff;
+}
+
 .notif-card-time {
   font-size: 10.5px;
   color: var(--ink-muted);
-  margin-top: 4px;
-  display: block;
+  margin-top: 0;
+  white-space: nowrap;
 }
 
 .notif-unread-pill {
@@ -544,7 +593,7 @@ body.sidebar-hidden #sidebarOpenBtn {
   border-radius: 50%;
   background: var(--magenta);
   flex-shrink: 0;
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 /* Buttons & Minimal Pills */

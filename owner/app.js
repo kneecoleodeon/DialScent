@@ -685,6 +685,39 @@ function renderNotifIconSvg(cat) {
   return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 }
 
+function renderNotifDetailHtml(detail) {
+  const parts = String(detail || '')
+    .split(/\s*[·•]\s*/)
+    .map(p => p.trim())
+    .filter(Boolean);
+
+  if (parts.length < 2) {
+    return `<span class="notif-card-detail">${escapeHtml(detail || '')}</span>`;
+  }
+
+  let serviceText = parts[0];
+  let durText = '';
+  const durMatch = serviceText.match(/\s*\(([^)]*(?:hr|hrs|min|mins)[^)]*)\)\s*$/i);
+  if (durMatch) {
+    durText = durMatch[1].trim();
+    serviceText = serviceText.slice(0, durMatch.index).trim();
+  }
+
+  const chips = [];
+  if (durText) {
+    chips.push(`<span class="notif-chip dur">${escapeHtml(durText)}</span>`);
+  }
+  parts.slice(1).forEach(part => {
+    const cleanPart = part.replace(/\s+at\s+/i, ' · ');
+    chips.push(`<span class="notif-chip">${escapeHtml(cleanPart)}</span>`);
+  });
+
+  return `
+    <span class="notif-card-service">${escapeHtml(serviceText)}</span>
+    ${chips.length ? `<span class="notif-chip-row">${chips.join('')}</span>` : ''}
+  `;
+}
+
 function renderNotifCardHtml(al) {
   const cat = getNotifCategory(al);
   return `
@@ -693,10 +726,12 @@ function renderNotifCardHtml(al) {
       <span class="notif-body">
         <span class="notif-card-top">
           <span class="notif-card-title">${escapeHtml(al.title)}</span>
-          ${al.isRead ? '' : '<span class="notif-unread-pill" aria-label="Unread"></span>'}
+          <span class="notif-card-right">
+            <span class="notif-card-time">${escapeHtml(al.time)}</span>
+            ${al.isRead ? '' : '<span class="notif-unread-pill" aria-label="Unread"></span>'}
+          </span>
         </span>
-        <span class="notif-card-detail">${escapeHtml(al.detail)}</span>
-        <span class="notif-card-time">${escapeHtml(al.time)}</span>
+        ${renderNotifDetailHtml(al.detail)}
       </span>
     </button>
   `;
