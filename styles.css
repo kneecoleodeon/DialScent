@@ -4169,5 +4169,17 @@ select.resched-select:focus-visible {
   text-align: center;
 }
 
+.qty-btn,
+.extra-svc-rm {
+  padding: 0;
+  line-height: 0;
+}
+
+.qty-btn svg,
+.extra-svc-rm svg {
+  display: block;
+  flex-shrink: 0;
+}
+
 
 

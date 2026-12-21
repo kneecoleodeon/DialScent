@@ -2657,11 +2657,11 @@ function renderGuestDetailsBox() {
           </div>
           <div class="extra-svc-actions">
             <div class="qty-stepper compact">
-              <button type="button" class="qty-btn" onclick="changeExtraServiceQty(${idx}, -1)" aria-label="Decrease">−</button>
+              <button type="button" class="qty-btn" onclick="changeExtraServiceQty(${idx}, -1)" aria-label="Decrease"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
               <span class="qty-val">${it.quantity}</span>
-              <button type="button" class="qty-btn" onclick="changeExtraServiceQty(${idx}, 1)" ${totalQty >= maxQty ? 'disabled' : ''} aria-label="Increase">+</button>
+              <button type="button" class="qty-btn" onclick="changeExtraServiceQty(${idx}, 1)" ${totalQty >= maxQty ? 'disabled' : ''} aria-label="Increase"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
             </div>
-            <button type="button" class="extra-svc-rm" onclick="removeExtraService(${idx})" aria-label="Remove service">×</button>
+            <button type="button" class="extra-svc-rm" onclick="removeExtraService(${idx})" aria-label="Remove service"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
         </div>
       `;
