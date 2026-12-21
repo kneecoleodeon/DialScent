@@ -2430,11 +2430,8 @@ function changeBookingQuantity(delta) {
   if (nextQty === clientState.bookingQuantity) return;
 
   clientState.bookingQuantity = nextQty;
-  const names = Array.isArray(clientState.bookGuestNames) ? clientState.bookGuestNames.slice(0, nextQty) : [];
-  while (names.length < nextQty) {
-    names.push(names.length === 0 ? (clientState.profile?.full_name || '') : '');
-  }
-  clientState.bookGuestNames = names;
+  const bookerName = clientState.bookGuestNames?.[0] ?? (clientState.profile?.full_name || '');
+  clientState.bookGuestNames = [bookerName];
   clientState.selectedTherapistIds = (clientState.selectedTherapistIds || []).slice(0, nextQty);
   clientState.selectedTherapistId = clientState.selectedTherapistIds[0] || null;
 
@@ -2458,50 +2455,30 @@ function renderGuestDetailsBox() {
   if (plusBtn) plusBtn.disabled = qty >= maxQty;
   if (!container) return;
 
-  if (!Array.isArray(clientState.bookGuestNames)) clientState.bookGuestNames = [];
-  while (clientState.bookGuestNames.length < qty) {
-    clientState.bookGuestNames.push(
-      clientState.bookGuestNames.length === 0 ? (clientState.profile?.full_name || '') : ''
-    );
+  if (!Array.isArray(clientState.bookGuestNames) || !clientState.bookGuestNames.length) {
+    clientState.bookGuestNames = [clientState.profile?.full_name || ''];
   }
-  const bookerLabel = (clientState.bookGuestNames[0] || clientState.profile?.full_name || 'Booker').trim() || 'Booker';
+  const val = clientState.bookGuestNames[0] ?? '';
 
-  container.innerHTML = Array.from({ length: qty }, (_, idx) => {
-    const isMain = idx === 0;
-    const val = clientState.bookGuestNames[idx] ?? '';
-    const inputId = `bookGuestNameInp_${idx}`;
-    const labelText = isMain ? 'Booker name (Guest 1)' : `Guest ${idx + 1} name`;
-    const optTag = isMain ? '<span style="font-size:10.5px; color:var(--magenta); font-weight:600;">Required</span>' : '<span style="font-size:10.5px; color:var(--ink-muted); font-weight:500;">Optional</span>';
-    const placeholder = isMain ? 'Full name of person visiting' : `Defaults to ${bookerLabel} (Guest ${idx + 1})`;
-    return `
-      <div class="guest-name-field">
-        <label class="m-label" for="${inputId}"><span>${escapeHtml(labelText)}</span>${optTag}</label>
-        <div class="m-input-box">
-          <span class="m-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-          <input class="m-input" id="${inputId}" data-guest-idx="${idx}" type="text" value="${escapeHtml(val)}" placeholder="${escapeHtml(placeholder)}" ${isMain ? 'required' : ''} />
-        </div>
-        ${isMain ? '<div class="guest-name-hint">Pre-filled from your account — edit if your display name is incomplete or you are booking for someone else.</div>' : ''}
+  container.innerHTML = `
+    <div class="guest-name-field">
+      <label class="m-label" for="bookGuestNameInp_0"><span>Booker name</span><span style="font-size:10.5px; color:var(--magenta); font-weight:600;">Required</span></label>
+      <div class="m-input-box">
+        <span class="m-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <input class="m-input" id="bookGuestNameInp_0" type="text" value="${escapeHtml(val)}" placeholder="Full name of person booking" required />
       </div>
-    `;
-  }).join('');
+      <div class="guest-name-hint">Pre-filled from your account — edit if your display name is incomplete or you are booking for someone else.</div>
+    </div>
+  `;
 
-  container.querySelectorAll('[data-guest-idx]').forEach(inp => {
+  const inp = document.getElementById('bookGuestNameInp_0');
+  if (inp) {
     inp.addEventListener('input', () => {
-      const idx = Number(inp.dataset.guestIdx);
-      clientState.bookGuestNames[idx] = inp.value;
-      if (idx === 0) {
-        const bookerSumEl = document.getElementById('bookSummaryBooker');
-        if (bookerSumEl) bookerSumEl.textContent = inp.value.trim() || '—';
-        for (let i = 1; i < qty; i++) {
-          const otherInp = document.getElementById(`bookGuestNameInp_${i}`);
-          if (otherInp) {
-            const bName = inp.value.trim() || clientState.profile?.full_name || 'Booker';
-            otherInp.placeholder = `Defaults to ${bName} (Guest ${i + 1})`;
-          }
-        }
-      }
+      clientState.bookGuestNames = [inp.value];
+      const bookerSumEl = document.getElementById('bookSummaryBooker');
+      if (bookerSumEl) bookerSumEl.textContent = inp.value.trim() || '—';
     });
-  });
+  }
 }
 
 function renderTherapistChoices() {
@@ -2692,7 +2669,6 @@ async function confirmClientBooking() {
     document.getElementById('bookGuestNameInp_0')?.focus();
     return showClientToast('Please enter the booker name for this appointment.');
   }
-  const guestNames = Array.from({ length: qty }, (_, i) => (clientState.bookGuestNames?.[i] || '').trim());
   const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
 
   setBtnBusy('bookConfirmBtn', true, 'Booking...', qty > 1 ? `Book ${qty} guests` : 'Book now');
@@ -2704,7 +2680,7 @@ async function confirmClientBooking() {
       p_start_time: clientState.selectedTimeStart,
       p_duration_mins: activeDur.mins,
       p_quantity: qty,
-      p_guest_names: guestNames,
+      p_guest_names: [firstGuest],
       p_therapist_ids: clientState.selectedTherapistIds?.length ? clientState.selectedTherapistIds : null
     });
     if (error) throw error;
