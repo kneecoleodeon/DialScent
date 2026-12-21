@@ -165,7 +165,7 @@ button, input, select, textarea { font-family: inherit; }
 .m-brand-sub { font-family: var(--font-serif); font-style: italic; font-size: 11.5px; color: var(--ink-primary); }
 
 .m-header-logo {
-  height: 36px;
+  height: 50px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -234,7 +234,7 @@ button, input, select, textarea { font-family: inherit; }
   margin: 4px 0 10px;
 }
 
-.auth-logo-wrap img { height: clamp(64px, 9.5vh, 78px); width: auto; }
+.auth-logo-wrap img { height: clamp(86px, 12vh, 104px); width: auto; }
 
 .m-field { margin-bottom: 10px; }
 
@@ -2039,7 +2039,7 @@ button, input, select, textarea { font-family: inherit; }
 @media (min-width: 768px) {
   .dash-sk-sidebar {
     display: flex;
-    width: 232px;
+    width: 248px;
     flex-shrink: 0;
     flex-direction: column;
     gap: 12px;
@@ -2376,11 +2376,11 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   .client-sidebar {
-    width: 232px;
+    width: 248px;
     flex-shrink: 0;
     background: var(--bg-surface);
     border-right: 1px solid var(--border-card);
-    padding: 24px 16px 20px;
+    padding: 18px 16px 20px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -2404,9 +2404,9 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   .client-brand-block {
-    padding: 2px 34px 18px;
+    padding: 8px 0 18px;
     border-bottom: 1px solid var(--border-card);
-    margin-bottom: 18px;
+    margin-bottom: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2415,11 +2415,12 @@ button, input, select, textarea { font-family: inherit; }
 
   .sidebar-hide-btn {
     position: absolute;
-    left: 0;
-    top: 8px;
+    right: 0;
+    left: auto;
+    top: 0;
     width: 30px;
     height: 30px;
-    border-radius: 10px;
+    border-radius: 9px;
     border: 1px solid var(--border-card);
     background: var(--bg-canvas);
     color: var(--ink-secondary);
@@ -2455,8 +2456,8 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   .desktop-brand-logo {
-    height: 46px;
-    max-width: 138px;
+    height: 74px;
+    max-width: 196px;
     width: auto;
     display: block;
     object-fit: contain;
@@ -2465,7 +2466,7 @@ button, input, select, textarea { font-family: inherit; }
   .client-nav-list {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
   }
 
   .desktop-nav-tab {
@@ -2473,22 +2474,24 @@ button, input, select, textarea { font-family: inherit; }
     align-items: center;
     gap: 11px;
     width: 100%;
-    border: none;
+    border: 1px solid transparent;
     background: transparent;
     color: var(--ink-secondary);
     font-size: 13px;
     font-weight: 500;
     padding: 10px 13px;
-    border-radius: 13px;
+    border-radius: 12px;
     cursor: pointer;
     text-align: left;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .desktop-nav-tab svg {
     width: 17px;
     height: 17px;
     flex-shrink: 0;
+    color: var(--ink-muted);
+    transition: color 0.15s ease;
   }
 
   .desktop-nav-tab:hover {
@@ -2496,10 +2499,20 @@ button, input, select, textarea { font-family: inherit; }
     color: var(--ink-primary);
   }
 
+  .desktop-nav-tab:hover svg {
+    color: var(--ink-primary);
+  }
+
   .desktop-nav-tab.active {
-    background: var(--green-sage);
+    background: linear-gradient(135deg, #e7f1e3 0%, #ddeada 100%);
+    border-color: #cce0c6;
     color: var(--green-deep);
     font-weight: 600;
+    box-shadow: 0 2px 8px rgba(63, 107, 71, 0.08);
+  }
+
+  .desktop-nav-tab.active svg {
+    color: var(--green-primary);
   }
 
   .client-sidebar-footer {
@@ -2574,7 +2587,7 @@ button, input, select, textarea { font-family: inherit; }
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    margin-left: 232px;
+    margin-left: 248px;
     transition: margin-left 0.2s ease;
   }
 
