@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=3" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -139,54 +139,90 @@
       <!-- 1. LOGIN SCREEN -->
       <section class="m-screen active" id="screen-login">
         <div class="m-scroll">
-          <div class="auth-center-wrap">
-            <div class="auth-logo-wrap">
-              <img src="assets/dialscent-logo.png?v=3" alt="DialScent by Auly" />
-            </div>
-            <h1 class="serif-h1" style="text-align:center;">Welcome</h1>
-            <p class="m-sub" style="text-align:center; margin-bottom:20px;">Sign in to book appointments and track your rewards</p>
-
-            <form onsubmit="handleClientLogin(event)" novalidate>
-              <div class="m-field">
-                <label class="m-label" for="loginEmail">Email</label>
-                <div class="m-input-box">
-                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-                  <input class="m-input" id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+          <div class="auth-split-card">
+            <div class="auth-brand-panel">
+              <div>
+                <div class="auth-brand-logo-wrap">
+                  <img src="assets/dialscent-logo.png?v=3" alt="DialScent by Auly" class="auth-brand-logo" />
+                </div>
+                <h2 class="auth-brand-title">Unwind on your own schedule.</h2>
+                <p class="auth-brand-desc">Book massages, spa combos, and home-service treatments anytime — plus earn stamps toward a free sauna bath.</p>
+                <div class="auth-feature-list">
+                  <div class="auth-feature-item">
+                    <span class="auth-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                    <span>Instant 24/7 online booking &amp; rescheduling</span>
+                  </div>
+                  <div class="auth-feature-item">
+                    <span class="auth-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <span>Choose your preferred therapist &amp; duration</span>
+                  </div>
+                  <div class="auth-feature-item">
+                    <span class="auth-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </span>
+                    <span>Collect 10 stamps for a FREE 30-min Sauna Bath</span>
+                  </div>
                 </div>
               </div>
-
-              <div class="m-field">
-                <label class="m-label" for="loginPwd">Password</label>
-                <div class="m-input-box">
-                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                  <input class="m-input" id="loginPwd" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-                  <button type="button" class="m-eye-btn" onclick="togglePwd('loginPwd')" aria-label="Show or hide password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-                </div>
-              </div>
-
-              <div style="text-align:right; margin:-2px 0 16px;">
-                <button type="button" class="m-link" style="text-decoration:underline; font-weight:500;" onclick="handleClientForgotPassword()">Forgot your password?</button>
-              </div>
-
-              <button type="submit" id="loginSubmitBtn" class="m-btn-primary">Log in</button>
-            </form>
-
-            <div class="auth-divider"><span>or continue with</span></div>
-            <div class="social-auth-grid">
-              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('google')">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z"/>
-                  <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22Z"/>
-                  <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
-                  <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
-                </svg>
-                Continue with Google
-              </button>
+              <div class="auth-brand-foot">DialScent by Auly · Damilag, Bukidnon</div>
             </div>
 
-            <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:16px;">
-              Don't have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('register')">Sign up</button>
-            </p>
+            <div class="auth-form-panel">
+              <div class="auth-mobile-logo">
+                <img src="assets/dialscent-logo.png?v=3" alt="DialScent by Auly" />
+              </div>
+              <div class="auth-badge-row">
+                <span class="auth-pill">Client Portal</span>
+              </div>
+              <h1 class="serif-h1 auth-heading">Welcome</h1>
+              <p class="m-sub auth-sub">Sign in to book appointments and track your rewards</p>
+
+              <form onsubmit="handleClientLogin(event)" novalidate>
+                <div class="m-field">
+                  <label class="m-label" for="loginEmail">Email</label>
+                  <div class="m-input-box">
+                    <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                    <input class="m-input" id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+                  </div>
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="loginPwd">Password</label>
+                  <div class="m-input-box">
+                    <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                    <input class="m-input" id="loginPwd" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                    <button type="button" class="m-eye-btn" onclick="togglePwd('loginPwd')" aria-label="Show or hide password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+
+                <div style="text-align:right; margin:-2px 0 16px;">
+                  <button type="button" class="m-link" style="text-decoration:underline; font-weight:500;" onclick="handleClientForgotPassword()">Forgot your password?</button>
+                </div>
+
+                <button type="submit" id="loginSubmitBtn" class="m-btn-primary">Log in</button>
+              </form>
+
+              <div class="auth-divider"><span>or continue with</span></div>
+              <div class="social-auth-grid">
+                <button type="button" class="social-auth-btn" onclick="handleSocialAuth('google')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z"/>
+                    <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22Z"/>
+                    <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
+                    <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
+                  </svg>
+                  Continue with Google
+                </button>
+              </div>
+
+              <p class="auth-switch-foot">
+                Don't have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('register')">Sign up</button>
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -194,79 +230,117 @@
       <!-- 2. REGISTRATION SCREEN -->
       <section class="m-screen" id="screen-register">
         <div class="m-scroll">
-          <div class="auth-center-wrap">
-            <div class="auth-logo-wrap" style="margin-top:0; margin-bottom:8px;">
-              <img src="assets/dialscent-logo.png?v=3" alt="DialScent by Auly" style="height:82px;" />
-            </div>
-            <h1 class="serif-h1" style="text-align:center;">Create your account</h1>
-            <p class="m-sub" style="text-align:center; margin-bottom:14px;">Book faster and collect 10 stamps for a free sauna bath</p>
-
-            <form onsubmit="handleClientRegister(event)" novalidate>
-              <div class="m-field">
-                <label class="m-label" for="regName">Full name</label>
-                <div class="m-input-box">
-                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-                  <input class="m-input" id="regName" type="text" autocomplete="name" placeholder="Your full name" required />
+          <div class="auth-split-card">
+            <div class="auth-brand-panel">
+              <div>
+                <div class="auth-brand-logo-wrap">
+                  <img src="assets/dialscent-logo.png?v=3" alt="DialScent by Auly" class="auth-brand-logo" />
                 </div>
-              </div>
-
-              <div class="m-field">
-                <label class="m-label" for="regEmail">Email</label>
-                <div class="m-input-box">
-                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-                  <input class="m-input" id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" oninput="clearRegEmailWarning()" required />
-                </div>
-                <div id="regEmailWarning" class="m-inline-warning" role="alert" style="display:none;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                  <div>
-                    <strong>Email already in use</strong>
-                    <span id="regEmailWarningText">This email is already used. Please log in instead (or sign in with Google).</span><br/>
-                    <button type="button" class="m-inline-warn-btn" onclick="goToLoginWithEmail()">Go to Log in →</button>
+                <h2 class="auth-brand-title">Your calm retreat starts here.</h2>
+                <p class="auth-brand-desc">Create your free DialScent account in seconds to reserve slots, get live status updates, and unlock loyalty rewards.</p>
+                <div class="auth-feature-list">
+                  <div class="auth-feature-item">
+                    <span class="auth-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+                    </span>
+                    <span>Reserve Massage Menu, Spa Combos &amp; Home Service</span>
+                  </div>
+                  <div class="auth-feature-item">
+                    <span class="auth-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </span>
+                    <span>Track upcoming bookings &amp; real-time alerts</span>
+                  </div>
+                  <div class="auth-feature-item">
+                    <span class="auth-feature-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </span>
+                    <span>Digital 10-stamp card for a FREE Sauna Bath</span>
                   </div>
                 </div>
               </div>
-
-              <div class="m-field">
-                <label class="m-label" for="regPhone">Phone number</label>
-                <div class="m-input-box">
-                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-                  <input class="m-input" id="regPhone" type="tel" autocomplete="tel" placeholder="09XX-XXX-XXXX" required />
-                </div>
-              </div>
-
-              <div class="m-field">
-                <label class="m-label" for="regPwd">Password</label>
-                <div class="m-input-box">
-                  <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                  <input class="m-input" id="regPwd" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required />
-                  <button type="button" class="m-eye-btn" onclick="togglePwd('regPwd')" aria-label="Show or hide password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-                </div>
-              </div>
-
-              <label style="display:flex; align-items:flex-start; gap:8px; font-size:11.5px; color:var(--ink-primary); margin:8px 0 14px; cursor:pointer;">
-                <input id="regTerms" type="checkbox" style="accent-color:var(--green-primary); width:16px; height:16px; margin-top:1px;" required />
-                <span>I agree to DialScent by Auly's <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('terms');">Terms of Service</a> and <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('privacy');">Privacy Policy</a>.</span>
-              </label>
-
-              <button type="submit" id="regSubmitBtn" class="m-btn-primary">Create account</button>
-            </form>
-
-            <div class="auth-divider" style="margin:12px 0 10px;"><span>or sign up with</span></div>
-            <div class="social-auth-grid">
-              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('google')">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z"/>
-                  <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22Z"/>
-                  <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
-                  <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
-                </svg>
-                Continue with Google
-              </button>
+              <div class="auth-brand-foot">DialScent by Auly · Damilag, Bukidnon</div>
             </div>
 
-            <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:12px;">
-              Already have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('login')">Log in</button>
-            </p>
+            <div class="auth-form-panel">
+              <div class="auth-mobile-logo">
+                <img src="assets/dialscent-logo.png?v=3" alt="DialScent by Auly" />
+              </div>
+              <div class="auth-badge-row">
+                <span class="auth-pill">Create Account</span>
+              </div>
+              <h1 class="serif-h1 auth-heading">Create your account</h1>
+              <p class="m-sub auth-sub">Book faster and collect 10 stamps for a free sauna bath</p>
+
+              <form onsubmit="handleClientRegister(event)" novalidate>
+                <div class="auth-grid-2">
+                  <div class="m-field">
+                    <label class="m-label" for="regName">Full name</label>
+                    <div class="m-input-box">
+                      <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                      <input class="m-input" id="regName" type="text" autocomplete="name" placeholder="Your full name" required />
+                    </div>
+                  </div>
+
+                  <div class="m-field">
+                    <label class="m-label" for="regPhone">Phone number</label>
+                    <div class="m-input-box">
+                      <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+                      <input class="m-input" id="regPhone" type="tel" autocomplete="tel" placeholder="09XX-XXX-XXXX" required />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="regEmail">Email</label>
+                  <div class="m-input-box">
+                    <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                    <input class="m-input" id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" oninput="clearRegEmailWarning()" required />
+                  </div>
+                  <div id="regEmailWarning" class="m-inline-warning" role="alert" style="display:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <div>
+                      <strong>Email already in use</strong>
+                      <span id="regEmailWarningText">This email is already used. Please log in instead (or sign in with Google).</span><br/>
+                      <button type="button" class="m-inline-warn-btn" onclick="goToLoginWithEmail()">Go to Log in →</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="regPwd">Password</label>
+                  <div class="m-input-box">
+                    <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                    <input class="m-input" id="regPwd" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required />
+                    <button type="button" class="m-eye-btn" onclick="togglePwd('regPwd')" aria-label="Show or hide password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+
+                <label class="auth-terms-row">
+                  <input id="regTerms" type="checkbox" required />
+                  <span>I agree to DialScent by Auly's <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('terms');">Terms of Service</a> and <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('privacy');">Privacy Policy</a>.</span>
+                </label>
+
+                <button type="submit" id="regSubmitBtn" class="m-btn-primary">Create account</button>
+              </form>
+
+              <div class="auth-divider" style="margin:12px 0 10px;"><span>or sign up with</span></div>
+              <div class="social-auth-grid">
+                <button type="button" class="social-auth-btn" onclick="handleSocialAuth('google')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z"/>
+                    <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22Z"/>
+                    <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
+                    <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
+                  </svg>
+                  Continue with Google
+                </button>
+              </div>
+
+              <p class="auth-switch-foot">
+                Already have an account? <button type="button" class="m-link" style="text-decoration:underline;" onclick="showScreen('login')">Log in</button>
+              </p>
+            </div>
           </div>
         </div>
       </section>
