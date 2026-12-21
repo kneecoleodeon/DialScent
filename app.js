@@ -517,13 +517,13 @@ async function handleClientLogin(e) {
     await Promise.all([
       loadClientData(),
       fetchBookedSlots(),
-      new Promise(r => setTimeout(r, 5000))
+      new Promise(r => setTimeout(r, 3000))
     ]);
     subscribeClientRealtime();
     document.getElementById('loginPwd').value = '';
     showScreen('home');
     hideDashboardSkeleton();
-    showClientToast(`Welcome back, ${getFirstName()}!`);
+    showClientToast(`Welcome, ${getFirstName()}!`);
   } catch (err) {
     hideDashboardSkeleton();
     console.error('Login error:', err);
@@ -561,6 +561,29 @@ function goToLoginWithEmail() {
   showScreen('login');
 }
 
+function showSignupCompleteModal(email) {
+  clientState.pendingLoginEmail = email || '';
+  ['regName', 'regEmail', 'regPhone', 'regPwd'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.value = '';
+  });
+  const terms = document.getElementById('regTerms');
+  if (terms) terms.checked = false;
+  document.querySelectorAll('#otpGrid .otp-cell').forEach(i => { i.value = ''; });
+  document.getElementById('signupCompleteSheet')?.classList.add('open');
+}
+
+function proceedToLoginAfterSignup() {
+  document.getElementById('signupCompleteSheet')?.classList.remove('open');
+  const loginEmailInp = document.getElementById('loginEmail');
+  const loginPwdInp = document.getElementById('loginPwd');
+  if (clientState.pendingLoginEmail && loginEmailInp) {
+    loginEmailInp.value = clientState.pendingLoginEmail;
+  }
+  if (loginPwdInp) loginPwdInp.value = '';
+  showScreen('login');
+}
+
 async function handleClientRegister(e) {
   e.preventDefault();
   if (!sb) return;
@@ -591,11 +614,9 @@ async function handleClientRegister(e) {
     }
 
     if (data.session) {
-      clientState.session = data.session;
-      await loadClientData();
-      subscribeClientRealtime();
-      showScreen('home');
-      showClientToast(`Welcome to DialScent, ${getFirstName()}!`);
+      await sb.auth.signOut();
+      clientState.session = null;
+      showSignupCompleteModal(email);
     } else {
       clientState.pendingVerifyEmail = email;
       document.getElementById('verifyEmailText').textContent = email;
@@ -627,11 +648,10 @@ async function handleVerifyOtp() {
   try {
     const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
     if (error) throw error;
-    clientState.session = data.session;
-    await loadClientData();
-    subscribeClientRealtime();
-    showScreen('home');
-    showClientToast('Email verified! Welcome to DialScent.');
+    await sb.auth.signOut();
+    clientState.session = null;
+    clientState.pendingVerifyEmail = '';
+    showSignupCompleteModal(email);
   } catch (err) {
     console.error('OTP error:', err);
     showClientToast(err.message || 'Invalid or expired code.');
@@ -929,6 +949,33 @@ function renderLoyaltyGuide() {
   }).join('');
 }
 
+function parseDurationMinsFromLabel(label) {
+  const txt = String(label || '').trim().toLowerCase();
+  const hrMatch = txt.match(/(\d+(?:\.\d+)?)\s*(?:hrs?|hr|h)/);
+  if (hrMatch) return Math.round(Number(hrMatch[1]) * 60);
+  const minMatch = txt.match(/(\d+)\s*(?:mins?|min|m)/);
+  if (minMatch) return Number(minMatch[1]);
+  return 60;
+}
+
+function formatBookedTimestamp(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  try {
+    return d.toLocaleString('en-US', {
+      timeZone: 'Asia/Manila',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  } catch {
+    return d.toLocaleDateString('en-US');
+  }
+}
+
 function renderAppointmentsViews() {
   const upcoming = clientState.appointments
     .filter(a => a.status === 'pending' || a.status === 'confirmed')
@@ -952,15 +999,25 @@ function renderAppointmentsViews() {
       `;
     } else {
       const p = parseIsoDateParts(next.appointment_date);
+      const mins = parseDurationMinsFromLabel(next.duration_label);
+      const timeRange = next.start_time ? formatSlotRange(next.start_time, mins) : '—';
       homeCard.innerHTML = `
         <div class="m-card m-appt-row" onclick="showScreen('profile')">
           <div class="m-date-box"><span class="mo">${escapeHtml(p.mon)}</span><span class="dy">${escapeHtml(p.day)}</span></div>
           <div style="flex:1; min-width:0;">
-            <div style="font-size:13.5px; font-weight:700; color:var(--magenta); line-height:1.25;">${escapeHtml(next.service_name)}</div>
-            <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:3px;">${escapeHtml(p.full)} · ${escapeHtml(formatTime12(next.start_time))}${next.therapist_name ? ` · ${escapeHtml(next.therapist_name)}` : ''}</div>
-            <div style="margin-top:4px;"><span class="m-status-pill ${escapeHtml(next.status)}">${escapeHtml(next.status)}</span></div>
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+              <div style="font-size:13.5px; font-weight:700; color:var(--magenta); line-height:1.25;">${escapeHtml(next.service_name)}</div>
+              <span class="m-appt-price">${escapeHtml(formatPhp(next.price_php || 0))}</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:3px;">${escapeHtml(p.full)} · ${escapeHtml(timeRange)}</div>
+            <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">Therapist: ${escapeHtml(next.therapist_name || 'Any Available')}</div>
+            <div style="margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="m-status-pill ${escapeHtml(next.status)}">${escapeHtml(next.status)}</span>
+              ${next.duration_label ? `<span class="m-appt-dur-pill">${escapeHtml(next.duration_label)}</span>` : ''}
+              ${next.booking_code ? `<span style="font-size:10px; color:var(--ink-muted);">${escapeHtml(next.booking_code)}</span>` : ''}
+            </div>
           </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6d7870" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6d7870" stroke-width="2" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       `;
     }
@@ -974,21 +1031,35 @@ function renderAppointmentsViews() {
     }
     listEl.innerHTML = clientState.appointments.map(a => {
       const p = parseIsoDateParts(a.appointment_date);
+      const mins = parseDurationMinsFromLabel(a.duration_label);
+      const timeRange = a.start_time ? formatSlotRange(a.start_time, mins) : '—';
       const canModify = a.status === 'pending' || a.status === 'confirmed';
       return `
-        <div class="m-card m-appt-row" style="cursor:default; align-items:flex-start;">
-          <div class="m-date-box"><span class="mo">${escapeHtml(p.mon)}</span><span class="dy">${escapeHtml(p.day)}</span></div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-size:12.5px; font-weight:700; color:var(--magenta); line-height:1.25;">${escapeHtml(a.service_name)}</div>
-            <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(p.full)} · ${escapeHtml(formatTime12(a.start_time))}${a.therapist_name ? ` · ${escapeHtml(a.therapist_name)}` : ''}</div>
-            <div style="margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="m-status-pill ${escapeHtml(a.status)}">${escapeHtml(a.status)}</span>
-              ${a.booking_code ? `<span style="font-size:10px; color:var(--ink-muted);">${escapeHtml(a.booking_code)}</span>` : ''}
+        <div class="m-card m-appt-detail-card">
+          <div class="m-appt-detail-head">
+            <div class="m-date-box"><span class="mo">${escapeHtml(p.mon)}</span><span class="dy">${escapeHtml(p.day)}</span></div>
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                <div style="font-size:13.5px; font-weight:700; color:var(--magenta); line-height:1.25;">${escapeHtml(a.service_name)}</div>
+                <span class="m-appt-price">${escapeHtml(formatPhp(a.price_php || 0))}</span>
+              </div>
+              <div style="margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="m-status-pill ${escapeHtml(a.status)}">${escapeHtml(a.status)}</span>
+                ${a.stamp_credited ? '<span class="m-appt-stamp-badge">+1 Stamp</span>' : ''}
+              </div>
             </div>
           </div>
+          <div class="m-appt-detail-grid">
+            <div class="m-appt-kv"><span>Date</span><strong>${escapeHtml(p.full)}</strong></div>
+            <div class="m-appt-kv"><span>Time</span><strong>${escapeHtml(timeRange)}</strong></div>
+            <div class="m-appt-kv"><span>Duration</span><strong>${escapeHtml(a.duration_label || '—')}</strong></div>
+            <div class="m-appt-kv"><span>Therapist</span><strong>${escapeHtml(a.therapist_name || 'Any Available')}</strong></div>
+            <div class="m-appt-kv"><span>Reference</span><strong>${escapeHtml(a.booking_code || '—')}</strong></div>
+            <div class="m-appt-kv"><span>Booked</span><strong>${escapeHtml(formatBookedTimestamp(a.created_at))}</strong></div>
+          </div>
           ${canModify ? `
-            <div class="m-appt-actions">
-              <button type="button" class="m-mini-btn" data-resched-id="${escapeHtml(a.id)}">Resched</button>
+            <div class="m-appt-detail-actions">
+              <button type="button" class="m-mini-btn" data-resched-id="${escapeHtml(a.id)}">Reschedule</button>
               <button type="button" class="m-mini-btn danger" data-cancel-id="${escapeHtml(a.id)}">Cancel</button>
             </div>
           ` : ''}

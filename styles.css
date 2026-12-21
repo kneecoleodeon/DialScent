@@ -580,6 +580,85 @@ button, input, select, textarea { font-family: inherit; }
 .m-status-pill.completed { background: var(--magenta-soft); color: var(--magenta); }
 .m-status-pill.canceled { background: #eceee9; color: var(--ink-secondary); }
 
+.m-appt-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.m-appt-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.m-appt-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-deep);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.m-appt-dur-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--green-deep);
+}
+
+.m-appt-stamp-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e9f5e6;
+  color: var(--green-primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.m-appt-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  background: #f7f9f5;
+  border: 1px solid var(--border-card);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.m-appt-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.m-appt-kv span {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.m-appt-kv strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.m-appt-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
 /* Balanced 2x2 Menu Category Tiles on Home */
 .m-cat-grid-2 {
   display: grid;
