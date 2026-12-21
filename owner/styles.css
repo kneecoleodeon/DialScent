@@ -753,6 +753,7 @@ body.sidebar-collapsed #sidebarOpenBtn {
   align-items: center;
   padding: 3px 10px;
   border-radius: var(--radius-pill);
+  border: 1px solid transparent;
   font-size: 11px;
   font-weight: 600;
   text-transform: capitalize;
@@ -1399,11 +1400,18 @@ body.sidebar-collapsed #sidebarOpenBtn {
 }
 
 /* Crisp Single-Line Tables */
-.table-wrap { width: 100%; overflow-x: auto; }
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-card);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
 
 table.data-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -1415,20 +1423,21 @@ table.data-table th {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-muted);
-  background: #f8faf5;
-  padding: 10px 12px;
+  background: #f7faf5;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--border-card);
   white-space: nowrap;
 }
 
-table.data-table thead th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
-table.data-table thead th:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+table.data-table thead th:first-child { border-top-left-radius: 11px; }
+table.data-table thead th:last-child { border-top-right-radius: 11px; }
 
 table.data-table td {
-  padding: 12px;
-  border-bottom: 1px solid #f0f3ec;
+  padding: 13px 14px;
+  border-bottom: 1px solid #eef2ea;
   vertical-align: middle;
   color: var(--ink-primary);
+  transition: background 0.14s ease;
 }
 
 table.data-table tbody tr {
@@ -1438,12 +1447,29 @@ table.data-table tbody tr {
 table.data-table tbody tr:last-child td { border-bottom: none; }
 table.data-table tbody tr.selectable,
 table.data-table tbody tr.clickable { cursor: pointer; }
-table.data-table tbody tr.selectable:hover,
-table.data-table tbody tr.clickable:hover { background: #f8faf5; }
-table.data-table tbody tr.selected,
-table.data-table tbody tr.row-selected {
-  background: #eaf3e6;
+table.data-table tbody tr.selectable:hover td,
+table.data-table tbody tr.clickable:hover td { background: #f8fbf6; }
+table.data-table tbody tr.selected td,
+table.data-table tbody tr.row-selected td {
+  background: #eff6ec;
+}
+table.data-table tbody tr.selected td:first-child,
+table.data-table tbody tr.row-selected td:first-child {
   box-shadow: inset 3px 0 0 var(--green-primary);
+}
+table.data-table tbody tr.selected .pill,
+table.data-table tbody tr.row-selected .pill {
+  background: #ffffff;
+  border-color: rgba(63, 107, 71, 0.24);
+  box-shadow: 0 1px 2px rgba(24, 38, 28, 0.05);
+}
+table.data-table tbody tr.selected .pill-pending,
+table.data-table tbody tr.row-selected .pill-pending {
+  border-color: rgba(154, 103, 0, 0.28);
+}
+table.data-table tbody tr.selected .pill-canceled,
+table.data-table tbody tr.row-selected .pill-canceled {
+  border-color: rgba(163, 31, 116, 0.28);
 }
 
 /* Booking Details Inspector */

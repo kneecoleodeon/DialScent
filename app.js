@@ -1359,7 +1359,8 @@ function renderAppointmentsViews() {
       const p = parseIsoDateParts(a.appointment_date);
       const mins = parseDurationMinsFromLabel(a.duration_label);
       const timeRange = a.start_time ? formatSlotRange(a.start_time, mins) : '—';
-      const canModify = a.status === 'pending' || a.status === 'confirmed';
+      const canReschedule = a.status === 'pending';
+      const canCancel = a.status === 'pending' || a.status === 'confirmed';
       return `
         <div class="m-card m-appt-detail-card">
           <div class="m-appt-detail-head">
@@ -1385,9 +1386,12 @@ function renderAppointmentsViews() {
             <div class="m-appt-kv"><span>Reference</span><strong>${escapeHtml(a.booking_code || '—')}</strong></div>
             <div class="m-appt-kv"><span>Booked</span><strong>${escapeHtml(formatBookedTimestamp(a.created_at))}</strong></div>
           </div>
-          ${canModify ? `
+          ${canCancel ? `
             <div class="m-appt-detail-actions">
-              <button type="button" class="m-mini-btn" data-resched-id="${escapeHtml(a.id)}">Reschedule</button>
+              ${canReschedule
+                ? `<button type="button" class="m-mini-btn" data-resched-id="${escapeHtml(a.id)}">Reschedule</button>`
+                : `<button type="button" class="m-mini-btn is-locked" disabled title="Confirmed appointments can no longer be rescheduled"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Reschedule locked</span></button>`
+              }
               <button type="button" class="m-mini-btn danger" data-cancel-id="${escapeHtml(a.id)}">Cancel</button>
             </div>
           ` : ''}
@@ -1586,6 +1590,12 @@ async function handleSaveProfile(e) {
 async function openReschedModal(apptId) {
   const appt = clientState.appointments.find(a => a.id === apptId);
   if (!appt) return;
+  if (appt.status !== 'pending') {
+    showClientToast(appt.status === 'confirmed'
+      ? 'This booking is already confirmed and can no longer be rescheduled.'
+      : 'Only pending bookings can be rescheduled.');
+    return;
+  }
   clientState.pendingReschedApptId = apptId;
   const today = getManilaNow().isoDate;
 
@@ -1696,6 +1706,12 @@ async function refreshReschedSlots() {
 async function confirmRescheduleAppointment(e) {
   e.preventDefault();
   if (!sb || !clientState.pendingReschedApptId || !clientState.reschedTimeStart) return;
+  const appt = clientState.appointments.find(a => a.id === clientState.pendingReschedApptId);
+  if (appt && appt.status !== 'pending') {
+    closeReschedModal();
+    showClientToast('This booking is already confirmed and can no longer be rescheduled.');
+    return;
+  }
   const dateVal = document.getElementById('reschedDate').value;
   const therId = document.getElementById('reschedTherapist')?.value || null;
 
