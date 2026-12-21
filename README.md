@@ -9,7 +9,7 @@ Online appointment booking and 10-stamp sauna loyalty web application for DialSc
 - `src/owner/` — Owner portal scripts & styles (`app.js`, `styles.css`)
 - `src/config/` — Public client configuration (`supabase-config.js`)
 - `assets/` — Static images & branding assets
-- `_headers` / `vercel.json` — Security headers for Cloudflare Pages & Vercel
+- `_headers` — Security headers for Cloudflare Pages
 
 ## Security Notes
 - Never commit `.env` files, API secrets, `service_role` keys, or database backups to this repository.
