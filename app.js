@@ -1751,6 +1751,20 @@ function getCategoryStats() {
   });
 }
 
+function getCategoryIconSvg(catId) {
+  switch (catId) {
+    case 'Spa Combos':
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.8L18.5 9.5l-4.7 1.7L12 16l-1.8-4.8L5.5 9.5l4.7-1.7L12 3z"/><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7L19 15z"/></svg>';
+    case 'Hotel & Home':
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>';
+    case 'Hotel & Home Combos':
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>';
+    case 'Massage Menu':
+    default:
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
+  }
+}
+
 function renderHomeCategories() {
   const total = clientState.services.length;
   const su = document.getElementById('homeSeeAllServices');
@@ -1758,26 +1772,31 @@ function renderHomeCategories() {
 
   const grid = document.getElementById('homeCatGrid');
   if (!grid) return;
-  grid.innerHTML = getCategoryStats().map(c => `
+  grid.innerHTML = getCategoryStats().map(c => {
+    const unitLabel = c.count === 1 ? 'treatment' : 'treatments';
+    const priceHtml = /^from\s+/i.test(c.from)
+      ? `Starts at <strong>${escapeHtml(c.from.replace(/^from\s+/i, ''))}</strong>`
+      : 'Browse menu';
+    return `
     <div class="m-cat-card ${escapeHtml(c.tint)}" data-open-cat="${escapeHtml(c.id)}" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
       <div class="cat-bento-head">
         <div class="cat-bento-left">
-          <div class="cat-bento-ico" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
-          </div>
+          <div class="cat-bento-ico" aria-hidden="true">${getCategoryIconSvg(c.id)}</div>
           <span class="cat-bento-title">${escapeHtml(c.label)}</span>
         </div>
-        <span class="cat-bento-hint" aria-hidden="true">View <svg class="cat-bento-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+        <svg class="cat-bento-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="cat-bento-stat">
-        <div class="cat-bento-num-wrap">
-          <span class="cat-bento-num">${c.count}</span>
-          <span class="cat-bento-unit">items</span>
-        </div>
-        <span class="cat-bento-pill">${escapeHtml(c.from)}</span>
+        <span class="cat-bento-num">${c.count}</span>
+        <span class="cat-bento-unit">${unitLabel}</span>
+      </div>
+      <div class="cat-bento-foot">
+        <span class="cat-bento-from">${priceHtml}</span>
+        <span class="cat-bento-cta" aria-hidden="true">Explore</span>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   grid.querySelectorAll('[data-open-cat]').forEach(card => {
     card.addEventListener('click', () => openAboutCategory(card.dataset.openCat));
