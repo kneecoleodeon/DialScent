@@ -3066,3 +3066,42 @@ body.owner-booting .app-shell {
     background: #e9eee4;
   }
 }
+
+/* =========================================================================
+   UNIFIED BUTTON & PILL TEXT ALIGNMENT
+   ========================================================================= */
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-magenta,
+.btn-sm,
+.tab-pill,
+.notif-tab,
+.svc-btn-edit,
+.svc-btn-delete,
+.svc-btn-absent,
+.quick-link-pill,
+.pill,
+.btn-logout-confirm,
+.btn-logout-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.login-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.eye-toggle-btn {
+  align-items: center;
+  justify-content: center;
+}
+

@@ -2641,7 +2641,7 @@ function renderGuestDetailsBox() {
   if (minusBtn) minusBtn.disabled = qty <= 1;
   if (plusBtn) plusBtn.disabled = totalQty >= maxQty;
   if (addBtn) {
-    addBtn.style.display = totalQty > 1 ? 'block' : 'none';
+    addBtn.style.display = totalQty > 1 ? 'flex' : 'none';
     addBtn.disabled = totalQty >= maxQty && qty <= 1;
   }
 

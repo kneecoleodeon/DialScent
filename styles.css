@@ -4120,4 +4120,54 @@ select.resched-select:focus-visible {
   color: #ffffff;
 }
 
+/* =========================================================================
+   UNIFIED BUTTON & PILL TEXT ALIGNMENT
+   ========================================================================= */
+
+.m-btn-ghost,
+.m-btn-danger,
+.m-mini-btn,
+.profile-edit-btn,
+.cat-pill,
+.dur-filter-pill,
+.time-pill-btn,
+.m-white-pill-btn,
+.map-open-btn,
+.history-toggle-btn,
+.m-inline-warn-btn,
+.m-legal-tab,
+.add-svc-opt-btn,
+.desktop-cta-btn,
+.m-btn-logout,
+.social-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.m-btn-primary,
+.add-extra-svc-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.m-eye-btn {
+  align-items: center;
+  justify-content: center;
+}
+
+.m-nav-tab,
+.t-chip {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+
 
