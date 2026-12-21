@@ -77,6 +77,7 @@ const clientState = {
   selectedDate: initNow.isoDate,
   selectedTimeStart: null,
   pendingVerifyEmail: '',
+  pendingVerifyType: 'signup',
   pendingCancelApptId: null,
   pendingReschedApptId: null,
   reschedBookedSlots: [],
@@ -619,6 +620,7 @@ async function handleClientRegister(e) {
       showSignupCompleteModal(email);
     } else {
       clientState.pendingVerifyEmail = email;
+      clientState.pendingVerifyType = 'signup';
       document.getElementById('verifyEmailText').textContent = email;
       document.querySelectorAll('#otpGrid .otp-cell').forEach(i => { i.value = ''; });
       clearOtpError();
@@ -695,12 +697,74 @@ function showOtpError(message, clearInputs = true) {
   if (clearInputs && cells[0]) cells[0].focus();
 }
 
+async function startGoogleOtpChallenge(session) {
+  const email = session?.user?.email || '';
+  const uid = session?.user?.id || '';
+  if (!email) {
+    sessionStorage.removeItem('ds_oauth_pending');
+    sessionStorage.removeItem('ds_oauth_otp_sent_for');
+    sessionStorage.removeItem('ds_oauth_verified_uid');
+    if (sb) await sb.auth.signOut();
+    showScreen('login');
+    return;
+  }
+  clientState.session = null;
+  clientState.pendingVerifyEmail = email;
+  clientState.pendingVerifyType = 'email';
+  const emailTextEl = document.getElementById('verifyEmailText');
+  if (emailTextEl) emailTextEl.textContent = email;
+  document.querySelectorAll('#otpGrid .otp-cell').forEach(i => { i.value = ''; });
+  clearOtpError();
+  showScreen('verify');
+
+  if (sessionStorage.getItem('ds_oauth_otp_sent_for') !== uid) {
+    try {
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false }
+      });
+      if (error) throw error;
+      sessionStorage.setItem('ds_oauth_otp_sent_for', uid);
+      startOtpResendCountdown(20);
+      showClientToast('Verification code sent to your Google email.');
+    } catch (err) {
+      const msg = String(err.message || '');
+      startOtpResendCountdown(20);
+      if (/(\d+)\s*second/i.test(msg)) {
+        showClientToast('Please wait 20s before requesting another code.');
+      } else {
+        showClientToast(msg || 'Could not send verification code. Tap Resend in 20s.');
+      }
+    }
+  } else {
+    startOtpResendCountdown(20);
+  }
+}
+
+async function handleVerifyBack() {
+  clearOtpResendCountdown();
+  clearOtpError();
+  if (clientState.pendingVerifyType === 'email') {
+    sessionStorage.removeItem('ds_oauth_pending');
+    sessionStorage.removeItem('ds_oauth_otp_sent_for');
+    sessionStorage.removeItem('ds_oauth_verified_uid');
+    clientState.pendingVerifyType = 'signup';
+    clientState.pendingVerifyEmail = '';
+    clientState.session = null;
+    if (sb) await sb.auth.signOut();
+    showScreen('login');
+  } else {
+    showScreen('register');
+  }
+}
+
 async function handleVerifyOtp() {
   if (!sb) return;
   clearOtpError();
   const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
+  const verifyType = clientState.pendingVerifyType || 'signup';
   const token = Array.from(document.querySelectorAll('#otpGrid .otp-cell')).map(i => i.value.trim()).join('');
-  if (!email) return showClientToast('Please register again to receive a code.');
+  if (!email) return showClientToast('Please sign in or register again to receive a code.');
   if (token.length !== 6) {
     showOtpError('Enter all 6 digits from your email.', false);
     return showClientToast('Enter all 6 digits from your email.');
@@ -708,15 +772,39 @@ async function handleVerifyOtp() {
 
   setBtnBusy('verifyOtpBtn', true, 'Verifying...', 'Verify email');
   try {
-    const { error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
+    const { data, error } = await sb.auth.verifyOtp({ email, token, type: verifyType });
     if (error) throw error;
     clearOtpResendCountdown();
     clearOtpError();
-    await sb.auth.signOut();
-    clientState.session = null;
-    clientState.pendingVerifyEmail = '';
-    showSignupCompleteModal(email);
+
+    if (verifyType === 'email') {
+      sessionStorage.removeItem('ds_oauth_pending');
+      sessionStorage.removeItem('ds_oauth_otp_sent_for');
+      if (data?.session?.user?.id) {
+        sessionStorage.setItem('ds_oauth_verified_uid', data.session.user.id);
+      }
+      clientState.session = data.session;
+      clientState.pendingVerifyEmail = '';
+      clientState.pendingVerifyType = 'signup';
+      showDashboardSkeleton();
+      await Promise.all([
+        loadClientData(),
+        fetchBookedSlots(),
+        new Promise(r => setTimeout(r, 3000))
+      ]);
+      subscribeClientRealtime();
+      showScreen('home');
+      hideDashboardSkeleton();
+      showClientToast(`Welcome, ${getFirstName()}!`);
+    } else {
+      await sb.auth.signOut();
+      clientState.session = null;
+      clientState.pendingVerifyEmail = '';
+      clientState.pendingVerifyType = 'signup';
+      showSignupCompleteModal(email);
+    }
   } catch (err) {
+    hideDashboardSkeleton();
     console.error('OTP error:', err);
     const rawMsg = err.message || '';
     const errMsg = /token has expired|invalid/i.test(rawMsg)
@@ -734,7 +822,8 @@ async function handleResendOtp() {
   const btn = document.getElementById('resendOtpBtn');
   if (btn && btn.disabled) return;
   const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
-  if (!email) return showClientToast('Enter your email on the registration screen first.');
+  const verifyType = clientState.pendingVerifyType || 'signup';
+  if (!email) return showClientToast('Enter your email on the login or registration screen first.');
   if (btn) {
     btn.disabled = true;
     btn.textContent = 'Sending...';
@@ -743,7 +832,9 @@ async function handleResendOtp() {
     btn.style.textDecoration = 'none';
   }
   try {
-    const { error } = await sb.auth.resend({ type: 'signup', email });
+    const { error } = verifyType === 'email'
+      ? await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+      : await sb.auth.resend({ type: 'signup', email });
     if (error) throw error;
     clearOtpError();
     startOtpResendCountdown(20);
@@ -800,6 +891,9 @@ async function handleUpdatePassword(e) {
 async function handleSocialAuth(provider) {
   if (!sb) return showClientToast('Supabase is not configured.');
   try {
+    sessionStorage.setItem('ds_oauth_pending', '1');
+    sessionStorage.removeItem('ds_oauth_verified_uid');
+    sessionStorage.removeItem('ds_oauth_otp_sent_for');
     const redirectTo = window.location.origin.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`
       : undefined;
@@ -809,6 +903,7 @@ async function handleSocialAuth(provider) {
     });
     if (error) throw error;
   } catch (err) {
+    sessionStorage.removeItem('ds_oauth_pending');
     console.error('OAuth error:', err);
     const label = provider.charAt(0).toUpperCase() + provider.slice(1);
     showClientToast(err.message || `${label} sign-in is not enabled yet. Use email & password or enable ${label} in Supabase Auth.`);
@@ -870,6 +965,9 @@ function closeMenuDrawer() {
 }
 
 async function handleClientLogout() {
+  sessionStorage.removeItem('ds_oauth_pending');
+  sessionStorage.removeItem('ds_oauth_otp_sent_for');
+  sessionStorage.removeItem('ds_oauth_verified_uid');
   if (sb) await sb.auth.signOut();
   clearClientData();
   showScreen('login');
@@ -2476,6 +2574,16 @@ async function initApp() {
       try {
         const { data } = await sb.auth.getSession();
         if (data?.session) {
+          const user = data.session.user;
+          const provider = user?.app_metadata?.provider || '';
+          const providers = Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : [];
+          const isGoogleUser = provider === 'google' || providers.includes('google');
+          const oauthPending = sessionStorage.getItem('ds_oauth_pending') === '1';
+          const alreadyVerified = sessionStorage.getItem('ds_oauth_verified_uid') === user?.id;
+          if (oauthPending || (isGoogleUser && !alreadyVerified)) {
+            await startGoogleOtpChallenge(data.session);
+            return;
+          }
           clientState.session = data.session;
           await loadClientData();
           subscribeClientRealtime();
