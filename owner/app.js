@@ -201,9 +201,7 @@ function switchScreen(screenId) {
   }
   state.currentScreen = screenId;
   document.body.classList.toggle('login-mode', screenId === 'login');
-  if (screenId !== 'login') {
-    try { sessionStorage.setItem('ds_owner_last_screen', screenId); } catch {}
-  }
+  try { sessionStorage.setItem('ds_owner_last_screen', screenId); } catch {}
 
   document.querySelectorAll('.screen-view').forEach(el => {
     el.classList.toggle('active', el.id === `view-${screenId}`);
@@ -349,7 +347,7 @@ async function confirmAdminLogout() {
   }
   if (sb) await sb.auth.signOut();
   state.ownerProfile = null;
-  try { sessionStorage.removeItem('ds_owner_last_screen'); } catch {}
+  try { sessionStorage.setItem('ds_owner_last_screen', 'login'); } catch {}
   switchScreen('login');
   document.getElementById('logoutSuccessBanner').classList.add('show');
 }

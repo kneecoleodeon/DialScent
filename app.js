@@ -315,15 +315,9 @@ function showScreen(screenId) {
         }
       } catch {}
     }
-  } else if (screenId === 'verify') {
+  } else if (['login', 'register', 'verify'].includes(screenId)) {
     try {
-      sessionStorage.setItem('ds_client_last_screen', 'verify');
-    } catch {}
-  } else if (screenId === 'login' || screenId === 'register') {
-    try {
-      if (sessionStorage.getItem('ds_client_last_screen') === 'verify') {
-        sessionStorage.removeItem('ds_client_last_screen');
-      }
+      sessionStorage.setItem('ds_client_last_screen', screenId);
     } catch {}
   }
 
@@ -821,7 +815,7 @@ async function startGoogleOtpChallenge(session) {
     sessionStorage.removeItem('ds_oauth_pending');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.setItem('ds_client_last_screen', 'login');
   sessionStorage.removeItem('ds_client_last_svc_id');
     if (sb) await sb.auth.signOut();
     showScreen('login');
@@ -867,7 +861,7 @@ async function handleVerifyBack() {
     sessionStorage.removeItem('ds_oauth_pending');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.setItem('ds_client_last_screen', 'login');
   sessionStorage.removeItem('ds_client_last_svc_id');
     clientState.pendingVerifyType = 'signup';
     clientState.pendingVerifyEmail = '';
@@ -1039,7 +1033,7 @@ async function handleSocialAuth(provider) {
   try {
     sessionStorage.setItem('ds_oauth_pending', '1');
     sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.setItem('ds_client_last_screen', 'login');
   sessionStorage.removeItem('ds_client_last_svc_id');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     const redirectTo = window.location.origin.startsWith('http')
@@ -1116,7 +1110,7 @@ async function handleClientLogout() {
   sessionStorage.removeItem('ds_oauth_pending');
   sessionStorage.removeItem('ds_oauth_otp_sent_for');
   sessionStorage.removeItem('ds_oauth_verified_uid');
-  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.setItem('ds_client_last_screen', 'login');
   sessionStorage.removeItem('ds_client_last_svc_id');
   if (sb) await sb.auth.signOut();
   clearClientData();
@@ -3109,7 +3103,7 @@ function openLegalModal(tab = 'terms') {
         <ul>
           <li>Please arrive at least 10 minutes before your scheduled appointment time.</li>
           <li>Late arrivals may result in a shortened session to avoid delaying the next client.</li>
-          <li>If you need to reschedule or cancel, please update your booking in advance through the app or contact the spa directly.</li>
+          <li>You can reschedule or cancel pending bookings directly in the app. Once your appointment is confirmed by the spa, in-app rescheduling is locked — please contact the spa directly if you need to change your schedule.</li>
         </ul>
         <h4>3. Pricing &amp; Service Duration</h4>
         <p>Rates and durations displayed during booking reflect our current menu. Time-based offers (such as Signature Body Massage day and evening tiers) apply strictly to their stated hours. Payment is settled at the spa unless otherwise stated.</p>

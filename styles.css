@@ -4218,22 +4218,115 @@ select.resched-select:focus-visible {
 .app-boot-skeleton[data-sk-tab="book-step1"] .sk-tab-view[data-sk-view="book-step1"],
 .app-boot-skeleton[data-sk-tab="book-step2"] .sk-tab-view[data-sk-view="book-step2"],
 .app-boot-skeleton[data-sk-tab="profile"] .sk-tab-view[data-sk-view="profile"],
-.app-boot-skeleton[data-sk-tab="verify"] .sk-tab-view[data-sk-view="verify"] {
+.app-boot-skeleton[data-sk-tab="verify"] .sk-tab-view[data-sk-view="verify"],
+.app-boot-skeleton[data-sk-tab="login"] .sk-tab-view[data-sk-view="login"],
+.app-boot-skeleton[data-sk-tab="register"] .sk-tab-view[data-sk-view="register"] {
   display: flex;
 }
 
 .app-boot-skeleton[data-sk-tab="verify"] .dash-sk-sidebar,
-.app-boot-skeleton[data-sk-tab="verify"] .sk-desktop-topbar {
+.app-boot-skeleton[data-sk-tab="verify"] .sk-desktop-topbar,
+.app-boot-skeleton[data-sk-tab="login"] .dash-sk-sidebar,
+.app-boot-skeleton[data-sk-tab="login"] .sk-desktop-topbar,
+.app-boot-skeleton[data-sk-tab="register"] .dash-sk-sidebar,
+.app-boot-skeleton[data-sk-tab="register"] .sk-desktop-topbar {
   display: none !important;
 }
 
-.app-boot-skeleton[data-sk-tab="verify"] .dash-sk-main {
+.app-boot-skeleton[data-sk-tab="verify"] .dash-sk-main,
+.app-boot-skeleton[data-sk-tab="login"] .dash-sk-main,
+.app-boot-skeleton[data-sk-tab="register"] .dash-sk-main {
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
   justify-content: center;
   align-items: center;
   padding: 24px 16px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(218, 231, 213, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(246, 228, 239, 0.55) 0%, transparent 44%),
+    var(--bg-canvas);
+}
+
+.sk-auth-view {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.sk-auth-split-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 1px solid var(--border-card);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(47, 82, 55, 0.09);
+}
+
+.sk-auth-brand-panel {
+  display: none;
+}
+
+.sk-auth-form-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 30px 26px 26px;
+}
+
+.sk-auth-mobile-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.sk-auth-badge,
+.sk-auth-heading,
+.sk-auth-sub {
+  align-self: center;
+}
+
+.sk-auth-dark {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 25%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.16) 75%);
+  background-size: 200% 100%;
+}
+
+@media (min-width: 920px) {
+  .sk-auth-split-card {
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: 0.96fr 1.14fr;
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(47, 82, 55, 0.11);
+  }
+
+  .sk-auth-brand-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 38px 34px;
+    background:
+      radial-gradient(circle at 90% 10%, rgba(255, 255, 255, 0.14) 0%, transparent 48%),
+      radial-gradient(circle at 10% 95%, rgba(163, 31, 116, 0.18) 0%, transparent 46%),
+      linear-gradient(150deg, #3f6b47 0%, #2a4c31 100%);
+  }
+
+  .sk-auth-form-panel {
+    padding: 38px 40px 34px;
+    justify-content: center;
+  }
+
+  .sk-auth-mobile-logo {
+    display: none;
+  }
+
+  .sk-auth-badge,
+  .sk-auth-heading,
+  .sk-auth-sub {
+    align-self: flex-start;
+  }
 }
 
 .sk-verify-view {
