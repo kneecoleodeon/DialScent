@@ -4458,7 +4458,11 @@ select.resched-select:focus-visible {
     gap: 10px;
   }
 
-  /* Keep Step 1 Continue button always visible on Phone */
+  /* Keep Step 1 Continue button always visible on Phone (and hide inline desktop copy) */
+  .svc-scroll-box .m-btn-primary.svc-right-cta {
+    display: none !important;
+  }
+
   #screen-book-step1 .m-sticky-foot {
     display: block;
     margin-top: 14px;
