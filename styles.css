@@ -1890,15 +1890,22 @@ button, input, select, textarea { font-family: inherit; }
   vertical-align: middle;
 }
 
+body.app-booting .client-sidebar,
+body.app-booting .client-main-area,
+body.app-booting .m-bottom-nav {
+  visibility: hidden !important;
+}
+
 .app-boot-skeleton {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 95;
   background: var(--bg-canvas);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  overflow: hidden;
   transition: opacity 0.2s ease;
 }
 

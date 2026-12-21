@@ -2573,6 +2573,7 @@ function wireCustomFormValidation() {
 }
 
 function hideBootSkeleton() {
+  document.body.classList.remove('app-booting');
   const el = document.getElementById('appBootSkeleton');
   if (!el) return;
   el.classList.add('hidden');
@@ -2581,6 +2582,7 @@ function hideBootSkeleton() {
 }
 
 async function initApp() {
+  const bootStartedAt = Date.now();
   try {
     renderTodayDate();
     wireOtpInputs();
@@ -2636,6 +2638,8 @@ async function initApp() {
     renderAllClientViews();
     showScreen('login');
   } finally {
+    const remaining = Math.max(0, 350 - (Date.now() - bootStartedAt));
+    if (remaining > 0) await new Promise(r => setTimeout(r, remaining));
     hideBootSkeleton();
   }
 }

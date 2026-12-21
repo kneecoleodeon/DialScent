@@ -1723,16 +1723,32 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+function hideOwnerBootSkeleton() {
+  document.body.classList.remove('owner-booting');
+  const el = document.getElementById('ownerBootSkeleton');
+  if (!el) return;
+  el.classList.add('hidden');
+  el.setAttribute('aria-busy', 'false');
+  setTimeout(() => { el.style.display = 'none'; }, 220);
+}
+
 (async function boot() {
-  document.getElementById('topbarDateText').textContent = formatPrettyDate(getManilaNow().isoDate);
-  if (!sb) {
-    showToast('Supabase configuration missing.');
-    return;
+  const bootStartedAt = Date.now();
+  try {
+    document.getElementById('topbarDateText').textContent = formatPrettyDate(getManilaNow().isoDate);
+    if (!sb) {
+      showToast('Supabase configuration missing.');
+      return;
+    }
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      const ok = await verifyOwnerProfileAndEnter(session.user, false);
+      if (ok) return;
+    }
+    switchScreen('login');
+  } finally {
+    const remaining = Math.max(0, 350 - (Date.now() - bootStartedAt));
+    if (remaining > 0) await new Promise(r => setTimeout(r, remaining));
+    hideOwnerBootSkeleton();
   }
-  const { data: { session } } = await sb.auth.getSession();
-  if (session?.user) {
-    const ok = await verifyOwnerProfileAndEnter(session.user, false);
-    if (ok) return;
-  }
-  switchScreen('login');
 })();

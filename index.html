@@ -6,22 +6,41 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
-<body class="auth-mode">
+<body class="auth-mode app-booting">
   <div class="app-backdrop">
     <div class="app-shell">
 
-      <!-- App Boot Skeleton View -->
+      <!-- App Boot / Refresh Full-Page Skeleton View -->
       <div class="app-boot-skeleton" id="appBootSkeleton" aria-live="polite" aria-busy="true" aria-label="Loading DialScent by Auly">
-        <div class="sk-boot-card">
-          <div class="sk-block sk-logo"></div>
-          <div class="sk-block sk-title"></div>
-          <div class="sk-block sk-sub"></div>
-          <div class="sk-block sk-input"></div>
-          <div class="sk-block sk-input"></div>
-          <div class="sk-block sk-input-sm"></div>
-          <div class="sk-block sk-btn"></div>
+        <aside class="dash-sk-sidebar" aria-hidden="true">
+          <div class="sk-block" style="width:154px; height:64px; border-radius:16px; margin:8px auto 14px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:42px; border-radius:12px; margin-top:auto;"></div>
+        </aside>
+        <div class="dash-sk-main" aria-hidden="true">
+          <div class="dash-sk-greet">
+            <div class="sk-block" style="width:44px; height:44px; border-radius:50%; flex-shrink:0;"></div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+              <div class="sk-block" style="width:190px; height:22px; border-radius:8px;"></div>
+              <div class="sk-block" style="width:240px; height:12px; border-radius:6px; max-width:85%;"></div>
+            </div>
+          </div>
+          <div class="dash-sk-top-grid">
+            <div class="sk-block" style="height:185px; border-radius:20px;"></div>
+            <div class="sk-block" style="height:185px; border-radius:20px;"></div>
+          </div>
+          <div class="sk-block" style="width:160px; height:18px; border-radius:7px; margin-top:4px;"></div>
+          <div class="dash-sk-cat-grid">
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+          </div>
         </div>
       </div>
 
@@ -775,6 +794,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>
