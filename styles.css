@@ -2404,7 +2404,7 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   .client-brand-block {
-    padding: 8px 0 18px;
+    padding: 8px 26px 18px;
     border-bottom: 1px solid var(--border-card);
     margin-bottom: 14px;
     display: flex;
@@ -2415,9 +2415,8 @@ button, input, select, textarea { font-family: inherit; }
 
   .sidebar-hide-btn {
     position: absolute;
-    right: 0;
-    left: auto;
-    top: 0;
+    left: 0;
+    top: 6px;
     width: 30px;
     height: 30px;
     border-radius: 9px;
@@ -2456,8 +2455,8 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   .desktop-brand-logo {
-    height: 74px;
-    max-width: 196px;
+    height: 70px;
+    max-width: 164px;
     width: auto;
     display: block;
     object-fit: contain;
