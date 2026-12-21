@@ -584,6 +584,7 @@ function renderDashboard() {
   const activeDay = dayAppts.filter(a => a.status !== 'canceled');
   const pendingDay = dayAppts.filter(a => a.status === 'pending').length;
   const confirmedDay = dayAppts.filter(a => a.status === 'confirmed').length;
+  const completedDay = dayAppts.filter(a => a.status === 'completed').length;
   const allPending = state.appointments.filter(a => a.status === 'pending').length;
 
   const badge = document.getElementById('pendingNavBadge');
@@ -599,8 +600,15 @@ function renderDashboard() {
   const activeServices = state.services.filter(s => s.active).length;
   const availTherapists = state.therapists.filter(t => t.available).length;
 
+  const apptsParts = [];
+  if (pendingDay > 0) apptsParts.push(`${pendingDay} pending`);
+  if (confirmedDay > 0) apptsParts.push(`${confirmedDay} confirmed`);
+  if (completedDay > 0) apptsParts.push(`${completedDay} completed`);
+
   document.getElementById('kpiTotalAppts').textContent = activeDay.length;
-  document.getElementById('kpiApptsFoot').textContent = `${pendingDay} pending · ${confirmedDay} confirmed`;
+  document.getElementById('kpiApptsFoot').textContent = apptsParts.length
+    ? apptsParts.join(' · ')
+    : '0 pending · 0 confirmed';
   document.getElementById('kpiActiveCards').textContent = activeCards;
   document.getElementById('kpiActiveCardsFoot').textContent = `${rewardReady} ready for FREE 30 mins Sauna Bath`;
   document.getElementById('kpiActiveServices').textContent = activeServices;
