@@ -1,17 +1,36 @@
 # DialScent by Auly
 
-Online appointment booking and 10-stamp sauna loyalty web application for DialScent by Auly.
+Online appointment booking and digital loyalty web application for **DialScent by Auly** (Damilag, Manolo Fortich, Bukidnon).
 
-## Folder Structure
-- `index.html` — Client portal entry point
-- `owner/index.html` — Owner portal entry point
-- `src/client/` — Client portal scripts & styles (`app.js`, `styles.css`)
-- `src/owner/` — Owner portal scripts & styles (`app.js`, `styles.css`)
-- `src/config/` — Public client configuration (`supabase-config.js`)
-- `assets/` — Static images & branding assets
-- `_headers` — Security headers for Cloudflare Pages
+## Overview
 
-## Security Notes
-- Never commit `.env` files, API secrets, `service_role` keys, or database backups to this repository.
-- Only public client configuration belongs in `src/config/supabase-config.js`.
-- All data access is enforced server-side via Supabase Row-Level Security (RLS) policies and validated RPC functions.
+DialScent by Auly provides customers with a fast, responsive experience to browse treatments, reserve appointments in real time, and track loyalty rewards from any phone, tablet, or desktop browser.
+
+## Key Features
+
+- **Treatment Menu** — Browse massage services, spa combos, and hotel & home packages with duration options and transparent pricing.
+- **Real-Time Booking** — Select preferred dates, time slots, durations, and available therapists with instant slot validation.
+- **Group & Multi-Service Reservations** — Book for multiple guests or combine different treatments under a single group reference.
+- **Appointment Management** — View upcoming bookings, reschedule pending appointments, or cancel reservations directly from your account.
+- **Digital Loyalty Card** — Track stamps earned from completed visits and unlock rewards automatically.
+- **Responsive Experience** — Designed for seamless use across mobile, tablet, and desktop screens.
+
+## Technology Stack
+
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript
+- **Hosting & Edge Delivery:** Cloudflare Pages
+- **Backend & Authentication:** Managed cloud database and authentication services
+
+## Project Structure
+
+```text
+.
+├── index.html   # Web application entry point
+├── src/         # Application source files (scripts, styles, configuration)
+├── assets/      # Static branding and media assets
+└── _headers     # Deployment response headers
+```
+
+## Copyright
+
+© DialScent by Auly. All rights reserved.
