@@ -742,6 +742,18 @@
         </div>
       </div>
 
+      <!-- Password Reset Complete Sheet -->
+      <div class="m-sheet-backdrop" id="pwdResetCompleteSheet">
+        <div class="m-sheet-card" role="dialog" aria-modal="true" aria-labelledby="pwdResetCompleteTitle" style="text-align:center; padding:26px 22px;">
+          <div style="width:52px; height:52px; border-radius:50%; background:#eef6ec; color:var(--green-primary); display:flex; align-items:center; justify-content:center; margin:0 auto 14px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <strong id="pwdResetCompleteTitle" style="font-size:16px; color:var(--green-deep); display:block; margin-bottom:6px;">Password reset complete</strong>
+          <p style="margin:0 0 18px; font-size:12.5px; color:var(--ink-secondary); line-height:1.45;">Your password has been updated. Please log in with your new password.</p>
+          <button type="button" class="m-btn-primary" onclick="closePwdResetCompleteModal()">Proceed to Login</button>
+        </div>
+      </div>
+
       <!-- Quick Menu Drawer -->
       <div class="m-drawer-backdrop" id="menuDrawer" onclick="if(event.target===this) closeMenuDrawer()">
         <div class="m-drawer-panel">
@@ -763,6 +775,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

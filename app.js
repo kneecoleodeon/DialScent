@@ -78,6 +78,7 @@ const clientState = {
   selectedTimeStart: null,
   pendingVerifyEmail: '',
   pendingVerifyType: 'signup',
+  isPasswordRecovery: false,
   pendingCancelApptId: null,
   pendingReschedApptId: null,
   reschedBookedSlots: [],
@@ -868,6 +869,19 @@ async function handleClientForgotPassword() {
   }
 }
 
+function closePwdResetCompleteModal() {
+  document.getElementById('pwdResetCompleteSheet')?.classList.remove('open');
+  showScreen('login');
+  const loginEmailInp = document.getElementById('loginEmail');
+  const loginPwdInp = document.getElementById('loginPwd');
+  if (loginPwdInp) loginPwdInp.value = '';
+  if (loginEmailInp && loginEmailInp.value.trim()) {
+    loginPwdInp?.focus();
+  } else {
+    loginEmailInp?.focus();
+  }
+}
+
 async function handleUpdatePassword(e) {
   e.preventDefault();
   if (!sb) return;
@@ -876,11 +890,23 @@ async function handleUpdatePassword(e) {
 
   setBtnBusy('saveRecoveryPwdBtn', true, 'Updating...', 'Update password');
   try {
+    const userEmail = clientState.session?.user?.email || (await sb.auth.getUser())?.data?.user?.email || '';
     const { error } = await sb.auth.updateUser({ password });
     if (error) throw error;
-    document.getElementById('resetPwdSheet').classList.remove('open');
+    document.getElementById('resetPwdSheet')?.classList.remove('open');
     document.getElementById('newRecoveryPwd').value = '';
-    showClientToast('Password updated! You are signed in.');
+    clientState.isPasswordRecovery = false;
+    await sb.auth.signOut();
+    clearClientData();
+    if (window.location.hash) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    const loginEmailInp = document.getElementById('loginEmail');
+    const loginPwdInp = document.getElementById('loginPwd');
+    if (userEmail && loginEmailInp) loginEmailInp.value = userEmail;
+    if (loginPwdInp) loginPwdInp.value = '';
+    showScreen('login');
+    document.getElementById('pwdResetCompleteSheet')?.classList.add('open');
   } catch (err) {
     showClientToast(err.message || 'Could not update password.');
   } finally {
@@ -2559,9 +2585,14 @@ async function initApp() {
     renderTodayDate();
     wireOtpInputs();
     wireCustomFormValidation();
+    const hasRecoveryHash = /type=recovery/i.test(window.location.hash || '');
+    if (hasRecoveryHash) clientState.isPasswordRecovery = true;
+
     if (sb) {
       sb.auth.onAuthStateChange((event) => {
         if (event === 'PASSWORD_RECOVERY') {
+          clientState.isPasswordRecovery = true;
+          showScreen('login');
           document.getElementById('resetPwdSheet')?.classList.add('open');
         }
       });
@@ -2569,6 +2600,13 @@ async function initApp() {
 
     await loadPublicCatalog();
     subscribeCatalogRealtime();
+
+    if (hasRecoveryHash || clientState.isPasswordRecovery) {
+      renderAllClientViews();
+      showScreen('login');
+      document.getElementById('resetPwdSheet')?.classList.add('open');
+      return;
+    }
 
     if (sb) {
       try {
