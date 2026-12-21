@@ -25,16 +25,9 @@ DialScent by Auly provides customers with a fast, responsive experience to brows
 
 ```text
 dialscent-app/
-├── admin/           # System Admin portal entry point
-├── owner/           # Staff portal entry point
-├── src/
-│   ├── assets/      # Brand logo and static media
-│   ├── admin/       # Admin portal scripts and styles
-│   ├── client/      # Client portal scripts and styles
-│   ├── owner/       # Staff portal scripts and styles
-│   └── config/      # Client runtime configuration
-├── index.html       # Client portal entry point
-└── _headers         # Cloudflare Pages HTTP headers
+├── index.html   # Web application entry point
+├── src/         # Modular scripts, styles, assets, and configuration
+└── _headers     # Cloudflare Pages response headers
 ```
 
 ## Copyright
