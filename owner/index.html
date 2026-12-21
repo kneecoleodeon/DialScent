@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body class="login-mode">
   <div class="app-shell">
@@ -165,40 +165,40 @@
       <!-- SCREEN 2: DASHBOARD -->
       <section class="screen-view" id="view-dashboard">
         <div class="kpi-grid-3">
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" onclick="switchScreen('appointments')" role="button" tabindex="0">
             <div>
               <div class="kpi-label">Today's Bookings</div>
               <div class="kpi-value" id="kpiTotalAppts">0</div>
               <div class="kpi-foot" id="kpiApptsFoot">0 pending · 0 confirmed</div>
             </div>
             <div class="kpi-icon tint-sage">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" onclick="switchScreen('loyalty')" role="button" tabindex="0">
             <div>
               <div class="kpi-label">Active Loyalty Cards</div>
               <div class="kpi-value" id="kpiActiveCards">0</div>
               <div class="kpi-foot" id="kpiActiveCardsFoot">0 ready for FREE 30 mins Sauna Bath</div>
             </div>
             <div class="kpi-icon tint-blush">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" onclick="switchScreen('services')" role="button" tabindex="0">
             <div>
               <div class="kpi-label">Spa Menu Services</div>
               <div class="kpi-value" id="kpiActiveServices">0</div>
               <div class="kpi-foot" id="kpiTherapistsFoot">0 therapists available</div>
             </div>
             <div class="kpi-icon tint-olive">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
             </div>
           </div>
         </div>
 
         <div class="grid-2-main">
-          <div style="display:flex; flex-direction:column; gap:18px;">
+          <div class="dash-left-col">
             <div class="card">
               <div class="card-header">
                 <div>
@@ -215,7 +215,7 @@
                       <th>Client</th>
                       <th>Service</th>
                       <th>Status</th>
-                      <th>Action</th>
+                      <th style="text-align:right;">Action</th>
                     </tr>
                   </thead>
                   <tbody id="dashboardQueueBody"></tbody>
@@ -224,14 +224,18 @@
             </div>
 
             <div class="card">
-              <div class="card-header" style="margin-bottom:8px;">
-                <h2 class="card-title">Recent Updates</h2>
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Updates</h2>
+                  <div class="card-subtitle">Latest bookings &amp; loyalty activity</div>
+                </div>
+                <button type="button" class="link-action" id="dashMarkAllReadBtn" style="display:none;" onclick="markAllOwnerNotifsRead()">Mark all read</button>
               </div>
               <div id="dashboardAlertList"></div>
             </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:18px;">
+          <div class="dash-right-col">
             <div class="loyalty-hero">
               <div class="loyalty-hero-top">
                 <div class="loyalty-hero-title">Loyalty Summary</div>
@@ -254,8 +258,7 @@
               <div class="loyalty-hero-foot">
                 <span id="dashUnusedCodesFoot">0 unused codes</span>
                 <button class="btn-secondary btn-sm" style="background:#fff; border:none;" onclick="switchScreen('loyalty')">
-                  Manage Loyalty Card
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                  Manage Cards →
                 </button>
               </div>
             </div>
@@ -860,6 +863,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

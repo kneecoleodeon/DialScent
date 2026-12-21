@@ -618,15 +618,36 @@ function renderDashboard() {
 
   document.getElementById('dashboardQueueBody').innerHTML = dayAppts.length ? dayAppts.slice(0, 4).map(a => `
     <tr class="clickable" onclick="openApptInSchedule('${a.id}')">
-      <td class="nowrap"><strong>${escapeHtml(a.time)}</strong></td>
-      <td class="nowrap cell-main">${escapeHtml(a.client)}</td>
-      <td>${escapeHtml(a.service)}</td>
+      <td class="nowrap">
+        <strong>${escapeHtml(a.time)}</strong>
+        ${a.duration ? `<div class="dash-sub-meta">${escapeHtml(a.duration)}</div>` : ''}
+      </td>
+      <td class="nowrap">
+        <div class="cell-main">${escapeHtml(a.client)}</div>
+        ${a.therapist ? `<div class="dash-sub-meta">${escapeHtml(a.therapist)}</div>` : ''}
+      </td>
+      <td>
+        <div class="dash-svc-name">${escapeHtml(a.service)}</div>
+        ${a.bookingCode ? `<div class="dash-sub-meta">${escapeHtml(a.bookingCode)}</div>` : ''}
+      </td>
       <td class="nowrap"><span class="pill ${pillClass(a.status)}">${escapeHtml(a.status)}</span></td>
-      <td class="nowrap" onclick="event.stopPropagation();">${renderQuickActionBtn(a)}</td>
+      <td class="nowrap" style="text-align:right;" onclick="event.stopPropagation();">${renderQuickActionBtn(a)}</td>
     </tr>
-  `).join('') : `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--ink-muted);">No bookings on this day yet.</td></tr>`;
+  `).join('') : `
+    <tr>
+      <td colspan="5">
+        <div class="dash-empty-state">
+          <div class="dash-empty-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="dash-empty-title">No bookings on this day yet</div>
+          <div class="dash-empty-sub">New client appointments will appear here in real time, or add a walk-in booking.</div>
+          <button type="button" class="btn-secondary btn-sm" style="margin-top:6px;" onclick="openBookingModal()">+ Add Booking</button>
+        </div>
+      </td>
+    </tr>`;
 
-  document.getElementById('dashboardAlertList').innerHTML = state.alerts.length ? state.alerts.slice(0, 4).map(al => `
+  document.getElementById('dashboardAlertList').innerHTML = state.alerts.length ? state.alerts.slice(0, 5).map(al => `
     <div class="alert-item">
       <span class="alert-dot" style="background:${escapeHtml(al.color)};"></span>
       <div style="flex:1; min-width:0;">
@@ -635,13 +656,19 @@ function renderDashboard() {
       </div>
       <span class="alert-time">${escapeHtml(al.time)}</span>
     </div>
-  `).join('') : `<div style="padding:14px 0; font-size:12px; color:var(--ink-muted);">No updates yet. New client bookings and card activations will appear here.</div>`;
+  `).join('') : `
+    <div class="dash-empty-state compact">
+      <div class="dash-empty-title">All caught up</div>
+      <div class="dash-empty-sub">New client bookings and loyalty card activations will appear here.</div>
+    </div>`;
 
   // Notification popover
   const unread = state.alerts.filter(a => !a.isRead).length;
   document.getElementById('notifUnreadDot').style.display = unread > 0 ? 'block' : 'none';
   document.getElementById('notifCountPill').textContent = `${unread} new`;
   document.getElementById('notifMarkAllBtn').style.display = unread > 0 ? 'inline-flex' : 'none';
+  const dashMarkBtn = document.getElementById('dashMarkAllReadBtn');
+  if (dashMarkBtn) dashMarkBtn.style.display = unread > 0 ? 'inline-flex' : 'none';
   document.getElementById('notifPopoverList').innerHTML = state.alerts.length ? state.alerts.slice(0, 8).map(al => `
     <div class="alert-item" style="${al.isRead ? 'opacity:0.7;' : ''}">
       <span class="alert-dot" style="background:${escapeHtml(al.color)};"></span>
