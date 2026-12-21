@@ -886,7 +886,7 @@ function renderAppointments() {
     box.innerHTML = `
       <div class="dash-empty-state compact">
         <div class="dash-empty-title">No booking selected</div>
-        <div class="dash-empty-sub">Select an appointment row to view details, assign a therapist, or update status.</div>
+        <div class="dash-empty-sub">Select an appointment row to view details, update status, or credit a stamp.</div>
       </div>`;
     return;
   }
@@ -895,24 +895,44 @@ function renderAppointments() {
   pill.textContent = sel.status;
   pill.className = `pill ${pillClass(sel.status)}`;
 
+  const clientInitial = (sel.client || 'C').trim().charAt(0).toUpperCase();
+  const hasPhone = sel.phone && sel.phone.trim() && sel.phone.trim() !== '—';
+
   box.innerHTML = `
     <div class="insp-hero">
-      <div class="insp-top-meta">
-        <span>${escapeHtml(sel.time)} · ${escapeHtml(sel.duration)}</span>
+      <div class="insp-client-row">
+        <div class="insp-client-left">
+          <div class="insp-avatar" aria-hidden="true">${escapeHtml(clientInitial)}</div>
+          <div style="min-width:0;">
+            <div class="insp-client-name">${escapeHtml(sel.client)}</div>
+            ${hasPhone ? `<div class="insp-client-phone">${escapeHtml(sel.phone)}</div>` : ''}
+          </div>
+        </div>
         <strong class="insp-price">${formatPhp(sel.pricePhp)}</strong>
       </div>
-      <div class="insp-client-name">${escapeHtml(sel.client)}</div>
-      <div class="insp-client-sub">${escapeHtml(sel.phone)} · Stamps: ${escapeHtml(sel.clientStamps)}</div>
-      ${sel.bookingCode ? `<span class="insp-ref-chip">Ref: ${escapeHtml(sel.bookingCode)}</span>` : ''}
-      <div class="insp-service-bar">${escapeHtml(sel.service)}</div>
-    </div>
-
-    <div class="insp-section">
-      <label class="form-label" for="inspTherapistSelect">Assigned Therapist</label>
-      <select class="select-control" id="inspTherapistSelect" style="width:100%;" onchange="reassignTherapist('${sel.id}', this.value)">
-        <option value="" ${!sel.therapistId ? 'selected' : ''}>Assigned at Spa</option>
-        ${state.therapists.map(t => `<option value="${escapeHtml(t.id)}" ${sel.therapistId === t.id ? 'selected' : ''}>${escapeHtml(t.name)} (${escapeHtml(t.shiftLabel)})</option>`).join('')}
-      </select>
+      <div class="insp-kv-list">
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Service</span>
+          <span class="insp-kv-service">${escapeHtml(sel.service)}</span>
+        </div>
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Schedule</span>
+          <span class="insp-kv-val">${escapeHtml(sel.time)} · ${escapeHtml(sel.duration)}</span>
+        </div>
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Therapist</span>
+          <span class="insp-kv-val">${escapeHtml(sel.therapist || 'Assigned at Spa')}</span>
+        </div>
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Loyalty</span>
+          <span class="insp-kv-val">${escapeHtml(sel.clientStamps)} stamps</span>
+        </div>
+        ${sel.bookingCode ? `
+        <div class="insp-kv-row">
+          <span class="insp-kv-label">Reference</span>
+          <code class="insp-ref-chip">${escapeHtml(sel.bookingCode)}</code>
+        </div>` : ''}
+      </div>
     </div>
 
     <div class="insp-section">
@@ -920,7 +940,6 @@ function renderAppointments() {
       <div class="insp-status-grid">
         <button class="btn-secondary btn-sm" onclick="updateApptStatus('${sel.id}', 'confirmed')">Confirm</button>
         <button class="btn-primary btn-sm" onclick="updateApptStatus('${sel.id}', 'completed')">Complete</button>
-        <button class="btn-danger-soft btn-sm" onclick="updateApptStatus('${sel.id}', 'canceled')">Cancel</button>
       </div>
     </div>
 
