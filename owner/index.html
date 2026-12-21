@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body class="login-mode owner-booting">
   <!-- Full-Page Boot / Refresh Skeleton View -->
@@ -899,11 +899,22 @@
       <div class="form-grid">
         <div class="form-field full">
           <label class="form-label" for="absenceDateInput">Absent Date</label>
-          <input class="input-control" id="absenceDateInput" type="date" />
+          <input class="input-control" id="absenceDateInput" type="date" onchange="refreshAbsenceConflictPreview()" />
         </div>
         <div class="form-field full">
           <label class="form-label" for="absenceReasonInput">Reason (optional)</label>
           <input class="input-control" id="absenceReasonInput" placeholder="e.g., Day off, Sick leave (optional)" />
+        </div>
+        <div class="form-field full" id="absenceConflictBox" style="display:none;">
+          <div class="absence-conflict-box">
+            <div class="absence-conflict-title" id="absenceConflictTitle"></div>
+            <div class="absence-conflict-list" id="absenceConflictList"></div>
+            <label class="absence-reassign-label">
+              <input type="checkbox" id="absenceAutoReassignCheck" checked style="accent-color:var(--green-primary); width:15px; height:15px; flex-shrink:0;" />
+              <span>Auto-reassign to an available therapist &amp; notify affected clients</span>
+            </label>
+            <div class="absence-conflict-hint">Affected clients will receive a notification saying this therapist is not available (with their reassigned therapist, or a prompt to reschedule if no other therapist is free).</div>
+          </div>
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
@@ -975,6 +986,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

@@ -408,6 +408,7 @@ async function loadAllFromSupabase() {
       therapistId: a.therapist_id || null,
       therapist: a.therapist_name || 'Assigned at Spa',
       date: a.appointment_date,
+      startTimeHHMM: String(a.start_time || '').slice(0, 5),
       time: pgToTime(a.start_time),
       status: a.status,
       stamped: Boolean(a.stamp_credited),
@@ -1400,6 +1401,37 @@ async function confirmDeleteTherapist() {
   showToast('Therapist deleted.');
 }
 
+function getAffectedBookingsForAbsence(therapistId, dateStr) {
+  if (!therapistId || !dateStr) return [];
+  return state.appointments.filter(
+    a => a.therapistId === therapistId && a.date === dateStr && (a.status === 'pending' || a.status === 'confirmed')
+  );
+}
+
+function refreshAbsenceConflictPreview() {
+  const box = document.getElementById('absenceConflictBox');
+  const titleEl = document.getElementById('absenceConflictTitle');
+  const listEl = document.getElementById('absenceConflictList');
+  const dateStr = document.getElementById('absenceDateInput')?.value || '';
+  if (!box || !titleEl || !listEl) return;
+
+  const affected = getAffectedBookingsForAbsence(state.absenceTherapistId, dateStr);
+  if (!affected.length) {
+    box.style.display = 'none';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  titleEl.textContent = `${affected.length} existing booking${affected.length === 1 ? '' : 's'} affected on ${formatShortDate(dateStr)}`;
+  listEl.innerHTML = affected.map(a => `
+    <div class="absence-conflict-row">
+      <span><strong>${escapeHtml(a.time)}</strong> · ${escapeHtml(a.client)}</span>
+      <span class="pill ${pillClass(a.status)}">${escapeHtml(a.status)}</span>
+    </div>
+  `).join('');
+  box.style.display = 'block';
+}
+
 function openTherapistAbsenceModal(therapistId) {
   const t = state.therapists.find(item => item.id === therapistId);
   if (!t) return;
@@ -1410,6 +1442,9 @@ function openTherapistAbsenceModal(therapistId) {
   dateInput.min = todayIso;
   dateInput.value = state.selectedDate >= todayIso ? state.selectedDate : todayIso;
   document.getElementById('absenceReasonInput').value = '';
+  const reassignCheck = document.getElementById('absenceAutoReassignCheck');
+  if (reassignCheck) reassignCheck.checked = true;
+  refreshAbsenceConflictPreview();
   document.getElementById('therapistAbsenceModal').classList.add('open');
 }
 
@@ -1420,21 +1455,92 @@ function closeTherapistAbsenceModal() {
 
 async function saveTherapistAbsence() {
   if (!state.absenceTherapistId) return;
+  const therapistId = state.absenceTherapistId;
   const absent_date = document.getElementById('absenceDateInput').value;
   const reason = document.getElementById('absenceReasonInput').value.trim() || null;
+  const shouldReassign = Boolean(document.getElementById('absenceAutoReassignCheck')?.checked);
   if (!absent_date) return showToast('Select a date.');
 
-  const t = state.therapists.find(item => item.id === state.absenceTherapistId);
+  const t = state.therapists.find(item => item.id === therapistId);
+  const absentName = t ? t.name : 'Your therapist';
+  const affected = getAffectedBookingsForAbsence(therapistId, absent_date);
+
   const { error } = await sb
     .from('therapist_absences')
     .upsert(
-      { therapist_id: state.absenceTherapistId, absent_date, reason },
+      { therapist_id: therapistId, absent_date, reason },
       { onConflict: 'therapist_id,absent_date' }
     );
   if (error) return showToast(error.message);
+
+  let reassignedCount = 0;
+  let notifiedCount = 0;
+  const reservedSlots = new Set();
+  const dateLabel = formatShortDate(absent_date);
+
+  for (const appt of affected) {
+    let alt = null;
+    if (shouldReassign) {
+      alt = state.therapists.find(cand => {
+        if (cand.id === therapistId || !cand.available) return false;
+        const candAbsent = state.therapistAbsences.some(
+          ab => ab.therapist_id === cand.id && ab.absent_date === absent_date
+        );
+        if (candAbsent) return false;
+        if (!(cand.workStart <= appt.startTimeHHMM && cand.workEnd > appt.startTimeHHMM)) return false;
+        const slotKey = `${cand.id}|${appt.startTimeHHMM}`;
+        if (reservedSlots.has(slotKey)) return false;
+        const alreadyBooked = state.appointments.some(
+          other => other.id !== appt.id &&
+            other.therapistId === cand.id &&
+            other.date === absent_date &&
+            other.startTimeHHMM === appt.startTimeHHMM &&
+            other.status !== 'canceled'
+        );
+        return !alreadyBooked;
+      }) || null;
+    }
+
+    if (alt) {
+      const { error: updErr } = await sb
+        .from('appointments')
+        .update({ therapist_id: alt.id, therapist_name: alt.name })
+        .eq('id', appt.id);
+      if (!updErr) {
+        reservedSlots.add(`${alt.id}|${appt.startTimeHHMM}`);
+        reassignedCount += 1;
+        if (appt.clientId) {
+          const { error: notifErr } = await sb.from('notifications').insert({
+            user_id: appt.clientId,
+            title: `Therapist Update (${appt.bookingCode || 'Booking'})`,
+            detail: `${absentName} is not available on ${dateLabel}. Your ${appt.service} at ${appt.time} has been reassigned to ${alt.name}. You may also reschedule anytime in My Appointments.`,
+            accent_color: '#a31f74'
+          });
+          if (!notifErr) notifiedCount += 1;
+        }
+        continue;
+      }
+    }
+
+    if (appt.clientId) {
+      const { error: notifErr } = await sb.from('notifications').insert({
+        user_id: appt.clientId,
+        title: `Therapist Unavailable (${appt.bookingCode || 'Booking'})`,
+        detail: `${absentName} is not available on ${dateLabel} for your ${appt.service} at ${appt.time}. Please reschedule or choose another therapist in My Appointments.`,
+        accent_color: '#9c2b38'
+      });
+      if (!notifErr) notifiedCount += 1;
+    }
+  }
+
   closeTherapistAbsenceModal();
   await loadAllFromSupabase();
-  showToast(`Marked ${t ? t.name : 'therapist'} absent on ${formatShortDate(absent_date)}.`);
+
+  if (affected.length) {
+    showToast(`Marked ${absentName} absent on ${dateLabel}. Reassigned ${reassignedCount}, notified ${notifiedCount} client${notifiedCount === 1 ? '' : 's'}.`);
+  } else {
+    showToast(`Marked ${absentName} absent on ${dateLabel}.`);
+  }
 }
 
 async function removeTherapistAbsence(absenceId) {
