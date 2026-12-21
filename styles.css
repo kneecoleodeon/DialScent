@@ -3019,7 +3019,7 @@ select.resched-select:focus-visible {
     }
 
     .auth-form-panel {
-      padding: 34px 38px;
+      padding: 28px 36px;
       display: flex;
       flex-direction: column;
       justify-content: center;
