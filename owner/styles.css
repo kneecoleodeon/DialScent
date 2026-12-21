@@ -2456,21 +2456,22 @@ body.login-mode #view-login {
 }
 
 .login-brand-logo-card {
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 20px;
-  padding: 14px 22px;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 26px rgba(20, 42, 24, 0.18);
-  margin-bottom: 28px;
+  box-shadow: none;
+  margin-bottom: 24px;
 }
 
 .login-logo-img {
-  height: 76px;
+  height: 84px;
   width: auto;
   display: block;
   object-fit: contain;
+  filter: drop-shadow(0 2px 12px rgba(255, 255, 255, 0.35));
 }
 
 .login-brand-title {
