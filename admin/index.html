@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DialScent by Auly — Admin Portal</title>
+  <link rel="icon" href="../src/assets/dialscent-logo.png?v=4" type="image/png" />
+  <link rel="stylesheet" href="../src/owner/styles.css?v=36" />
+  <link rel="stylesheet" href="../src/admin/styles.css?v=1" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body class="login-mode owner-booting">
+  <!-- Exact Tab-Specific Boot Skeleton -->
+  <div class="owner-boot-skeleton" id="adminBootSkeleton" aria-live="polite" aria-busy="true" aria-label="Loading Admin Portal">
+    <aside class="owner-sk-sidebar" aria-hidden="true">
+      <div class="owner-sk-block" style="width:154px; height:64px; border-radius:16px; margin:8px auto 14px;"></div>
+      <div class="owner-sk-block" style="width:72px; height:10px; border-radius:5px; margin:4px 0 4px 10px;"></div>
+      <div class="owner-sk-nav" data-sk-nav="overview"><span class="owner-sk-block osk-ico"></span><span class="owner-sk-block osk-lbl" style="width:68%;"></span></div>
+      <div class="owner-sk-nav" data-sk-nav="owners"><span class="owner-sk-block osk-ico"></span><span class="owner-sk-block osk-lbl" style="width:74%;"></span></div>
+      <div class="owner-sk-nav" data-sk-nav="clients"><span class="owner-sk-block osk-ico"></span><span class="owner-sk-block osk-lbl" style="width:72%;"></span></div>
+      <div class="owner-sk-nav" data-sk-nav="security"><span class="owner-sk-block osk-ico"></span><span class="owner-sk-block osk-lbl" style="width:78%;"></span></div>
+      <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
+        <div class="owner-sk-card" style="padding:10px 12px; display:flex; align-items:center; gap:10px;">
+          <span class="owner-sk-block" style="width:32px; height:32px; border-radius:50%; flex-shrink:0;"></span>
+          <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+            <span class="owner-sk-block" style="width:76%; height:11px; border-radius:5px;"></span>
+            <span class="owner-sk-block" style="width:52%; height:9px; border-radius:5px;"></span>
+          </div>
+        </div>
+        <div class="owner-sk-block" style="width:100%; height:38px; border-radius:12px;"></div>
+      </div>
+    </aside>
+    <div class="owner-sk-main" aria-hidden="true">
+      <div class="owner-sk-topbar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="owner-sk-block" style="width:52px; height:52px; border-radius:15px; flex-shrink:0;"></div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="owner-sk-block" style="width:220px; height:24px; border-radius:8px;"></div>
+            <div class="owner-sk-block" style="width:180px; height:12px; border-radius:6px;"></div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="owner-sk-block" style="width:108px; height:16px; border-radius:6px;"></div>
+          <div class="owner-sk-block" style="width:146px; height:38px; border-radius:999px;"></div>
+        </div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <div class="owner-sk-view" data-sk-view="overview">
+        <div class="owner-sk-kpis">
+          <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
+          <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
+          <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
+          <div class="owner-sk-block" style="height:108px; border-radius:18px;"></div>
+        </div>
+        <div class="owner-sk-two-col">
+          <div class="owner-sk-block" style="height:260px; border-radius:18px;"></div>
+          <div class="owner-sk-block" style="height:260px; border-radius:18px;"></div>
+        </div>
+      </div>
+
+      <!-- OWNERS -->
+      <div class="owner-sk-view" data-sk-view="owners">
+        <div class="owner-sk-block" style="height:340px; border-radius:18px;"></div>
+      </div>
+
+      <!-- CLIENTS -->
+      <div class="owner-sk-view" data-sk-view="clients">
+        <div class="owner-sk-block" style="height:340px; border-radius:18px;"></div>
+      </div>
+
+      <!-- SECURITY -->
+      <div class="owner-sk-view" data-sk-view="security">
+        <div class="owner-sk-two-col">
+          <div class="owner-sk-block" style="height:300px; border-radius:18px;"></div>
+          <div class="owner-sk-block" style="height:300px; border-radius:18px;"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN LOGIN -->
+      <div class="owner-sk-view owner-sk-login-view" data-sk-view="login">
+        <div class="owner-sk-login-card">
+          <div class="owner-sk-login-brand">
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <span class="owner-sk-block owner-sk-dark" style="width:180px; height:70px; border-radius:18px;"></span>
+              <span class="owner-sk-block owner-sk-dark" style="width:84%; height:26px; border-radius:8px;"></span>
+              <span class="owner-sk-block owner-sk-dark" style="width:68%; height:26px; border-radius:8px;"></span>
+              <span class="owner-sk-block owner-sk-dark" style="width:92%; height:12px; border-radius:6px;"></span>
+            </div>
+            <span class="owner-sk-block owner-sk-dark" style="width:54%; height:10px; border-radius:5px;"></span>
+          </div>
+          <div class="owner-sk-login-form">
+            <div class="owner-sk-login-mobile-logo"><span class="owner-sk-block" style="width:168px; height:64px; border-radius:16px;"></span></div>
+            <span class="owner-sk-block owner-sk-login-badge" style="width:104px; height:24px; border-radius:999px;"></span>
+            <span class="owner-sk-block owner-sk-login-heading" style="width:190px; height:30px; border-radius:8px;"></span>
+            <span class="owner-sk-block owner-sk-login-sub" style="width:240px; max-width:90%; height:12px; border-radius:6px;"></span>
+            <span class="owner-sk-block" style="width:100%; height:44px; border-radius:12px; margin-top:10px;"></span>
+            <span class="owner-sk-block" style="width:100%; height:44px; border-radius:12px;"></span>
+            <span class="owner-sk-block" style="width:100%; height:46px; border-radius:14px; margin-top:6px;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var allowed = ['overview', 'owners', 'clients', 'security'];
+        var s = sessionStorage.getItem('ds_admin_last_screen') || '';
+        var hasToken = false;
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && /^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) {
+              hasToken = true;
+              break;
+            }
+          }
+        } catch (e2) {}
+        var tab = 'overview';
+        if (s === 'login' || (!hasToken && !s)) tab = 'login';
+        else if (allowed.indexOf(s) >= 0) tab = s;
+        var el = document.getElementById('adminBootSkeleton');
+        if (el) el.dataset.skTab = tab;
+      } catch (e) {}
+    })();
+  </script>
+
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-block">
+          <a href="#overview" class="brand-wordmark" data-nav="overview">
+            <img src="../src/assets/dialscent-logo.png?v=4" alt="DialScent by Auly" class="sidebar-brand-logo" />
+          </a>
+          <button type="button" class="sidebar-hide-btn" id="sidebarHideBtn" onclick="toggleSidebar()" title="Hide sidebar" aria-label="Hide sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+        </div>
+
+        <nav class="nav-group" id="sidebarNav">
+          <div class="nav-section-label">Administration</div>
+          <button class="nav-item active" data-screen="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            System Overview
+          </button>
+          <button class="nav-item" data-screen="owners">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5.5 3.8 10 9 11 5.2-1 9-5.5 9-11V7l-9-5Z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16.5a4 4 0 0 1 7 0"/></svg>
+            Owner Accounts
+          </button>
+          <button class="nav-item" data-screen="clients">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Client Accounts
+          </button>
+          <button class="nav-item" data-screen="security">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Audit &amp; Security
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="avatar-circle admin-avatar" id="sidebarAdminInitial">A</div>
+          <div style="min-width:0;">
+            <div class="user-name" id="sidebarAdminName">System Admin</div>
+            <div class="user-role">System Administrator</div>
+          </div>
+        </div>
+        <button class="btn-logout-sidebar" onclick="openLogoutModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Log out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-area">
+      <!-- Top Utility Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn sidebar-toggle-btn" id="sidebarOpenBtn" onclick="toggleSidebar()" title="Show sidebar" aria-expanded="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+          <div class="brand-emblem-wrap" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 36 36" fill="none">
+              <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
+              <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
+              <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
+            </svg>
+          </div>
+          <div class="page-title-wrap">
+            <h1 class="page-title" id="pageTitle">System <span class="accent">Overview</span></h1>
+            <div class="page-subtitle" id="pageSubtitle">Account provisioning &amp; platform health</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="date-label" id="topbarDateText"></div>
+          <a class="quick-link-pill" href="../owner/" target="_blank" rel="noopener noreferrer">Owner Portal ↗</a>
+          <a class="quick-link-pill" href="../index.html" target="_blank" rel="noopener noreferrer">Client App ↗</a>
+          <button class="btn-primary-pill" onclick="openOwnerModal()">+ Create Owner</button>
+        </div>
+      </header>
+
+      <!-- SCREEN 1: ADMIN LOGIN -->
+      <section class="screen-view active" id="view-login">
+        <div class="login-wrapper">
+          <div class="login-status-banner" id="logoutSuccessBanner">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            You have been logged out securely.
+          </div>
+
+          <div class="login-split-card">
+            <div class="login-brand-panel">
+              <div>
+                <div class="login-brand-logo-card">
+                  <img src="../src/assets/dialscent-logo.png?v=4" alt="DialScent by Auly" class="login-logo-img" />
+                </div>
+                <h2 class="login-brand-title">Central control for DialScent.</h2>
+                <p class="login-brand-desc">Provision Owner accounts, manage client access, monitor platform health, and oversee system security in one place.</p>
+                <div class="login-feature-list">
+                  <div class="login-feature-item">
+                    <span class="login-feature-ico">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5.5 3.8 10 9 11 5.2-1 9-5.5 9-11V7l-9-5Z"/></svg>
+                    </span>
+                    <span>Create &amp; manage spa Owner accounts securely</span>
+                  </div>
+                  <div class="login-feature-item">
+                    <span class="login-feature-ico">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </span>
+                    <span>Client directory &amp; account lifecycle control</span>
+                  </div>
+                  <div class="login-feature-item">
+                    <span class="login-feature-ico">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </span>
+                    <span>Live database health &amp; audit trail visibility</span>
+                  </div>
+                </div>
+              </div>
+              <div class="login-brand-foot">DialScent by Auly · System Administration</div>
+            </div>
+
+            <div class="login-form-panel">
+              <div class="login-mobile-logo">
+                <img src="../src/assets/dialscent-logo.png?v=4" alt="DialScent by Auly" />
+              </div>
+              <div class="login-badge-row">
+                <span class="login-portal-pill admin-pill">System Admin</span>
+              </div>
+              <h1 class="login-heading">Admin Portal</h1>
+              <p class="login-sub">Sign in with your System Administrator account</p>
+
+              <form onsubmit="handleAdminSignIn(event)" autocomplete="on">
+                <div class="login-field">
+                  <label class="login-field-label" for="loginEmail">Admin Email</label>
+                  <div class="login-input-wrap">
+                    <span class="login-input-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                    <input id="loginEmail" type="email" autocomplete="email" placeholder="admin@yourdomain.com" required />
+                  </div>
+                </div>
+
+                <div class="login-field">
+                  <label class="login-field-label" for="loginPassword">Password</label>
+                  <div class="login-input-wrap">
+                    <span class="login-input-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                    <button type="button" class="login-eye-btn" onclick="toggleInputVisibility('loginPassword', this)" aria-label="Show password">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="turnstile-wrap"><div id="cfTurnstileAdminLogin"></div></div>
+
+                <button type="submit" class="login-submit-btn" id="loginSubmitBtn">Log in</button>
+              </form>
+
+              <div class="login-foot-note">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Restricted to authorized System Administrators
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: SYSTEM OVERVIEW -->
+      <section class="screen-view" id="view-overview">
+        <div class="kpi-grid-4">
+          <div class="kpi-card kpi-clickable card-sage" onclick="switchScreen('owners')" role="button" tabindex="0">
+            <div class="kpi-head">
+              <div class="kpi-head-left">
+                <div class="kpi-icon-badge badge-sage">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5.5 3.8 10 9 11 5.2-1 9-5.5 9-11V7l-9-5Z"/></svg>
+                </div>
+                <div class="kpi-label">Owner Accounts</div>
+              </div>
+            </div>
+            <div class="kpi-body">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiOwners">0</span>
+                <span class="kpi-unit">active</span>
+              </div>
+            </div>
+            <div class="kpi-foot-link">Manage owners →</div>
+          </div>
+
+          <div class="kpi-card kpi-clickable card-blush" onclick="switchScreen('clients')" role="button" tabindex="0">
+            <div class="kpi-head">
+              <div class="kpi-head-left">
+                <div class="kpi-icon-badge badge-blush">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </div>
+                <div class="kpi-label">Client Accounts</div>
+              </div>
+            </div>
+            <div class="kpi-body">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiClients">0</span>
+                <span class="kpi-unit">registered</span>
+              </div>
+            </div>
+            <div class="kpi-foot-link">View clients →</div>
+          </div>
+
+          <div class="kpi-card card-mint">
+            <div class="kpi-head">
+              <div class="kpi-head-left">
+                <div class="kpi-icon-badge badge-mint">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div class="kpi-label">Total Bookings</div>
+              </div>
+            </div>
+            <div class="kpi-body">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiBookings">0</span>
+                <span class="kpi-unit">records</span>
+              </div>
+            </div>
+            <div class="kpi-foot-meta" id="kpiBookingsMeta">0 pending · 0 confirmed</div>
+          </div>
+
+          <div class="kpi-card card-olive">
+            <div class="kpi-head">
+              <div class="kpi-head-left">
+                <div class="kpi-icon-badge badge-olive">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+                </div>
+                <div class="kpi-label">Catalog &amp; Staff</div>
+              </div>
+            </div>
+            <div class="kpi-body">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiServices">0</span>
+                <span class="kpi-unit">services</span>
+              </div>
+            </div>
+            <div class="kpi-foot-meta" id="kpiTherapistsMeta">0 therapists active</div>
+          </div>
+        </div>
+
+        <div class="admin-two-col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Quick Actions</h2>
+                <div class="card-subtitle">Common administrative tasks</div>
+              </div>
+            </div>
+            <div class="admin-quick-actions">
+              <button type="button" class="admin-action-tile primary" onclick="openOwnerModal()">
+                <div class="admin-action-title">+ Create Owner Account</div>
+                <div class="admin-action-sub">Provision a verified login for the spa owner</div>
+              </button>
+              <a class="admin-action-tile" href="../owner/" target="_blank" rel="noopener noreferrer">
+                <div class="admin-action-title">Open Owner Portal ↗</div>
+                <div class="admin-action-sub">Preview daily bookings &amp; spa operations</div>
+              </a>
+              <a class="admin-action-tile" href="../index.html" target="_blank" rel="noopener noreferrer">
+                <div class="admin-action-title">Open Client Portal ↗</div>
+                <div class="admin-action-sub">Preview the live customer booking flow</div>
+              </a>
+              <button type="button" class="admin-action-tile" onclick="loadAdminData(true)">
+                <div class="admin-action-title">Refresh Live Metrics</div>
+                <div class="admin-action-sub">Sync accounts, bookings &amp; table counts</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">System Health &amp; Security</h2>
+                <div class="card-subtitle">Live database snapshot &amp; active protections</div>
+              </div>
+              <span class="pill pill-confirmed">Healthy</span>
+            </div>
+            <div class="admin-health-grid" id="adminHealthGrid"></div>
+            <div class="admin-sec-pills">
+              <span class="pill pill-sage">RLS Enabled (10/10)</span>
+              <span class="pill pill-sage">Turnstile Wired</span>
+              <span class="pill pill-sage">Strict CSP &amp; HSTS</span>
+              <span class="pill pill-magenta">Admin-Gated RPCs</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: OWNER ACCOUNTS -->
+      <section class="screen-view" id="view-owners">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Owner Accounts</h2>
+              <div class="card-subtitle">Create, edit, reset passwords, or remove spa Owner accounts</div>
+            </div>
+            <button type="button" class="btn-primary-pill" onclick="openOwnerModal()">+ Create Owner Account</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Role</th>
+                  <th>Created</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ownersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: CLIENT ACCOUNTS -->
+      <section class="screen-view" id="view-clients">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Client Accounts</h2>
+              <div class="card-subtitle">Search registered customers and manage accounts</div>
+            </div>
+            <input type="search" id="clientSearchInput" class="admin-search-input" placeholder="Search name, email, or phone..." oninput="renderClientsTable()" />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Bookings</th>
+                  <th>Loyalty Card</th>
+                  <th>Joined</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="clientsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: AUDIT & SECURITY -->
+      <section class="screen-view" id="view-security">
+        <div class="admin-two-col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Admin Account Security</h2>
+                <div class="card-subtitle">Update your System Administrator password</div>
+              </div>
+              <span class="pill pill-magenta">Admin</span>
+            </div>
+            <form onsubmit="changeAdminPassword(event)" class="admin-form-stack">
+              <div class="form-group">
+                <label class="form-label" for="adminNewPwd">New Password</label>
+                <input class="form-control" id="adminNewPwd" type="password" minlength="8" placeholder="At least 8 characters" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="adminConfirmPwd">Confirm Password</label>
+                <input class="form-control" id="adminConfirmPwd" type="password" minlength="8" placeholder="Re-enter new password" required />
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+                <button type="submit" class="btn-primary-pill" id="adminPwdSaveBtn">Update Password</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Security Posture Summary</h2>
+                <div class="card-subtitle">Controls active across DialScent</div>
+              </div>
+            </div>
+            <ul class="admin-sec-list">
+              <li><strong>Role Isolation:</strong> Only System Admins can create, edit, reset, or remove Owner accounts via protected RPCs.</li>
+              <li><strong>Database Protection:</strong> Row-Level Security is enforced on all 10 tables with zero anonymous write grants.</li>
+              <li><strong>Booking Integrity:</strong> Direct client edits to appointments are blocked; rate limits prevent slot flooding.</li>
+              <li><strong>Edge &amp; Bot Defense:</strong> Cloudflare Turnstile, strict CSP, HSTS, and <code>X-Frame-Options: DENY</code> are active.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Recent Loyalty &amp; System Audit Log</h2>
+              <div class="card-subtitle">Latest immutable verification events</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Client</th>
+                  <th>Activity</th>
+                  <th>Stamps After</th>
+                  <th>Verified By</th>
+                </tr>
+              </thead>
+              <tbody id="adminAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create / Edit Owner Modal -->
+  <div class="modal-backdrop" id="ownerModal" onclick="if(event.target===this) closeOwnerModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="ownerModalTitle">Create Owner Account</h3>
+        <button type="button" class="icon-btn" onclick="closeOwnerModal()" aria-label="Close">×</button>
+      </div>
+      <form onsubmit="saveOwnerAccount(event)">
+        <div class="form-group">
+          <label class="form-label" for="ownerNameInput">Full Name</label>
+          <input class="form-control" id="ownerNameInput" type="text" placeholder="e.g. Auly Santos" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ownerEmailInput">Email Address</label>
+          <input class="form-control" id="ownerEmailInput" type="email" placeholder="owner@dialscent.ph" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ownerPhoneInput">Mobile Number (Optional)</label>
+          <input class="form-control" id="ownerPhoneInput" type="tel" placeholder="09XX XXX XXXX" oninput="this.value=formatPhPhone(this.value)" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="ownerPwdLabel" for="ownerPwdInput">Password</label>
+          <div class="admin-pwd-row">
+            <input class="form-control" id="ownerPwdInput" type="password" placeholder="At least 8 characters" />
+            <button type="button" class="btn-outline" onclick="toggleInputVisibility('ownerPwdInput', this)">Show</button>
+            <button type="button" class="btn-outline" onclick="fillGeneratedPassword('ownerPwdInput')">Generate</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="closeOwnerModal()">Cancel</button>
+          <button type="submit" class="btn-primary-pill" id="ownerSaveBtn">Create Owner</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Owner Password Modal -->
+  <div class="modal-backdrop" id="resetPwdModal" onclick="if(event.target===this) closeResetPwdModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Reset Owner Password</h3>
+        <button type="button" class="icon-btn" onclick="closeResetPwdModal()" aria-label="Close">×</button>
+      </div>
+      <p class="modal-desc" id="resetPwdDesc" style="margin:0 0 14px; font-size:13px; color:var(--ink-secondary);"></p>
+      <form onsubmit="submitResetOwnerPwd(event)">
+        <div class="form-group">
+          <label class="form-label" for="resetOwnerPwdInput">New Password</label>
+          <div class="admin-pwd-row">
+            <input class="form-control" id="resetOwnerPwdInput" type="password" minlength="8" placeholder="At least 8 characters" required />
+            <button type="button" class="btn-outline" onclick="toggleInputVisibility('resetOwnerPwdInput', this)">Show</button>
+            <button type="button" class="btn-outline" onclick="fillGeneratedPassword('resetOwnerPwdInput')">Generate</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="closeResetPwdModal()">Cancel</button>
+          <button type="submit" class="btn-primary-pill" id="resetOwnerPwdBtn">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Account Modal -->
+  <div class="modal-backdrop" id="deleteModal" onclick="if(event.target===this) closeDeleteModal()">
+    <div class="logout-modal-card">
+      <div class="logout-modal-title" id="deleteModalTitle">Delete Account?</div>
+      <p class="logout-modal-desc" id="deleteModalDesc">This action cannot be undone.</p>
+      <div class="logout-modal-actions">
+        <button type="button" class="btn-logout-cancel" onclick="closeDeleteModal()">Cancel</button>
+        <button type="button" class="btn-logout-confirm" id="deleteConfirmBtn" onclick="confirmDeleteAccount()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal-backdrop" id="logoutModal" onclick="if(event.target===this) closeLogoutModal()">
+    <div class="logout-modal-card">
+      <div class="logout-modal-title">Log out of Admin Portal?</div>
+      <p class="logout-modal-desc">You will need your System Administrator credentials to sign back in.</p>
+      <div class="logout-modal-actions">
+        <button type="button" class="btn-logout-cancel" onclick="closeLogoutModal()">Stay</button>
+        <button type="button" class="btn-logout-confirm" onclick="confirmAdminLogout()">Log out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="adminToast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="../src/config/supabase-config.js?v=3"></script>
+  <script src="../src/admin/app.js?v=1"></script>
+</body>
+</html>
