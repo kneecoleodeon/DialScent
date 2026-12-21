@@ -1,11 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Poppins:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg-canvas: #f8f9f4;
+  --bg-canvas: #f6f8f3;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3f5ef;
-  --border-card: #eaede5;
-  --border-strong: #d5dcd0;
+  --bg-subtle: #f1f4ed;
+  --border-card: #e7ece1;
+  --border-strong: #d0d8ca;
 
   --green-primary: #3f6b47;
   --green-hover: #33583a;
@@ -34,8 +34,8 @@
 
   --radius-card: 20px;
   --radius-pill: 999px;
-  --shadow-card: 0 3px 16px rgba(47, 82, 55, 0.035);
-  --shadow-float: 0 12px 32px rgba(47, 82, 55, 0.10);
+  --shadow-card: 0 1px 2px rgba(24, 38, 28, 0.03), 0 8px 24px rgba(47, 82, 55, 0.045);
+  --shadow-float: 0 14px 36px rgba(47, 82, 55, 0.12);
 
   --font-serif: 'Playfair Display', Georgia, serif;
   --font-sans: 'Poppins', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -205,6 +205,16 @@ body.sidebar-hidden #sidebarOpenBtn {
   background: var(--green-sage);
   color: var(--green-deep);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--green-primary);
+}
+
+.nav-item:focus-visible,
+.sidebar-hide-btn:focus-visible,
+.logout-btn:focus-visible,
+.cal-nav-btn:focus-visible,
+.cal-day:focus-visible {
+  outline: 2px solid var(--green-primary);
+  outline-offset: 2px;
 }
 
 .nav-badge {
@@ -229,7 +239,10 @@ body.sidebar-hidden #sidebarOpenBtn {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-card);
 }
 
 .owner-avatar {
@@ -711,6 +724,8 @@ body.sidebar-hidden #sidebarOpenBtn {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f3ec;
   margin-bottom: 14px;
 }
 
@@ -1010,11 +1025,13 @@ body.sidebar-hidden #sidebarOpenBtn {
   color: var(--ink-primary);
   font-size: 12px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .cal-day:hover:not(.empty-day) {
@@ -1035,6 +1052,7 @@ body.sidebar-hidden #sidebarOpenBtn {
   background: var(--green-primary);
   color: #ffffff;
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(63, 107, 71, 0.25);
 }
 
 .cal-day-dot,
@@ -1079,11 +1097,12 @@ body.sidebar-hidden #sidebarOpenBtn {
 
 /* Signature Green 10-Stamp Loyalty Card */
 .loyalty-hero {
-  background: radial-gradient(circle at 92% 18%, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 38%, transparent 62%),
-              linear-gradient(135deg, #3f6b47 0%, #345c3b 100%);
-  border-radius: 18px;
-  padding: 18px 20px;
+  background: radial-gradient(circle at 92% 18%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 38%, transparent 62%),
+              linear-gradient(135deg, #3f6b47 0%, #2f5336 100%);
+  border-radius: 20px;
+  padding: 20px 22px;
   color: #ffffff;
+  box-shadow: 0 12px 28px rgba(47, 82, 55, 0.16);
 }
 
 .loyalty-hero-top {
@@ -1152,6 +1171,7 @@ table.data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 table.data-table th {
@@ -1159,9 +1179,9 @@ table.data-table th {
   font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
-  background: #fafbf8;
+  background: #f8faf5;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border-card);
   white-space: nowrap;
@@ -1172,9 +1192,13 @@ table.data-table thead th:last-child { border-top-right-radius: 10px; border-bot
 
 table.data-table td {
   padding: 12px;
-  border-bottom: 1px solid #f1f4ed;
+  border-bottom: 1px solid #f0f3ec;
   vertical-align: middle;
   color: var(--ink-primary);
+}
+
+table.data-table tbody tr {
+  transition: background 0.14s ease;
 }
 
 table.data-table tbody tr:last-child td { border-bottom: none; }
@@ -1805,15 +1829,17 @@ body.login-mode .main-area {
 
 .loyalty-metric-box {
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  padding: 11px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  border-radius: 14px;
+  padding: 12px 8px;
   text-align: center;
 }
 
 .loyalty-metric-box strong {
   display: block;
-  font-size: 20px;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
   color: #ffffff;
 }
