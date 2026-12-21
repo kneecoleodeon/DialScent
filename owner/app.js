@@ -1065,16 +1065,16 @@ function renderServices() {
         <div class="service-icon-box ${escapeHtml(s.tint)}">${iconSvg(s.icon)}</div>
         <div style="flex:1; min-width:0;">
           <div class="service-name">${escapeHtml(s.name)}</div>
-          <div class="service-meta">${escapeHtml(s.rateText)}</div>
+          <span class="service-rate-chip">${escapeHtml(s.rateText)}</span>
         </div>
       </div>
       <div class="service-item-foot">
-        <div style="display:flex; align-items:center; gap:7px;">
+        <div class="svc-status-label">
           <label class="switch" title="Show or hide service">
             <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleServiceActive('${s.id}')" />
             <span class="slider"></span>
           </label>
-          <span style="font-size:11.5px; font-weight:500; color:${s.active ? 'var(--green-deep)' : 'var(--ink-muted)'};">${s.active ? 'Active' : 'Hidden'}</span>
+          <span style="color:${s.active ? 'var(--green-deep)' : 'var(--ink-muted)'};">${s.active ? 'Active' : 'Hidden'}</span>
         </div>
         <div class="svc-card-actions">
           <button class="svc-btn-edit" onclick="openServiceModal('${s.id}')">Update</button>
@@ -1082,7 +1082,13 @@ function renderServices() {
         </div>
       </div>
     </div>
-  `).join('') : `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--ink-muted);">No services in this category yet.</div>`;
+  `).join('') : `
+    <div style="grid-column:1/-1;">
+      <div class="dash-empty-state compact">
+        <div class="dash-empty-title">No services yet</div>
+        <div class="dash-empty-sub">No services in this category yet. Click <strong>+ Add Service</strong> to create one.</div>
+      </div>
+    </div>`;
 
   const subEl = document.getElementById('therapistScheduleSub');
   const listEl = document.getElementById('therapistScheduleList');
@@ -1093,17 +1099,24 @@ function renderServices() {
   if (listEl) {
     listEl.innerHTML = state.therapists.length ? state.therapists.map(t => {
       const bookedCnt = state.appointments.filter(a => a.date === state.selectedDate && a.therapistId === t.id && a.status !== 'canceled').length;
+      const initial = (t.name || 'T').trim().charAt(0).toUpperCase();
       return `
-        <div class="therapist-clean-row">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-            <div style="min-width:0;">
-              <div style="font-size:13.5px; font-weight:600; color:var(--ink-primary);">${escapeHtml(t.name)}</div>
-              <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(t.shiftLabel)} · ${bookedCnt} booking${bookedCnt === 1 ? '' : 's'} on selected day</div>
+        <div class="therapist-card">
+          <div class="therapist-card-top">
+            <div class="therapist-id-wrap">
+              <div class="therapist-avatar" aria-hidden="true">${escapeHtml(initial)}</div>
+              <div style="min-width:0;">
+                <div class="therapist-name">${escapeHtml(t.name)}</div>
+                <div class="therapist-meta-chips">
+                  <span class="therapist-meta-chip">${escapeHtml(t.shiftLabel)}</span>
+                  <span class="therapist-meta-chip">${bookedCnt} booking${bookedCnt === 1 ? '' : 's'}</span>
+                </div>
+              </div>
             </div>
             <span class="pill ${t.available ? 'pill-confirmed' : 'pill-locked'}">${t.available ? 'Available' : 'Off'}</span>
           </div>
           <div class="therapist-row-actions">
-            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-secondary); cursor:pointer;">
+            <label style="display:inline-flex; align-items:center; gap:7px; font-size:11.5px; font-weight:500; color:var(--ink-secondary); cursor:pointer;">
               <span class="switch" title="Toggle availability">
                 <input type="checkbox" ${t.available ? 'checked' : ''} onchange="toggleTherapistAvailable('${t.id}')" />
                 <span class="slider"></span>
@@ -1117,7 +1130,11 @@ function renderServices() {
           </div>
         </div>
       `;
-    }).join('') : `<div style="text-align:center; padding:26px 10px; font-size:12.5px; color:var(--ink-muted);">No therapists added yet. Click <strong>+ Add Therapist</strong> to let clients choose by name &amp; shift hours.</div>`;
+    }).join('') : `
+      <div class="dash-empty-state compact">
+        <div class="dash-empty-title">No therapists added yet</div>
+        <div class="dash-empty-sub">Click <strong>+ Add Therapist</strong> to let clients choose by name &amp; shift hours.</div>
+      </div>`;
   }
 }
 
