@@ -1749,7 +1749,6 @@ async function saveTherapistModal() {
   const shift_label = buildShiftLabel(startHHMM, endHHMM);
   const payload = {
     therapist_name,
-    specialty: 'Spa Therapist',
     shift_label,
     work_start: startHHMM + ':00',
     work_end: endHHMM + ':00',
