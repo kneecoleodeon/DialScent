@@ -1527,11 +1527,23 @@ function renderReportsScreen() {
       <text x="70" y="67" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="24" font-weight="500" fill="#242b26">${total}</text>
       <text x="70" y="84" text-anchor="middle" font-size="10.5" font-weight="500" fill="#8a958d">Total</text>
     </svg>
-    <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; font-size:13px;">
-      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#3f6b47; margin-right:6px;"></span>Completed <strong style="display:block; font-size:18px; color:#2f5237;">${counts.completed}</strong></div>
-      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#a31f74; margin-right:6px;"></span>Confirmed <strong style="display:block; font-size:18px; color:#a31f74;">${counts.confirmed}</strong></div>
-      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#d8a23a; margin-right:6px;"></span>Pending <strong style="display:block; font-size:18px; color:#8c5c00;">${counts.pending}</strong></div>
-      <div><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#b9c3b6; margin-right:6px;"></span>Canceled <strong style="display:block; font-size:18px; color:#5a655d;">${counts.canceled}</strong></div>
+    <div class="report-legend-grid">
+      <div class="report-stat-tile">
+        <span class="report-stat-label"><span class="report-stat-dot" style="background:#3f6b47;"></span>Completed</span>
+        <strong class="report-stat-value" style="color:#2f5237;">${counts.completed}</strong>
+      </div>
+      <div class="report-stat-tile">
+        <span class="report-stat-label"><span class="report-stat-dot" style="background:#a31f74;"></span>Confirmed</span>
+        <strong class="report-stat-value" style="color:#a31f74;">${counts.confirmed}</strong>
+      </div>
+      <div class="report-stat-tile">
+        <span class="report-stat-label"><span class="report-stat-dot" style="background:#d8a23a;"></span>Pending</span>
+        <strong class="report-stat-value" style="color:#8c5c00;">${counts.pending}</strong>
+      </div>
+      <div class="report-stat-tile">
+        <span class="report-stat-label"><span class="report-stat-dot" style="background:#b9c3b6;"></span>Canceled</span>
+        <strong class="report-stat-value" style="color:#5a655d;">${counts.canceled}</strong>
+      </div>
     </div>
   `;
 
@@ -1543,17 +1555,27 @@ function renderReportsScreen() {
   const colors = ['#3f6b47', '#a31f74', '#5e6f62', '#8ab08f'];
   const popular = Array.from(comboMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const maxPop = popular[0]?.[1] || 1;
-  document.getElementById('popularityBarsContainer').innerHTML = popular.length ? popular.map(([label, cnt], idx) => `
-    <div>
-      <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-        <span style="font-weight:500;">${escapeHtml(label)}</span>
-        <span class="nowrap" style="font-weight:600; color:var(--green-deep);">${cnt} booking${cnt === 1 ? '' : 's'}</span>
-      </div>
-      <div style="height:7px; border-radius:999px; background:#edf1e7; overflow:hidden;">
-        <div style="height:100%; width:${Math.round((cnt / maxPop) * 100)}%; background:${colors[idx % colors.length]}; border-radius:999px;"></div>
-      </div>
-    </div>
-  `).join('') : `<div style="font-size:12px; color:var(--ink-muted);">No bookings yet in this period.</div>`;
+  document.getElementById('popularityBarsContainer').innerHTML = popular.length ? `
+    <div class="pop-bar-list">
+      ${popular.map(([label, cnt], idx) => `
+        <div class="pop-bar-item">
+          <div class="pop-bar-head">
+            <span class="pop-bar-label-wrap">
+              <span class="pop-rank-badge">${idx + 1}</span>
+              <span style="font-weight:500;">${escapeHtml(label)}</span>
+            </span>
+            <span class="nowrap" style="font-weight:600; color:var(--green-deep); font-variant-numeric:tabular-nums;">${cnt} booking${cnt === 1 ? '' : 's'}</span>
+          </div>
+          <div class="pop-bar-track">
+            <div class="pop-bar-fill" style="width:${Math.round((cnt / maxPop) * 100)}%; background:${colors[idx % colors.length]};"></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>` : `
+    <div class="dash-empty-state compact">
+      <div class="dash-empty-title">No bookings yet</div>
+      <div class="dash-empty-sub">No bookings found in this selected period.</div>
+    </div>`;
 
   const cardByClient = new Map(state.loyaltyCards.map(c => [c.client_id, c]));
   const q = document.getElementById('clientSearchInput').value.trim().toLowerCase();
@@ -1581,15 +1603,31 @@ function renderReportsScreen() {
     .filter(c => !q || c.name.toLowerCase().includes(q) || c.service.toLowerCase().includes(q))
     .sort((a, b) => b.visits - a.visits || a.name.localeCompare(b.name));
 
-  document.getElementById('clientRecordsBody').innerHTML = rows.length ? rows.map(c => `
+  document.getElementById('clientRecordsBody').innerHTML = rows.length ? rows.map(c => {
+    const initial = (c.name || 'C').trim().charAt(0).toUpperCase();
+    return `
+      <tr>
+        <td class="nowrap">
+          <div class="client-cell-wrap">
+            <span class="client-avatar-mini" aria-hidden="true">${escapeHtml(initial)}</span>
+            <span class="cell-main">${escapeHtml(c.name)}</span>
+          </div>
+        </td>
+        <td class="nowrap"><span class="visit-count-pill">${c.visits}</span></td>
+        <td>${escapeHtml(c.service)}</td>
+        <td class="nowrap"><span class="pill ${c.loyalty.includes('Reward') ? 'pill-magenta' : c.loyalty === 'Locked' ? 'pill-locked' : 'pill-confirmed'}">${escapeHtml(c.loyalty)}</span></td>
+        <td class="nowrap" style="color:var(--ink-secondary);">${escapeHtml(c.lastVisit)}</td>
+      </tr>
+    `;
+  }).join('') : `
     <tr>
-      <td class="nowrap cell-main">${escapeHtml(c.name)}</td>
-      <td class="nowrap">${c.visits}</td>
-      <td>${escapeHtml(c.service)}</td>
-      <td class="nowrap"><span class="pill ${c.loyalty.includes('Reward') ? 'pill-magenta' : c.loyalty === 'Locked' ? 'pill-locked' : 'pill-confirmed'}">${escapeHtml(c.loyalty)}</span></td>
-      <td class="nowrap" style="color:var(--ink-secondary);">${escapeHtml(c.lastVisit)}</td>
-    </tr>
-  `).join('') : `<tr><td colspan="5" style="text-align:center; padding:26px; color:var(--ink-muted);">No client records yet. Registered clients will appear here automatically.</td></tr>`;
+      <td colspan="5">
+        <div class="dash-empty-state compact">
+          <div class="dash-empty-title">No client records yet</div>
+          <div class="dash-empty-sub">Registered clients will appear here automatically.</div>
+        </div>
+      </td>
+    </tr>`;
 }
 
 function exportReportsCsv() {
