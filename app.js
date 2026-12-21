@@ -2305,8 +2305,9 @@ function renderBookingSteps() {
   if (svcBox) {
     const featuredSvc = catItems.find(s => s.code === 'MSG-1' || s.code === 'HHM-1');
     const useSigLayout = Boolean(featuredSvc);
+    const useInlineOddCta = !useSigLayout && catItems.length > 0 && (catItems.length % 2 === 1);
     svcBox.classList.toggle('has-signature-layout', useSigLayout);
-    if (step1Section) step1Section.classList.toggle('signature-desktop-active', useSigLayout);
+    if (step1Section) step1Section.classList.toggle('signature-desktop-active', useSigLayout || useInlineOddCta);
 
     const buildCardHtml = (s, isFeaturedCard = false, extraClass = '', extraStyle = '') => {
       const svcOpts = getServiceDurationOptions(s, clientState.selectedTimeStart);
@@ -2362,7 +2363,8 @@ function renderBookingSteps() {
     } else {
       svcBox.style.removeProperty('--sig-span');
       svcBox.style.removeProperty('--cta-row');
-      svcBox.innerHTML = catItems.map(s => buildCardHtml(s, false)).join('');
+      svcBox.innerHTML = catItems.map(s => buildCardHtml(s, false)).join('') +
+        (useInlineOddCta ? '<button type="button" class="m-btn-primary svc-right-cta svc-odd-cta" onclick="goToBookStep2()">Continue to Date &amp; Time →</button>' : '');
     }
 
     svcBox.querySelectorAll('[data-pick-sig-svc]').forEach(btn => {
