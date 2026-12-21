@@ -25,9 +25,9 @@ DialScent by Auly provides customers with a fast, responsive experience to brows
 
 ```text
 dialscent-app/
-├── assets/          # Brand logo and static media
 ├── owner/           # Staff portal entry point
 ├── src/
+│   ├── assets/      # Brand logo and static media
 │   ├── client/      # Client portal scripts and styles
 │   ├── owner/       # Staff portal scripts and styles
 │   └── config/      # Client runtime configuration
