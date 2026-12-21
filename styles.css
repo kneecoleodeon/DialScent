@@ -191,6 +191,7 @@ button, input, select, textarea { font-family: inherit; }
   font-weight: 600;
   color: var(--ink-primary);
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .serif-name {
@@ -205,7 +206,9 @@ button, input, select, textarea { font-family: inherit; }
 .m-sub {
   margin: 4px 0 0;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--ink-secondary);
+  text-wrap: pretty;
 }
 
 .m-sec-row {
@@ -255,6 +258,7 @@ button, input, select, textarea { font-family: inherit; }
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-primary);
+  text-align: left;
   margin-bottom: 5px;
 }
 
@@ -616,6 +620,7 @@ select.auth-suffix-select {
   font-family: var(--font-serif);
   font-size: clamp(22px, 5.8vw, 26px);
   font-weight: 600;
+  text-wrap: balance;
 }
 
 .m-locked-pill {
@@ -2102,7 +2107,7 @@ select.auth-suffix-select {
 
 .receipt-row {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   font-size: 12px;
@@ -2111,12 +2116,15 @@ select.auth-suffix-select {
 .receipt-k {
   color: var(--ink-muted);
   font-weight: 500;
+  flex-shrink: 0;
+  text-align: left;
 }
 
 .receipt-v {
   color: var(--ink-primary);
   font-weight: 600;
   text-align: right;
+  line-height: 1.4;
 }
 
 .receipt-total-row {
@@ -2241,11 +2249,23 @@ select.auth-suffix-select {
 }
 
 .m-drawer-head {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  min-height: 48px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-card);
+}
+
+.m-drawer-head .m-header-logo {
+  margin: 0 auto;
+}
+
+.m-drawer-head .m-circle-btn {
+  position: absolute;
+  right: 0;
+  top: 4px;
 }
 
 .m-drawer-user {
@@ -2256,6 +2276,8 @@ select.auth-suffix-select {
   display: flex;
   align-items: center;
   gap: 10px;
+  text-align: left;
+  line-height: 1.35;
 }
 
 .m-drawer-avatar {
@@ -2690,6 +2712,7 @@ body.app-booting .m-bottom-nav {
   max-height: 82%;
   display: flex;
   flex-direction: column;
+  text-align: left;
 }
 
 .m-modal-actions {
@@ -2707,6 +2730,7 @@ body.app-booting .m-bottom-nav {
   color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .history-toggle-btn {
@@ -3240,6 +3264,7 @@ select.resched-select:focus-visible {
     font-weight: 600;
     color: var(--ink-primary);
     line-height: 1.15;
+    text-wrap: balance;
   }
 
   .client-page-title .accent {
@@ -3399,13 +3424,15 @@ select.resched-select:focus-visible {
       font-weight: 600;
       line-height: 1.22;
       color: #ffffff;
+      text-wrap: balance;
     }
 
     .auth-brand-desc {
       margin: 12px 0 0;
       font-size: 13px;
-      line-height: 1.6;
+      line-height: 1.55;
       color: rgba(255, 255, 255, 0.86);
+      text-wrap: pretty;
     }
 
     .auth-feature-list {
@@ -3417,9 +3444,10 @@ select.resched-select:focus-visible {
 
     .auth-feature-item {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 11px;
       font-size: 12.5px;
+      line-height: 1.45;
       font-weight: 500;
       color: rgba(255, 255, 255, 0.93);
     }
