@@ -1885,15 +1885,77 @@ table.data-table tbody tr.row-selected {
 .therapist-clean-row:first-child { padding-top: 2px; }
 .therapist-clean-row:last-child { border-bottom: none; padding-bottom: 2px; }
 
-/* Clean Phone About Preview */
+/* Clean Phone About Preview & Settings */
+.settings-section-title {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green-primary);
+  padding: 10px 0 4px;
+  border-bottom: 1px solid #f0f3ec;
+  margin-top: 4px;
+}
+
+.settings-section-title:first-child {
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.settings-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-card);
+}
+
+.settings-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-card);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.settings-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green-primary);
+  flex-shrink: 0;
+}
+
+.settings-preview-card {
+  position: sticky;
+  top: 20px;
+}
+
 .phone-preview-shell {
   background: var(--bg-canvas);
-  border: 7px solid #2b332d;
-  border-radius: 28px;
-  padding: 14px;
-  box-shadow: var(--shadow-float);
-  max-width: 356px;
+  border: 8px solid #242b26;
+  border-radius: 34px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 18px 40px rgba(36, 43, 38, 0.16);
+  max-width: 348px;
   margin: 0 auto;
+}
+
+.phone-notch {
+  width: 82px;
+  height: 16px;
+  border-radius: 999px;
+  background: #242b26;
+  margin: -4px auto 12px;
 }
 
 .phone-logo-header { text-align: center; margin-bottom: 10px; }
@@ -2325,8 +2387,13 @@ body.login-mode .main-area {
 }
 
 @media (max-width: 1024px) {
-  .grid-services {
+  .grid-services,
+  .grid-settings {
     grid-template-columns: 1fr;
+  }
+
+  .settings-preview-card {
+    position: static;
   }
 }
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body class="login-mode">
   <div class="app-shell">
@@ -565,6 +565,7 @@
               </div>
 
               <div class="form-grid">
+                <div class="settings-section-title">Business Identity</div>
                 <div class="form-field">
                   <label class="form-label" for="setSpaName">Spa Name</label>
                   <input class="input-control" id="setSpaName" oninput="syncSettingsPreview()" />
@@ -573,6 +574,7 @@
                   <label class="form-label" for="setHours">Operating Hours</label>
                   <input class="input-control" id="setHours" oninput="syncSettingsPreview()" />
                 </div>
+                <div class="settings-section-title">Contact &amp; Location</div>
                 <div class="form-field full">
                   <label class="form-label" for="setAddress">Physical Address</label>
                   <input class="input-control" id="setAddress" oninput="syncSettingsPreview()" />
@@ -585,6 +587,7 @@
                   <label class="form-label" for="setFacebook">Facebook Page</label>
                   <input class="input-control" id="setFacebook" oninput="syncSettingsPreview()" />
                 </div>
+                <div class="settings-section-title">Loyalty Configuration</div>
                 <div class="form-field full">
                   <label class="form-label" for="setRewardRule">Loyalty Reward Rule</label>
                   <input class="input-control" id="setRewardRule" oninput="syncSettingsPreview()" />
@@ -595,8 +598,8 @@
                 </div>
               </div>
 
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-card);">
-                <span style="font-size:11.5px; color:var(--ink-muted);" id="settingsUpdatedAt">Synced with Supabase</span>
+              <div class="settings-footer-bar">
+                <span class="settings-sync-badge"><span class="settings-sync-dot" aria-hidden="true"></span><span id="settingsUpdatedAt">Synced with Supabase</span></span>
                 <button class="btn-primary" onclick="saveSpaSettings()">Save Changes</button>
               </div>
             </div>
@@ -626,8 +629,8 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header" style="margin-bottom:12px;">
+          <div class="card settings-preview-card">
+            <div class="card-header" style="margin-bottom:14px;">
               <div>
                 <h2 class="card-title">Client About Preview</h2>
                 <div class="card-subtitle">Live mobile view</div>
@@ -635,6 +638,7 @@
             </div>
 
             <div class="phone-preview-shell">
+              <div class="phone-notch" aria-hidden="true"></div>
               <div class="phone-logo-header">
                 <img src="../assets/dialscent-logo.png?v=2" alt="DialScent by Auly" style="height:32px; width:auto; display:inline-block;" />
               </div>
@@ -893,6 +897,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
