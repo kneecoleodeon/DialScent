@@ -2417,6 +2417,7 @@ button, input, select, textarea { font-family: inherit; }
     position: absolute;
     left: 0;
     top: 6px;
+    z-index: 2;
     width: 30px;
     height: 30px;
     border-radius: 9px;

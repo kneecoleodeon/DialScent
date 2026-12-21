@@ -84,7 +84,8 @@ button, input, select, textarea {
   transition: width 0.2s ease, padding 0.2s ease, opacity 0.2s ease;
 }
 
-body.sidebar-hidden .sidebar {
+body.sidebar-hidden .sidebar,
+body.sidebar-collapsed .sidebar {
   width: 0;
   padding-left: 0;
   padding-right: 0;
@@ -108,6 +109,7 @@ body.sidebar-hidden .sidebar {
   position: absolute;
   left: 0;
   top: 6px;
+  z-index: 2;
   width: 30px;
   height: 30px;
   border-radius: 9px;
@@ -130,7 +132,8 @@ body.sidebar-hidden .sidebar {
   display: none;
 }
 
-body.sidebar-hidden #sidebarOpenBtn {
+body.sidebar-hidden #sidebarOpenBtn,
+body.sidebar-collapsed #sidebarOpenBtn {
   display: flex;
 }
 

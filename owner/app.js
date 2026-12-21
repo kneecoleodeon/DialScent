@@ -169,7 +169,7 @@ function pillClass(status) {
 // =========================================================================
 
 function toggleSidebar() {
-  const collapsed = document.body.classList.toggle('sidebar-collapsed');
+  const collapsed = document.body.classList.toggle('sidebar-hidden');
   const hideBtn = document.getElementById('sidebarHideBtn');
   const openBtn = document.getElementById('sidebarOpenBtn');
   if (hideBtn) hideBtn.setAttribute('aria-expanded', String(!collapsed));
