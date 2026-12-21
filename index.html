@@ -6,11 +6,56 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body class="auth-mode">
   <div class="app-backdrop">
     <div class="app-shell">
+
+      <!-- App Boot Skeleton View -->
+      <div class="app-boot-skeleton" id="appBootSkeleton" aria-live="polite" aria-busy="true" aria-label="Loading DialScent by Auly">
+        <div class="sk-boot-card">
+          <div class="sk-block sk-logo"></div>
+          <div class="sk-block sk-title"></div>
+          <div class="sk-block sk-sub"></div>
+          <div class="sk-block sk-input"></div>
+          <div class="sk-block sk-input"></div>
+          <div class="sk-block sk-input-sm"></div>
+          <div class="sk-block sk-btn"></div>
+        </div>
+      </div>
+
+      <!-- Dashboard Loading Skeleton View (shown briefly after login) -->
+      <div class="dash-skeleton" id="dashboardSkeleton" aria-live="polite" aria-busy="true" aria-label="Loading dashboard">
+        <aside class="dash-sk-sidebar" aria-hidden="true">
+          <div class="sk-block" style="width:130px; height:38px; border-radius:12px; margin-bottom:14px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:40px; border-radius:12px;"></div>
+          <div class="sk-block" style="width:100%; height:42px; border-radius:12px; margin-top:auto;"></div>
+        </aside>
+        <div class="dash-sk-main" aria-hidden="true">
+          <div class="dash-sk-greet">
+            <div class="sk-block" style="width:44px; height:44px; border-radius:50%; flex-shrink:0;"></div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+              <div class="sk-block" style="width:190px; height:22px; border-radius:8px;"></div>
+              <div class="sk-block" style="width:240px; height:12px; border-radius:6px; max-width:85%;"></div>
+            </div>
+          </div>
+          <div class="dash-sk-top-grid">
+            <div class="sk-block" style="height:185px; border-radius:20px;"></div>
+            <div class="sk-block" style="height:185px; border-radius:20px;"></div>
+          </div>
+          <div class="sk-block" style="width:160px; height:18px; border-radius:7px; margin-top:4px;"></div>
+          <div class="dash-sk-cat-grid">
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+            <div class="sk-block" style="height:110px; border-radius:18px;"></div>
+          </div>
+        </div>
+      </div>
 
       <!-- Desktop Left Navigation Sidebar (matches Owner Portal; hidden on mobile & auth screens) -->
       <aside class="client-sidebar" id="clientSidebar" style="display:none;">
@@ -332,15 +377,15 @@
               <div class="m-card" style="padding:12px 16px; margin-bottom:14px;">
                 <div class="info-icon-row">
                   <span class="info-circle-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
-                  <div style="min-width:0;"><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Address</span><span id="aboutAddress" style="font-size:11.5px; font-weight:500;">Loading…</span></div>
+                  <div style="min-width:0;"><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Address</span><span id="aboutAddress" style="font-size:11.5px; font-weight:500;"><span class="sk-inline" style="width:170px;"></span></span></div>
                 </div>
                 <div class="info-icon-row">
                   <span class="info-circle-ico" style="background:var(--olive-tile);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
-                  <div><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Operating Hours</span><strong id="aboutHours" style="font-size:12px; color:var(--green-deep);">Loading…</strong></div>
+                  <div><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Operating Hours</span><strong id="aboutHours" style="font-size:12px; color:var(--green-deep);"><span class="sk-inline" style="width:120px;"></span></strong></div>
                 </div>
                 <div class="info-icon-row">
                   <span class="info-circle-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-                  <div style="flex:1; min-width:0;"><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Phone · Facebook</span><span id="aboutPhoneFb" style="font-size:12px; font-weight:600;">Loading…</span></div>
+                  <div style="flex:1; min-width:0;"><span style="font-size:10.5px; color:var(--ink-muted); display:block;">Phone · Facebook</span><span id="aboutPhoneFb" style="font-size:12px; font-weight:600;"><span class="sk-inline" style="width:150px;"></span></span></div>
                   <a id="aboutCallBtn" href="#" style="border:1px solid var(--green-primary); background:#fff; color:var(--green-deep); border-radius:999px; padding:5px 12px; font-size:11px; font-weight:600; text-decoration:none;">Call</a>
                 </div>
               </div>
@@ -716,6 +761,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

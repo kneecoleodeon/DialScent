@@ -348,8 +348,22 @@ async function loadPublicCatalog() {
   }
 }
 
+function renderSlotSkeletons() {
+  const timeEl = document.getElementById('clientTimeGrid');
+  if (timeEl) {
+    timeEl.innerHTML = Array(8).fill('<div class="sk-block sk-slot" aria-hidden="true"></div>').join('');
+  }
+  const therBox = document.getElementById('clientTherapistContainer');
+  if (therBox) {
+    therBox.innerHTML = `<div class="therapist-chip-grid">${Array(4).fill('<div class="sk-block sk-chip" aria-hidden="true"></div>').join('')}</div>`;
+  }
+}
+
 async function fetchBookedSlots() {
   if (!sb) return;
+  if (clientState.services.length) {
+    renderSlotSkeletons();
+  }
   try {
     const { data, error } = await sb.rpc('get_booked_slots', {
       p_date: clientState.selectedDate,
@@ -469,6 +483,24 @@ function renderAllClientViews() {
 // AUTHENTICATION HANDLERS
 // =========================================================================
 
+function showDashboardSkeleton() {
+  const el = document.getElementById('dashboardSkeleton');
+  if (!el) return;
+  el.classList.remove('fading');
+  el.classList.add('open');
+  el.setAttribute('aria-busy', 'true');
+}
+
+function hideDashboardSkeleton() {
+  const el = document.getElementById('dashboardSkeleton');
+  if (!el || !el.classList.contains('open')) return;
+  el.classList.add('fading');
+  el.setAttribute('aria-busy', 'false');
+  setTimeout(() => {
+    el.classList.remove('open', 'fading');
+  }, 210);
+}
+
 async function handleClientLogin(e) {
   e.preventDefault();
   if (!sb) return;
@@ -481,13 +513,19 @@ async function handleClientLogin(e) {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) throw error;
     clientState.session = data.session;
-    await loadClientData();
+    showDashboardSkeleton();
+    await Promise.all([
+      loadClientData(),
+      fetchBookedSlots(),
+      new Promise(r => setTimeout(r, 5000))
+    ]);
     subscribeClientRealtime();
-    await fetchBookedSlots();
     document.getElementById('loginPwd').value = '';
     showScreen('home');
+    hideDashboardSkeleton();
     showClientToast(`Welcome back, ${getFirstName()}!`);
   } catch (err) {
+    hideDashboardSkeleton();
     console.error('Login error:', err);
     showClientToast(err.message || 'Invalid email or password.');
   } finally {
@@ -2250,38 +2288,50 @@ function wireCustomFormValidation() {
   document.addEventListener('change', onFieldEdit);
 }
 
+function hideBootSkeleton() {
+  const el = document.getElementById('appBootSkeleton');
+  if (!el) return;
+  el.classList.add('hidden');
+  el.setAttribute('aria-busy', 'false');
+  setTimeout(() => { el.style.display = 'none'; }, 220);
+}
+
 async function initApp() {
-  renderTodayDate();
-  wireOtpInputs();
-  wireCustomFormValidation();
-  if (sb) {
-    sb.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        document.getElementById('resetPwdSheet')?.classList.add('open');
-      }
-    });
-  }
-
-  await loadPublicCatalog();
-  subscribeCatalogRealtime();
-
-  if (sb) {
-    try {
-      const { data } = await sb.auth.getSession();
-      if (data?.session) {
-        clientState.session = data.session;
-        await loadClientData();
-        subscribeClientRealtime();
-        showScreen('home');
-        return;
-      }
-    } catch (err) {
-      console.error('Session restore failed:', err);
+  try {
+    renderTodayDate();
+    wireOtpInputs();
+    wireCustomFormValidation();
+    if (sb) {
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          document.getElementById('resetPwdSheet')?.classList.add('open');
+        }
+      });
     }
-  }
 
-  renderAllClientViews();
-  showScreen('login');
+    await loadPublicCatalog();
+    subscribeCatalogRealtime();
+
+    if (sb) {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data?.session) {
+          clientState.session = data.session;
+          await loadClientData();
+          subscribeClientRealtime();
+          showScreen('home');
+          return;
+        }
+      } catch (err) {
+        console.error('Session restore failed:', err);
+      }
+    }
+
+    renderAllClientViews();
+    showScreen('login');
+  } finally {
+    hideBootSkeleton();
+  }
 }
 
 initApp();
