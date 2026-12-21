@@ -866,7 +866,15 @@ function renderAppointments() {
       <td>${escapeHtml(a.service)}</td>
       <td class="nowrap"><span class="pill ${pillClass(a.status)}">${escapeHtml(a.status)}</span></td>
     </tr>
-  `).join('') : `<tr><td colspan="4" style="text-align:center; padding:28px; color:var(--ink-muted);">No bookings match for this date.</td></tr>`;
+  `).join('') : `
+    <tr>
+      <td colspan="4">
+        <div class="dash-empty-state compact">
+          <div class="dash-empty-title">No bookings match</div>
+          <div class="dash-empty-sub">Try another status filter or pick a different date on the calendar.</div>
+        </div>
+      </td>
+    </tr>`;
 
   const sel = filtered.find(a => a.id === state.selectedApptId) || filtered[0];
   const pill = document.getElementById('inspStatusPill');
@@ -875,7 +883,11 @@ function renderAppointments() {
   if (!sel) {
     pill.textContent = '—';
     pill.className = 'pill pill-locked';
-    box.innerHTML = '<div style="font-size:12.5px; color:var(--ink-muted); padding:20px 0; text-align:center;">Select a booking to view details and manage status.</div>';
+    box.innerHTML = `
+      <div class="dash-empty-state compact">
+        <div class="dash-empty-title">No booking selected</div>
+        <div class="dash-empty-sub">Select an appointment row to view details, assign a therapist, or update status.</div>
+      </div>`;
     return;
   }
 
@@ -884,35 +896,35 @@ function renderAppointments() {
   pill.className = `pill ${pillClass(sel.status)}`;
 
   box.innerHTML = `
-    <div style="background:var(--bg-canvas); border:1px solid var(--border-card); border-radius:14px; padding:12px 14px;">
-      <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <span style="font-size:11.5px; color:var(--ink-muted);">${escapeHtml(sel.time)} · ${escapeHtml(sel.duration)}</span>
-        <strong style="color:var(--magenta); font-size:13.5px;">${formatPhp(sel.pricePhp)}</strong>
+    <div class="insp-hero">
+      <div class="insp-top-meta">
+        <span>${escapeHtml(sel.time)} · ${escapeHtml(sel.duration)}</span>
+        <strong class="insp-price">${formatPhp(sel.pricePhp)}</strong>
       </div>
-      <div style="font-size:15px; font-weight:600; margin-top:4px;">${escapeHtml(sel.client)}</div>
-      <div style="font-size:12px; color:var(--ink-secondary);">${escapeHtml(sel.phone)} · Stamps: ${escapeHtml(sel.clientStamps)}</div>
-      ${sel.bookingCode ? `<div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">Ref: ${escapeHtml(sel.bookingCode)}</div>` : ''}
-      <div style="font-size:12.5px; font-weight:600; color:var(--magenta); margin-top:8px; padding-top:8px; border-top:1px solid var(--border-card);">${escapeHtml(sel.service)}</div>
+      <div class="insp-client-name">${escapeHtml(sel.client)}</div>
+      <div class="insp-client-sub">${escapeHtml(sel.phone)} · Stamps: ${escapeHtml(sel.clientStamps)}</div>
+      ${sel.bookingCode ? `<span class="insp-ref-chip">Ref: ${escapeHtml(sel.bookingCode)}</span>` : ''}
+      <div class="insp-service-bar">${escapeHtml(sel.service)}</div>
     </div>
 
-    <div>
-      <label class="form-label" for="inspTherapistSelect" style="display:block; margin-bottom:6px;">Assigned Therapist</label>
+    <div class="insp-section">
+      <label class="form-label" for="inspTherapistSelect">Assigned Therapist</label>
       <select class="select-control" id="inspTherapistSelect" style="width:100%;" onchange="reassignTherapist('${sel.id}', this.value)">
         <option value="" ${!sel.therapistId ? 'selected' : ''}>Assigned at Spa</option>
         ${state.therapists.map(t => `<option value="${escapeHtml(t.id)}" ${sel.therapistId === t.id ? 'selected' : ''}>${escapeHtml(t.name)} (${escapeHtml(t.shiftLabel)})</option>`).join('')}
       </select>
     </div>
 
-    <div>
-      <div class="form-label" style="margin-bottom:6px;">Update Status</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-        <button class="btn-secondary btn-sm" style="justify-content:center;" onclick="updateApptStatus('${sel.id}', 'confirmed')">Confirm</button>
-        <button class="btn-primary btn-sm" style="justify-content:center;" onclick="updateApptStatus('${sel.id}', 'completed')">Complete</button>
-        <button class="btn-danger-soft btn-sm" style="justify-content:center;" onclick="updateApptStatus('${sel.id}', 'canceled')">Cancel</button>
+    <div class="insp-section">
+      <div class="form-label">Update Status</div>
+      <div class="insp-status-grid">
+        <button class="btn-secondary btn-sm" onclick="updateApptStatus('${sel.id}', 'confirmed')">Confirm</button>
+        <button class="btn-primary btn-sm" onclick="updateApptStatus('${sel.id}', 'completed')">Complete</button>
+        <button class="btn-danger-soft btn-sm" onclick="updateApptStatus('${sel.id}', 'canceled')">Cancel</button>
       </div>
     </div>
 
-    <div style="border-top:1px solid var(--border-card); padding-top:12px;">
+    <div class="insp-stamp-wrap">
       ${sel.stamped
         ? `<div class="pill pill-confirmed" style="width:100%; justify-content:center; padding:10px; font-size:12.5px;">✓ Loyalty Stamp Credited</div>`
         : sel.status === 'completed' && sel.clientId
