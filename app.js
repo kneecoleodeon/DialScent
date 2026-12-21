@@ -2531,7 +2531,7 @@ function renderAddServiceModal() {
   listEl.innerHTML = items.map(s => {
     const opts = getServiceDurationOptions(s, clientState.selectedTimeStart);
     const optButtons = (opts.length ? opts : [{ mins: s.duration_mins || 60, label: formatDurationLabel(s.duration_mins || 60), price: Number(s.price_php || 0) }]).map(o => `
-      <button type="button" class="add-svc-opt-btn" data-add-svc="${escapeHtml(s.id)}" data-add-mins="${o.mins}">+ ${escapeHtml(o.label)} · ${escapeHtml(formatPhpShort(o.price))}</button>
+      <button type="button" class="add-svc-opt-btn" data-add-svc="${escapeHtml(s.id)}" data-add-mins="${o.mins}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>${escapeHtml(o.label)} · ${escapeHtml(formatPhpShort(o.price))}</span></button>
     `).join('');
     return `
       <div class="add-svc-item">

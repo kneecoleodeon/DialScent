@@ -4176,9 +4176,19 @@ select.resched-select:focus-visible {
 }
 
 .qty-btn svg,
-.extra-svc-rm svg {
+.extra-svc-rm svg,
+.add-svc-opt-btn svg,
+.add-extra-svc-btn svg {
   display: block;
   flex-shrink: 0;
+}
+
+.add-svc-opt-btn {
+  gap: 5px;
+}
+
+.add-extra-svc-btn {
+  gap: 6px;
 }
 
 
