@@ -1371,17 +1371,25 @@ async function confirmDeleteCardCode() {
 function renderLoyaltyScreen() {
   document.getElementById('cardCodeTableBody').innerHTML = state.cardCodes.length ? state.cardCodes.map(c => `
     <tr>
-      <td class="nowrap"><code style="font-weight:600; font-size:12.5px; color:var(--green-deep);">${escapeHtml(c.code)}</code></td>
+      <td class="nowrap"><code class="code-chip">${escapeHtml(c.code)}</code></td>
       <td class="nowrap"><span class="pill ${c.state === 'unused' ? 'pill-confirmed' : 'pill-locked'}">${c.state === 'unused' ? 'Unused' : 'Used'}</span></td>
       <td class="nowrap">${escapeHtml(c.client)}</td>
       <td class="nowrap" style="text-align:right;">
-        <div style="display:inline-flex; align-items:center; gap:10px;">
+        <div style="display:inline-flex; align-items:center; gap:8px;">
           <button class="link-action" onclick="navigator.clipboard?.writeText('${escapeHtml(c.code)}'); showToast('Copied ${escapeHtml(c.code)}')">Copy</button>
           ${c.state === 'unused' ? `<button class="svc-btn-delete" onclick="openDeleteCodeModal('${escapeHtml(c.code)}')">Delete</button>` : ''}
         </div>
       </td>
     </tr>
-  `).join('') : `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--ink-muted);">No card codes yet. Click + New Card Code above.</td></tr>`;
+  `).join('') : `
+    <tr>
+      <td colspan="4">
+        <div class="dash-empty-state compact">
+          <div class="dash-empty-title">No card codes yet</div>
+          <div class="dash-empty-sub">Click <strong>+ Issue Card Code</strong> above to generate a single-use unlock code.</div>
+        </div>
+      </td>
+    </tr>`;
 
   const selEl = document.getElementById('loyaltyClientSelect');
   if (selEl) {
@@ -1448,10 +1456,18 @@ function renderLoyaltyScreen() {
       <td class="nowrap" style="color:var(--ink-secondary);">${escapeHtml(log.ts)}</td>
       <td class="nowrap cell-main">${escapeHtml(log.client)}</td>
       <td class="nowrap"><span class="pill ${log.action === 'Reward redeemed' ? 'pill-magenta' : 'pill-sage'}">${escapeHtml(log.action)}</span></td>
-      <td class="nowrap"><strong>${escapeHtml(log.delta)}</strong></td>
+      <td class="nowrap"><span class="audit-delta-pill">${escapeHtml(log.delta)}</span></td>
       <td class="nowrap">${escapeHtml(log.owner)}</td>
     </tr>
-  `).join('') : `<tr><td colspan="5" style="text-align:center; padding:22px; color:var(--ink-muted);">No stamp or reward transactions yet.</td></tr>`;
+  `).join('') : `
+    <tr>
+      <td colspan="5">
+        <div class="dash-empty-state compact">
+          <div class="dash-empty-title">No stamp history yet</div>
+          <div class="dash-empty-sub">Every earned stamp and redeemed free sauna reward will be logged here.</div>
+        </div>
+      </td>
+    </tr>`;
 }
 
 async function creditDirectStamp(clientId) {

@@ -1167,12 +1167,47 @@ body.sidebar-hidden #sidebarOpenBtn {
 .stamp-dot.filled {
   background: #ffffff;
   color: var(--green-primary);
+  box-shadow: 0 3px 10px rgba(20, 42, 24, 0.2);
 }
 
 .stamp-dot.empty {
-  border: 1.5px dashed rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.65);
+  border: 1.5px dashed rgba(255, 255, 255, 0.58);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.code-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--green-sage);
+  border: 1px solid #cce0c6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-deep);
+  letter-spacing: 0.03em;
+}
+
+.loyalty-action-bar {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-card);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.audit-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .loyalty-hero-foot {
@@ -2153,6 +2188,12 @@ body.login-mode .main-area {
 
 @media (max-width: 1024px) {
   .grid-services {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .grid-2-equal {
     grid-template-columns: 1fr;
   }
 }
