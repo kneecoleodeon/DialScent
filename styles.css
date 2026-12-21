@@ -38,70 +38,61 @@ html, body {
   max-width: 100%;
   min-height: 100%;
   overflow-x: hidden;
-  background: var(--bg-page);
+  background: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button, input, select, textarea { font-family: inherit; }
 
-/* Real Responsive Web App Shell (full-bleed on phones, 430px centered card on desktop) */
+/* Full-bleed responsive mobile shell */
 .app-backdrop {
   min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   padding: 0;
+  background: var(--bg-canvas);
 }
 
 .app-shell {
   width: 100%;
-  max-width: 430px;
-  height: 100dvh;
+  max-width: 100%;
+  min-height: 100dvh;
+  height: auto;
   background: var(--bg-canvas);
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
-}
-
-@media (min-width: 520px) {
-  .app-backdrop { padding: 20px; }
-  .app-shell {
-    height: min(860px, calc(100dvh - 40px));
-    border-radius: 28px;
-    border: 1px solid var(--border-card);
-    box-shadow: 0 24px 56px rgba(36, 43, 38, 0.14);
-  }
 }
 
 /* Screens */
 .m-screen {
   display: none;
   flex-direction: column;
-  height: 100%;
+  height: auto;
+  min-height: 100dvh;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: clamp(14px, 2.2vh, 20px) clamp(16px, 4.5vw, 22px) 18px;
-  overflow: hidden;
+  padding: 14px 16px 24px;
+  overflow: visible;
   position: relative;
 }
 
 .m-screen.active { display: flex; }
-.m-screen.has-nav { padding-bottom: 90px; }
+.m-screen.has-nav { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
 .m-scroll {
-  flex: 1;
+  flex: 1 0 auto;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   scrollbar-width: none;
   display: flex;
   flex-direction: column;
@@ -111,9 +102,10 @@ button, input, select, textarea { font-family: inherit; }
 .m-scroll::-webkit-scrollbar { display: none; }
 
 .m-sticky-foot {
-  padding-top: 10px;
+  margin-top: 14px;
+  padding-top: 0;
   flex-shrink: 0;
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 /* Header Controls */
@@ -182,10 +174,10 @@ button, input, select, textarea { font-family: inherit; }
 }
 .m-brand-mini .dial { color: var(--green-primary); }
 .m-brand-mini .scent { color: var(--magenta); }
-.m-brand-sub { font-family: var(--font-serif); font-style: italic; font-size: 11.5px; color: var(--ink-primary); }
+.m-brand-sub { font-family: var(--font-serif); font-style: italic; font-weight: 600; font-size: 12.5px; color: var(--ink-primary); }
 
 .m-header-logo {
-  height: 50px;
+  height: 40px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -195,8 +187,8 @@ button, input, select, textarea { font-family: inherit; }
 .serif-h1 {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(23px, 6.4vw, 27px);
-  font-weight: 500;
+  font-size: clamp(26px, 6.8vw, 31px);
+  font-weight: 600;
   color: var(--ink-primary);
   line-height: 1.15;
 }
@@ -204,8 +196,8 @@ button, input, select, textarea { font-family: inherit; }
 .serif-name {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(25px, 7vw, 30px);
-  font-weight: 500;
+  font-size: clamp(28px, 7.4vw, 34px);
+  font-weight: 700;
   color: var(--magenta);
   line-height: 1.1;
 }
@@ -622,8 +614,8 @@ select.auth-suffix-select {
 
 .m-loyalty-title {
   font-family: var(--font-serif);
-  font-size: clamp(20px, 5.4vw, 23px);
-  font-weight: 500;
+  font-size: clamp(22px, 5.8vw, 26px);
+  font-weight: 600;
 }
 
 .m-locked-pill {
@@ -1024,6 +1016,10 @@ select.auth-suffix-select {
     gap: 11px;
   }
 
+  .cat-bento-left {
+    gap: 8px;
+  }
+
   .cat-bento-ico {
     width: 32px;
     height: 32px;
@@ -1032,14 +1028,52 @@ select.auth-suffix-select {
 
   .cat-bento-title {
     font-size: 12.5px;
+    line-height: 1.25;
+    white-space: normal;
   }
 
   .cat-bento-num {
     font-size: 24px;
   }
 
+  .cat-bento-from {
+    font-size: 11.5px;
+  }
+
   .cat-bento-cta {
     display: none;
+  }
+
+  .book-cal-card .cal-month-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .book-cal-card .m-cal-day {
+    width: 34px;
+    height: 34px;
+    font-size: 12.5px;
+  }
+
+  .auth-split-card {
+    max-width: 440px;
+    margin: auto;
+    padding: 12px 0;
+    min-height: calc(100dvh - 36px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .cat-bento-arrow {
+    display: none;
+  }
+
+  .edit-profile-name-row {
+    grid-template-columns: 1fr 92px;
+    gap: 8px;
   }
 }
 
@@ -2143,10 +2177,12 @@ select.auth-suffix-select {
 
 /* Floating 4-Tab Bottom Navigation */
 .m-bottom-nav {
-  position: absolute;
-  left: clamp(16px, 4.5vw, 22px);
-  right: clamp(16px, 4.5vw, 22px);
-  bottom: 14px;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom, 12px));
+  max-width: 520px;
+  margin: 0 auto;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-card);
@@ -2183,7 +2219,7 @@ select.auth-suffix-select {
 
 /* Quick Menu Drawer (top-left hamburger button) */
 .m-drawer-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(36, 43, 38, 0.38);
   backdrop-filter: blur(2px);
@@ -2229,7 +2265,8 @@ select.auth-suffix-select {
   background: linear-gradient(135deg, #dae7d5, #b8cfb0);
   color: var(--green-deep);
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 21px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2264,7 +2301,7 @@ select.auth-suffix-select {
 
 /* Sheets & Toast */
 .m-sheet-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(36, 43, 38, 0.38);
   backdrop-filter: blur(2px);
@@ -2796,10 +2833,10 @@ select.resched-select:focus-visible {
 }
 
 .m-toast {
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 82px;
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   background: var(--green-deep);
   color: #ffffff;
   border-radius: 12px;
@@ -3199,8 +3236,8 @@ select.resched-select:focus-visible {
   .client-page-title {
     margin: 0;
     font-family: var(--font-serif);
-    font-size: 28px;
-    font-weight: 500;
+    font-size: 32px;
+    font-weight: 600;
     color: var(--ink-primary);
     line-height: 1.15;
   }
@@ -3358,8 +3395,8 @@ select.resched-select:focus-visible {
     .auth-brand-title {
       margin: 0;
       font-family: var(--font-serif);
-      font-size: 28px;
-      font-weight: 500;
+      font-size: 32px;
+      font-weight: 600;
       line-height: 1.22;
       color: #ffffff;
     }
