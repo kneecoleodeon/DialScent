@@ -305,7 +305,17 @@ function showScreen(screenId) {
   if (clientSidebar) clientSidebar.style.display = isAuth ? 'none' : 'flex';
   if (desktopTopbar) desktopTopbar.style.display = isAuth ? 'none' : 'flex';
   renderTodayDate();
-  if (!isAuth) syncClientDesktopTopbar(screenId);
+  if (!isAuth) {
+    syncClientDesktopTopbar(screenId);
+    if (['home', 'about', 'book-step1', 'book-step2', 'profile', 'loyalty-unlock'].includes(screenId)) {
+      try {
+        sessionStorage.setItem('ds_client_last_screen', screenId);
+        if (screenId === 'book-step2' && clientState.selectedServiceId) {
+          sessionStorage.setItem('ds_client_last_svc_id', clientState.selectedServiceId);
+        }
+      } catch {}
+    }
+  }
 
   let activeTab = 'home';
   if (screenId.startsWith('book')) activeTab = 'book';
@@ -801,6 +811,8 @@ async function startGoogleOtpChallenge(session) {
     sessionStorage.removeItem('ds_oauth_pending');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     sessionStorage.removeItem('ds_oauth_verified_uid');
+  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.removeItem('ds_client_last_svc_id');
     if (sb) await sb.auth.signOut();
     showScreen('login');
     return;
@@ -845,6 +857,8 @@ async function handleVerifyBack() {
     sessionStorage.removeItem('ds_oauth_pending');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     sessionStorage.removeItem('ds_oauth_verified_uid');
+  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.removeItem('ds_client_last_svc_id');
     clientState.pendingVerifyType = 'signup';
     clientState.pendingVerifyEmail = '';
     clientState.session = null;
@@ -1015,6 +1029,8 @@ async function handleSocialAuth(provider) {
   try {
     sessionStorage.setItem('ds_oauth_pending', '1');
     sessionStorage.removeItem('ds_oauth_verified_uid');
+  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.removeItem('ds_client_last_svc_id');
     sessionStorage.removeItem('ds_oauth_otp_sent_for');
     const redirectTo = window.location.origin.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`
@@ -1090,6 +1106,8 @@ async function handleClientLogout() {
   sessionStorage.removeItem('ds_oauth_pending');
   sessionStorage.removeItem('ds_oauth_otp_sent_for');
   sessionStorage.removeItem('ds_oauth_verified_uid');
+  sessionStorage.removeItem('ds_client_last_screen');
+  sessionStorage.removeItem('ds_client_last_svc_id');
   if (sb) await sb.auth.signOut();
   clearClientData();
   showScreen('login');
@@ -3231,7 +3249,30 @@ async function initApp() {
           clientState.session = data.session;
           await loadClientData();
           subscribeClientRealtime();
-          showScreen('home');
+          const allowedScreens = ['home', 'about', 'book-step1', 'book-step2', 'profile', 'loyalty-unlock'];
+          let savedScreen = null;
+          try { savedScreen = sessionStorage.getItem('ds_client_last_screen'); } catch {}
+          if (savedScreen && allowedScreens.includes(savedScreen)) {
+            if (savedScreen === 'book-step2') {
+              let savedSvcId = null;
+              try { savedSvcId = sessionStorage.getItem('ds_client_last_svc_id'); } catch {}
+              const matchSvc = savedSvcId ? clientState.services.find(s => s.id === savedSvcId) : null;
+              if (matchSvc) {
+                clientState.selectedServiceId = matchSvc.id;
+                clientState.bookCat = matchSvc.category;
+                ensureValidSelectedTime();
+                renderGuestDetailsBox();
+                renderTimeSlotsAndSummary();
+                showScreen('book-step2');
+              } else {
+                showScreen('book-step1');
+              }
+            } else {
+              showScreen(savedScreen);
+            }
+          } else {
+            showScreen('home');
+          }
           return;
         }
       } catch (err) {

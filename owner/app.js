@@ -201,6 +201,9 @@ function switchScreen(screenId) {
   }
   state.currentScreen = screenId;
   document.body.classList.toggle('login-mode', screenId === 'login');
+  if (screenId !== 'login') {
+    try { sessionStorage.setItem('ds_owner_last_screen', screenId); } catch {}
+  }
 
   document.querySelectorAll('.screen-view').forEach(el => {
     el.classList.toggle('active', el.id === `view-${screenId}`);
@@ -262,7 +265,12 @@ async function verifyOwnerProfileAndEnter(user, showWelcome = true) {
 
   await loadAllFromSupabase();
   subscribeOwnerRealtime();
-  switchScreen('dashboard');
+  const allowedScreens = ['dashboard', 'appointments', 'services', 'loyalty', 'reports', 'settings'];
+  let savedScreen = null;
+  if (!showWelcome) {
+    try { savedScreen = sessionStorage.getItem('ds_owner_last_screen'); } catch {}
+  }
+  switchScreen(savedScreen && allowedScreens.includes(savedScreen) ? savedScreen : 'dashboard');
   if (showWelcome) showToast(`Welcome back, ${name.split(/\s+/)[0]}!`);
   return true;
 }
@@ -341,6 +349,7 @@ async function confirmAdminLogout() {
   }
   if (sb) await sb.auth.signOut();
   state.ownerProfile = null;
+  try { sessionStorage.removeItem('ds_owner_last_screen'); } catch {}
   switchScreen('login');
   document.getElementById('logoutSuccessBanner').classList.add('show');
 }
