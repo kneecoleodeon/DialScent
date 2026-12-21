@@ -315,6 +315,16 @@ function showScreen(screenId) {
         }
       } catch {}
     }
+  } else if (screenId === 'verify') {
+    try {
+      sessionStorage.setItem('ds_client_last_screen', 'verify');
+    } catch {}
+  } else if (screenId === 'login' || screenId === 'register') {
+    try {
+      if (sessionStorage.getItem('ds_client_last_screen') === 'verify') {
+        sessionStorage.removeItem('ds_client_last_screen');
+      }
+    } catch {}
   }
 
   let activeTab = 'home';

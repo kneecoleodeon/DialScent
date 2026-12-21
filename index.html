@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=4" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -284,14 +284,42 @@
               </div>
             </div>
           </div>
+
+          <!-- EMAIL OTP VERIFICATION -->
+          <div class="sk-tab-view sk-verify-view" data-sk-view="verify">
+            <div class="sk-verify-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:14px;">
+                <span class="sk-block" style="width:38px; height:38px; border-radius:50%;"></span>
+                <span></span>
+              </div>
+              <span class="sk-block" style="width:64px; height:64px; border-radius:50%; margin:0 auto 16px;"></span>
+              <span class="sk-block" style="width:200px; height:28px; border-radius:8px; margin:0 auto 10px;"></span>
+              <span class="sk-block" style="width:230px; height:12px; border-radius:6px; margin:0 auto 8px; max-width:85%;"></span>
+              <span class="sk-block" style="width:170px; height:13px; border-radius:6px; margin:0 auto 8px;"></span>
+              <span class="sk-block" style="width:250px; height:11px; border-radius:6px; margin:0 auto 4px; max-width:90%;"></span>
+              <div class="sk-otp-grid">
+                <span class="sk-block sk-otp-cell"></span>
+                <span class="sk-block sk-otp-cell"></span>
+                <span class="sk-block sk-otp-cell"></span>
+                <span class="sk-block sk-otp-cell"></span>
+                <span class="sk-block sk-otp-cell"></span>
+                <span class="sk-block sk-otp-cell"></span>
+              </div>
+              <span class="sk-block" style="width:100%; height:46px; border-radius:14px;"></span>
+              <span class="sk-block" style="width:185px; height:12px; border-radius:6px; margin:16px auto 0;"></span>
+            </div>
+          </div>
         </div>
       </div>
       <script>
         (function () {
           try {
-            var s = sessionStorage.getItem('ds_client_last_screen') || 'home';
+            var s = sessionStorage.getItem('ds_client_last_screen') || '';
+            var oauthPending = sessionStorage.getItem('ds_oauth_pending') === '1';
+            var oauthOtpSent = !!sessionStorage.getItem('ds_oauth_otp_sent_for');
             var tab = 'home';
-            if (s === 'about') tab = 'about';
+            if (s === 'verify' || oauthPending || oauthOtpSent) tab = 'verify';
+            else if (s === 'about') tab = 'about';
             else if (s === 'book-step1') tab = 'book-step1';
             else if (s === 'book-step2') tab = 'book-step2';
             else if (s === 'profile' || s === 'loyalty-unlock') tab = 'profile';
@@ -1220,6 +1248,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>
