@@ -823,8 +823,8 @@ async function markAllOwnerNotifsRead() {
 }
 
 function renderQuickActionBtn(a) {
-  if (a.status === 'pending') return `<button class="btn-secondary btn-sm" onclick="updateApptStatus('${a.id}', 'confirmed')">Confirm</button>`;
-  if (a.status === 'confirmed') return `<button class="btn-primary btn-sm" onclick="updateApptStatus('${a.id}', 'completed')">Complete</button>`;
+  if (a.status === 'pending') return `<button class="btn-secondary btn-sm" onclick="updateApptStatus('${a.id}', 'confirmed', this)">Confirm</button>`;
+  if (a.status === 'confirmed') return `<button class="btn-primary btn-sm" onclick="updateApptStatus('${a.id}', 'completed', this)">Complete</button>`;
   if (a.status === 'completed' && !a.stamped && a.clientId) return `<button class="btn-primary btn-sm" onclick="creditApptStamp('${a.id}')">+1 Stamp</button>`;
   if (a.stamped) return `<span style="font-size:11.5px; color:var(--green-deep); font-weight:600;">✓ Stamped</span>`;
   return `<span style="font-size:11.5px; color:var(--ink-muted);">—</span>`;
@@ -833,6 +833,8 @@ function renderQuickActionBtn(a) {
 // =========================================================================
 // APPOINTMENTS CRUD + CLIENT NOTIFICATIONS
 // =========================================================================
+
+const pendingStatusAppts = new Set();
 
 function openApptInSchedule(id) {
   const appt = state.appointments.find(a => a.id === id);
@@ -897,6 +899,8 @@ function renderAppointments() {
 
   const clientInitial = (sel.client || 'C').trim().charAt(0).toUpperCase();
   const hasPhone = sel.phone && sel.phone.trim() && sel.phone.trim() !== '—';
+  const isConfirmedOrDone = sel.status === 'confirmed' || sel.status === 'completed' || sel.status === 'canceled';
+  const isDone = sel.status === 'completed' || sel.status === 'canceled';
 
   box.innerHTML = `
     <div class="insp-hero">
@@ -938,8 +942,8 @@ function renderAppointments() {
     <div class="insp-section">
       <div class="form-label">Update Status</div>
       <div class="insp-status-grid">
-        <button class="btn-secondary btn-sm" onclick="updateApptStatus('${sel.id}', 'confirmed')">Confirm</button>
-        <button class="btn-primary btn-sm" onclick="updateApptStatus('${sel.id}', 'completed')">Complete</button>
+        <button class="btn-secondary btn-sm" ${isConfirmedOrDone ? 'disabled' : ''} onclick="updateApptStatus('${sel.id}', 'confirmed', this)">${sel.status === 'confirmed' || sel.status === 'completed' ? '✓ Confirmed' : 'Confirm'}</button>
+        <button class="btn-primary btn-sm" ${isDone ? 'disabled' : ''} onclick="updateApptStatus('${sel.id}', 'completed', this)">${sel.status === 'completed' ? '✓ Completed' : 'Complete'}</button>
       </div>
     </div>
 
@@ -954,33 +958,45 @@ function renderAppointments() {
   `;
 }
 
-async function updateApptStatus(id, nextStatus) {
+async function updateApptStatus(id, nextStatus, triggerBtn) {
+  if (pendingStatusAppts.has(id)) return;
   const appt = state.appointments.find(a => a.id === id);
-  if (!appt) return;
-  const { error } = await sb.from('appointments').update({ status: nextStatus }).eq('id', id);
-  if (error) return showToast(error.message);
+  if (!appt || appt.status === nextStatus || appt.status === 'completed' || appt.status === 'canceled') return;
 
-  // Notify linked client about status change
-  if (appt.clientId) {
-    const withTher = appt.therapist ? ` with ${appt.therapist}` : '';
-    const labelMap = {
-      confirmed: ['Booking Confirmed', `Your ${appt.service}${withTher} on ${formatShortDate(appt.date)} at ${appt.time} is confirmed.`],
-      completed: ['Visit Completed', `Thank you for visiting DialScent! (${appt.service})`],
-      canceled: ['Appointment Canceled', `Your ${appt.service} on ${formatShortDate(appt.date)} at ${appt.time} was canceled by the spa.`]
-    };
-    const msg = labelMap[nextStatus];
-    if (msg) {
-      await sb.from('notifications').insert({
-        user_id: appt.clientId,
-        title: msg[0],
-        detail: msg[1],
-        accent_color: nextStatus === 'canceled' ? '#5a655d' : '#3f6b47'
-      });
+  pendingStatusAppts.add(id);
+  if (triggerBtn) triggerBtn.disabled = true;
+
+  try {
+    const { error } = await sb.from('appointments').update({ status: nextStatus }).eq('id', id);
+    if (error) {
+      if (triggerBtn) triggerBtn.disabled = false;
+      return showToast(error.message);
     }
-  }
 
-  await loadAllFromSupabase();
-  showToast(`Marked ${appt.client} as ${nextStatus}.`);
+    // Notify linked client about status change
+    if (appt.clientId) {
+      const withTher = appt.therapist ? ` with ${appt.therapist}` : '';
+      const labelMap = {
+        confirmed: ['Booking Confirmed', `Your ${appt.service}${withTher} on ${formatShortDate(appt.date)} at ${appt.time} is confirmed.`],
+        completed: ['Visit Completed', `Thank you for visiting DialScent! (${appt.service})`],
+        canceled: ['Appointment Canceled', `Your ${appt.service} on ${formatShortDate(appt.date)} at ${appt.time} was canceled by the spa.`]
+      };
+      const msg = labelMap[nextStatus];
+      if (msg) {
+        await sb.from('notifications').insert({
+          user_id: appt.clientId,
+          title: msg[0],
+          detail: msg[1],
+          accent_color: nextStatus === 'canceled' ? '#5a655d' : '#3f6b47'
+        });
+      }
+    }
+
+    await loadAllFromSupabase();
+    showToast(`Marked ${appt.client} as ${nextStatus}.`);
+  } finally {
+    pendingStatusAppts.delete(id);
+  }
 }
 
 async function creditApptStamp(id) {

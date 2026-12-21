@@ -691,6 +691,13 @@ body.sidebar-collapsed #sidebarOpenBtn {
   border-color: var(--green-primary);
 }
 
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .btn-magenta {
   display: inline-flex;
   align-items: center;
