@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body class="auth-mode">
   <div class="app-backdrop">
@@ -161,14 +161,7 @@
                   <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
                   <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
                 </svg>
-                Google
-              </button>
-              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('facebook')">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" fill="#1877F2"/>
-                  <path fill="#ffffff" d="M15.1 12.8h-2.1v7.2h-2.9v-7.2H8.6v-2.5h1.5V8.7c0-1.7 1-2.9 2.9-2.9h2.2v2.4h-1.4c-.6 0-.8.3-.8.9v1.2h2.3l-.2 2.5Z"/>
-                </svg>
-                Facebook
+                Continue with Google
               </button>
             </div>
 
@@ -248,14 +241,7 @@
                   <path fill="#FBBC05" d="M6.3 13.74A6 6 0 0 1 6 12c0-.6.11-1.19.3-1.74V7.62H2.9A10 10 0 0 0 2 12c0 1.61.39 3.13.9 4.38l3.4-2.64Z"/>
                   <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.62l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"/>
                 </svg>
-                Google
-              </button>
-              <button type="button" class="social-auth-btn" onclick="handleSocialAuth('facebook')">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" fill="#1877F2"/>
-                  <path fill="#ffffff" d="M15.1 12.8h-2.1v7.2h-2.9v-7.2H8.6v-2.5h1.5V8.7c0-1.7 1-2.9 2.9-2.9h2.2v2.4h-1.4c-.6 0-.8.3-.8.9v1.2h2.3l-.2 2.5Z"/>
-                </svg>
-                Facebook
+                Continue with Google
               </button>
             </div>
 
@@ -274,14 +260,14 @@
         </div>
 
         <div class="m-scroll" style="justify-content:center; padding-bottom:36px;">
-          <div style="width:64px; height:64px; border-radius:50%; background:var(--green-sage); color:var(--green-primary); display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+          <div id="verifyIconWrap" style="width:64px; height:64px; border-radius:50%; background:var(--green-sage); color:var(--green-primary); display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
           </div>
 
-          <h1 class="serif-h1" style="text-align:center;">Check your email</h1>
+          <h1 class="serif-h1" id="verifyHeading" style="text-align:center;">Check your email</h1>
           <p class="m-sub" style="text-align:center;">We sent a 6-digit verification code to</p>
           <p id="verifyEmailText" style="text-align:center; margin:2px 0 4px; color:var(--magenta); font-weight:600; font-size:13px;"></p>
-          <p style="text-align:center; margin:0; font-size:11px; color:var(--ink-muted);">Enter the code from your inbox to activate your account</p>
+          <p id="verifyHintText" style="text-align:center; margin:0; font-size:11px; color:var(--ink-muted);">Enter the code from your inbox to activate your account</p>
 
           <div class="otp-grid-6" id="otpGrid">
             <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 1" />
@@ -292,10 +278,15 @@
             <input class="otp-cell" maxlength="1" size="1" inputmode="numeric" aria-label="Digit 6" />
           </div>
 
+          <div id="otpErrorAlert" class="otp-error-msg" role="alert" style="display:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="otpErrorText">Incorrect or expired code. Please try again.</span>
+          </div>
+
           <button type="button" id="verifyOtpBtn" class="m-btn-primary" onclick="handleVerifyOtp()">Verify email</button>
 
           <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin-top:16px;">
-            Didn't get the code? <button type="button" class="m-link" style="text-decoration:underline;" onclick="handleResendOtp()">Resend</button>
+            Didn't get the code? <button type="button" id="resendOtpBtn" class="m-link" style="text-decoration:underline;" onclick="handleResendOtp()">Resend</button>
           </p>
         </div>
       </section>
@@ -772,6 +763,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

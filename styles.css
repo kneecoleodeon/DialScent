@@ -369,7 +369,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .social-auth-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 9px;
   width: 100%;
 }
@@ -1845,6 +1845,30 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .m-sheet-backdrop.open { display: flex; }
+
+.otp-error-msg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: -6px 0 14px;
+  padding: 0;
+  color: #c0264c;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.otp-error-msg svg {
+  flex-shrink: 0;
+  color: #c0264c;
+}
+
+.otp-cell.is-invalid {
+  border-color: var(--magenta);
+  background: #fff7fb;
+  box-shadow: 0 0 0 2px rgba(163, 31, 116, 0.12);
+}
 
 /* Skeleton Loading View */
 @keyframes skShimmer {

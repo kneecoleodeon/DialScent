@@ -621,7 +621,9 @@ async function handleClientRegister(e) {
       clientState.pendingVerifyEmail = email;
       document.getElementById('verifyEmailText').textContent = email;
       document.querySelectorAll('#otpGrid .otp-cell').forEach(i => { i.value = ''; });
+      clearOtpError();
       showScreen('verify');
+      startOtpResendCountdown(20);
       showClientToast('Verification code sent to your email.');
     }
   } catch (err) {
@@ -637,24 +639,91 @@ async function handleClientRegister(e) {
   }
 }
 
+let otpResendTimerId = null;
+
+function clearOtpResendCountdown() {
+  if (otpResendTimerId) {
+    clearInterval(otpResendTimerId);
+    otpResendTimerId = null;
+  }
+  const btn = document.getElementById('resendOtpBtn');
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Resend';
+    btn.style.opacity = '';
+    btn.style.cursor = '';
+    btn.style.textDecoration = 'underline';
+  }
+}
+
+function startOtpResendCountdown(seconds = 20) {
+  clearOtpResendCountdown();
+  const btn = document.getElementById('resendOtpBtn');
+  if (!btn) return;
+  let remaining = Math.max(1, Number(seconds) || 20);
+  btn.disabled = true;
+  btn.textContent = `Resend in ${remaining}s`;
+  btn.style.opacity = '0.55';
+  btn.style.cursor = 'not-allowed';
+  btn.style.textDecoration = 'none';
+  otpResendTimerId = setInterval(() => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      clearOtpResendCountdown();
+      return;
+    }
+    btn.textContent = `Resend in ${remaining}s`;
+  }, 1000);
+}
+
+function clearOtpError() {
+  const alert = document.getElementById('otpErrorAlert');
+  if (alert) alert.style.display = 'none';
+  document.querySelectorAll('#otpGrid .otp-cell').forEach(i => i.classList.remove('is-invalid'));
+}
+
+function showOtpError(message, clearInputs = true) {
+  const alert = document.getElementById('otpErrorAlert');
+  const text = document.getElementById('otpErrorText');
+  if (text) text.textContent = message || 'Invalid or expired verification code. Please try again.';
+  if (alert) alert.style.display = 'flex';
+  const cells = Array.from(document.querySelectorAll('#otpGrid .otp-cell'));
+  cells.forEach(i => {
+    i.classList.add('is-invalid');
+    if (clearInputs) i.value = '';
+  });
+  if (clearInputs && cells[0]) cells[0].focus();
+}
+
 async function handleVerifyOtp() {
   if (!sb) return;
+  clearOtpError();
   const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
   const token = Array.from(document.querySelectorAll('#otpGrid .otp-cell')).map(i => i.value.trim()).join('');
   if (!email) return showClientToast('Please register again to receive a code.');
-  if (token.length !== 6) return showClientToast('Enter all 6 digits from your email.');
+  if (token.length !== 6) {
+    showOtpError('Enter all 6 digits from your email.', false);
+    return showClientToast('Enter all 6 digits from your email.');
+  }
 
   setBtnBusy('verifyOtpBtn', true, 'Verifying...', 'Verify email');
   try {
-    const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
+    const { error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
     if (error) throw error;
+    clearOtpResendCountdown();
+    clearOtpError();
     await sb.auth.signOut();
     clientState.session = null;
     clientState.pendingVerifyEmail = '';
     showSignupCompleteModal(email);
   } catch (err) {
     console.error('OTP error:', err);
-    showClientToast(err.message || 'Invalid or expired code.');
+    const rawMsg = err.message || '';
+    const errMsg = /token has expired|invalid/i.test(rawMsg)
+      ? 'Incorrect or expired code. Please try again.'
+      : (rawMsg || 'Incorrect or expired code. Please try again.');
+    showOtpError(errMsg, true);
+    showClientToast(errMsg);
   } finally {
     setBtnBusy('verifyOtpBtn', false, '', 'Verify email');
   }
@@ -662,14 +731,33 @@ async function handleVerifyOtp() {
 
 async function handleResendOtp() {
   if (!sb) return;
+  const btn = document.getElementById('resendOtpBtn');
+  if (btn && btn.disabled) return;
   const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
   if (!email) return showClientToast('Enter your email on the registration screen first.');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    btn.style.opacity = '0.55';
+    btn.style.cursor = 'not-allowed';
+    btn.style.textDecoration = 'none';
+  }
   try {
     const { error } = await sb.auth.resend({ type: 'signup', email });
     if (error) throw error;
+    clearOtpError();
+    startOtpResendCountdown(20);
     showClientToast('New verification code sent.');
   } catch (err) {
-    showClientToast(err.message || 'Could not resend code right now.');
+    const msg = String(err.message || '');
+    const waitMatch = msg.match(/(\d+)\s*second/i);
+    if (waitMatch) {
+      startOtpResendCountdown(20);
+      showClientToast('Please wait 20s before requesting another code.');
+    } else {
+      clearOtpResendCountdown();
+      showClientToast(msg || 'Could not resend code right now.');
+    }
   }
 }
 
@@ -2193,6 +2281,7 @@ function wireOtpInputs() {
   const cells = Array.from(document.querySelectorAll('#otpGrid .otp-cell'));
   cells.forEach((cell, idx) => {
     cell.addEventListener('input', () => {
+      clearOtpError();
       cell.value = cell.value.replace(/\D/g, '').slice(0, 1);
       if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
     });
