@@ -202,6 +202,7 @@ function switchScreen(screenId) {
   state.currentScreen = screenId;
   document.body.classList.toggle('login-mode', screenId === 'login');
   try { sessionStorage.setItem('ds_owner_last_screen', screenId); } catch {}
+  if (screenId === 'login') ensureOwnerTurnstile();
 
   document.querySelectorAll('.screen-view').forEach(el => {
     el.classList.toggle('active', el.id === `view-${screenId}`);
@@ -273,23 +274,74 @@ async function verifyOwnerProfileAndEnter(user, showWelcome = true) {
   return true;
 }
 
+// =========================================================================
+// CLOUDFLARE TURNSTILE (OWNER PORTAL EXPLICIT RENDER)
+// =========================================================================
+const ownerTurnstile = { id: null, token: '', retryTimer: null };
+
+function ensureOwnerTurnstile() {
+  const sitekey = window.DIALSCENT_TURNSTILE_SITE_KEY;
+  if (!sitekey || ownerTurnstile.id !== null) return;
+  const container = document.getElementById('cfTurnstileOwnerLogin');
+  if (!container) return;
+  if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+    if (!ownerTurnstile.retryTimer) {
+      ownerTurnstile.retryTimer = setTimeout(() => {
+        ownerTurnstile.retryTimer = null;
+        ensureOwnerTurnstile();
+      }, 250);
+    }
+    return;
+  }
+  try {
+    ownerTurnstile.id = window.turnstile.render(container, {
+      sitekey,
+      action: 'owner_login',
+      theme: 'light',
+      size: 'flexible',
+      callback: token => { ownerTurnstile.token = token || ''; },
+      'expired-callback': () => { ownerTurnstile.token = ''; },
+      'error-callback': () => { ownerTurnstile.token = ''; }
+    });
+  } catch (err) {
+    console.warn('Turnstile render skipped:', err);
+  }
+}
+
+function resetOwnerTurnstile() {
+  ownerTurnstile.token = '';
+  if (ownerTurnstile.id !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+    try { window.turnstile.reset(ownerTurnstile.id); } catch {}
+  }
+}
+
 async function handleAdminLogin(e) {
   e.preventDefault();
   if (!sb) return showToast('Supabase configuration missing.');
   const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
+  const captchaToken = ownerTurnstile.token;
+  if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+    ensureOwnerTurnstile();
+    return showToast('Please complete the security check first.');
+  }
   const btn = document.getElementById('loginSubmitBtn');
   btn.disabled = true;
   btn.textContent = 'Signing in...';
 
   try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    const { data, error } = await sb.auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined
+    });
     if (error) throw error;
     document.getElementById('loginPassword').value = '';
     await verifyOwnerProfileAndEnter(data.user, true);
   } catch (err) {
     showToast(err.message || 'Sign in failed.');
   } finally {
+    resetOwnerTurnstile();
     btn.disabled = false;
     btn.textContent = 'Log in';
   }
@@ -299,13 +351,23 @@ async function handleForgotPassword() {
   if (!sb) return;
   const email = document.getElementById('loginEmail').value.trim();
   if (!email) return showToast('Enter your Owner email first.');
-  const { error } = await sb.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin.startsWith('http')
-      ? `${window.location.origin}${window.location.pathname}`
-      : undefined
-  });
-  if (error) return showToast(error.message);
-  showToast('Password reset link sent to your email.');
+  const captchaToken = ownerTurnstile.token;
+  if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+    ensureOwnerTurnstile();
+    return showToast('Please complete the security check above first.');
+  }
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin.startsWith('http')
+        ? `${window.location.origin}${window.location.pathname}`
+        : undefined,
+      ...(captchaToken ? { captchaToken } : {})
+    });
+    if (error) return showToast(error.message);
+    showToast('Password reset link sent to your email.');
+  } finally {
+    resetOwnerTurnstile();
+  }
 }
 
 async function changeOwnerPassword(e) {

@@ -4784,5 +4784,14 @@ select.resched-select:focus-visible {
   }
 }
 
+/* Cloudflare Turnstile Widget Container */
+.turnstile-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 10px 0 12px;
+  min-height: 65px;
+}
+
 
 

@@ -6,7 +6,8 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=4" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=44" />
+  <link rel="stylesheet" href="styles.css?v=45" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -607,6 +608,8 @@
                   <button type="button" class="m-link" style="text-decoration:underline; font-weight:500;" onclick="handleClientForgotPassword()">Forgot your password?</button>
                 </div>
 
+                <div class="turnstile-wrap"><div id="cfTurnstileLogin"></div></div>
+
                 <button type="submit" id="loginSubmitBtn" class="m-btn-primary">Log in</button>
               </form>
 
@@ -745,6 +748,8 @@
                   <span>I agree to DialScent by Auly's <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('terms');">Terms of Service</a> and <a href="#" class="m-legal-link" style="color:var(--magenta); font-weight:600; text-decoration:underline;" onclick="event.preventDefault(); event.stopPropagation(); openLegalModal('privacy');">Privacy Policy</a>.</span>
                 </label>
 
+                <div class="turnstile-wrap"><div id="cfTurnstileRegister"></div></div>
+
                 <button type="submit" id="regSubmitBtn" class="m-btn-primary">Create account</button>
               </form>
 
@@ -799,6 +804,8 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="otpErrorText">Incorrect or expired code. Please try again.</span>
           </div>
+
+          <div class="turnstile-wrap"><div id="cfTurnstileVerify"></div></div>
 
           <button type="button" id="verifyOtpBtn" class="m-btn-primary" onclick="handleVerifyOtp()">Verify email</button>
 
@@ -1351,7 +1358,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js"></script>
-  <script src="app.js?v=43"></script>
+  <script src="supabase-config.js?v=2"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>

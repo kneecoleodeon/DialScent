@@ -319,6 +319,7 @@ function showScreen(screenId) {
     try {
       sessionStorage.setItem('ds_client_last_screen', screenId);
     } catch {}
+    ensureTurnstileWidget(screenId);
   }
 
   let activeTab = 'home';
@@ -598,6 +599,92 @@ function hideDashboardSkeleton() {
   }, 210);
 }
 
+// =========================================================================
+// CLOUDFLARE TURNSTILE (EXPLICIT RENDER & SINGLE-USE LIFECYCLE)
+// =========================================================================
+const TURNSTILE_CONFIG = {
+  login: { containerId: 'cfTurnstileLogin', action: 'login' },
+  register: { containerId: 'cfTurnstileRegister', action: 'signup' },
+  verify: { containerId: 'cfTurnstileVerify', action: 'otp' }
+};
+const turnstileState = {
+  login: { id: null, token: '', retryTimer: null, waiters: [] },
+  register: { id: null, token: '', retryTimer: null, waiters: [] },
+  verify: { id: null, token: '', retryTimer: null, waiters: [] }
+};
+
+function notifyTurnstileWaiters(surface, token) {
+  const st = turnstileState[surface];
+  if (!st || !st.waiters.length) return;
+  const list = st.waiters.splice(0, st.waiters.length);
+  list.forEach(fn => fn(token));
+}
+
+function ensureTurnstileWidget(surface) {
+  const cfg = TURNSTILE_CONFIG[surface];
+  const st = turnstileState[surface];
+  const sitekey = window.DIALSCENT_TURNSTILE_SITE_KEY;
+  if (!cfg || !st || !sitekey) return;
+  const container = document.getElementById(cfg.containerId);
+  if (!container) return;
+  if (st.id !== null) return;
+  if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+    if (!st.retryTimer) {
+      st.retryTimer = setTimeout(() => {
+        st.retryTimer = null;
+        ensureTurnstileWidget(surface);
+      }, 250);
+    }
+    return;
+  }
+  try {
+    st.id = window.turnstile.render(container, {
+      sitekey,
+      action: cfg.action,
+      theme: 'light',
+      size: 'flexible',
+      callback: token => {
+        st.token = token || '';
+        if (st.token) notifyTurnstileWaiters(surface, st.token);
+      },
+      'expired-callback': () => { st.token = ''; },
+      'error-callback': () => {
+        st.token = '';
+        notifyTurnstileWaiters(surface, '');
+      }
+    });
+  } catch (err) {
+    console.warn('Turnstile render skipped:', err);
+  }
+}
+
+function resetTurnstileWidget(surface) {
+  const st = turnstileState[surface];
+  if (!st) return;
+  st.token = '';
+  if (st.id !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+    try { window.turnstile.reset(st.id); } catch {}
+  }
+}
+
+function waitForTurnstileToken(surface, timeoutMs = 8000) {
+  const st = turnstileState[surface];
+  if (!st || !window.DIALSCENT_TURNSTILE_SITE_KEY) return Promise.resolve('');
+  ensureTurnstileWidget(surface);
+  if (st.token) return Promise.resolve(st.token);
+  return new Promise(resolve => {
+    let done = false;
+    const finish = val => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(val || '');
+    };
+    const timer = setTimeout(() => finish(''), timeoutMs);
+    st.waiters.push(finish);
+  });
+}
+
 async function handleClientLogin(e) {
   e.preventDefault();
   if (!sb) return;
@@ -605,9 +692,19 @@ async function handleClientLogin(e) {
   const password = document.getElementById('loginPwd').value;
   if (!email || !password) return showClientToast('Enter your email and password.');
 
+  const captchaToken = turnstileState.login.token;
+  if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+    ensureTurnstileWidget('login');
+    return showClientToast('Please complete the security check first.');
+  }
+
   setBtnBusy('loginSubmitBtn', true, 'Logging in...', 'Log in');
   try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    const { data, error } = await sb.auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined
+    });
     if (error) throw error;
     clientState.session = data.session;
     showDashboardSkeleton();
@@ -626,6 +723,7 @@ async function handleClientLogin(e) {
     console.error('Login error:', err);
     showClientToast(err.message || 'Invalid email or password.');
   } finally {
+    resetTurnstileWidget('login');
     setBtnBusy('loginSubmitBtn', false, '', 'Log in');
   }
 }
@@ -710,12 +808,21 @@ async function handleClientRegister(e) {
   if (password.length < 8) return showClientToast('Password must be at least 8 characters.');
   if (!termsOk) return showClientToast('Please agree to the Terms of Service and Privacy Policy.');
 
+  const captchaToken = turnstileState.register.token;
+  if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+    ensureTurnstileWidget('register');
+    return showClientToast('Please complete the security check first.');
+  }
+
   setBtnBusy('regSubmitBtn', true, 'Creating account...', 'Create account');
   try {
     const { data, error } = await sb.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, first_name: firstName, last_name: lastName, suffix: suffix || null, phone } }
+      options: {
+        data: { full_name: fullName, first_name: firstName, last_name: lastName, suffix: suffix || null, phone },
+        ...(captchaToken ? { captchaToken } : {})
+      }
     });
     if (error) throw error;
 
@@ -748,6 +855,7 @@ async function handleClientRegister(e) {
       showClientToast(err.message || 'Could not create account.');
     }
   } finally {
+    resetTurnstileWidget('register');
     setBtnBusy('regSubmitBtn', false, '', 'Create account');
   }
 }
@@ -831,10 +939,18 @@ async function startGoogleOtpChallenge(session) {
   showScreen('verify');
 
   if (sessionStorage.getItem('ds_oauth_otp_sent_for') !== uid) {
+    const captchaToken = await waitForTurnstileToken('verify', 8000);
+    if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+      showClientToast('Complete the security check below, then tap Resend to receive your code.');
+      return;
+    }
     try {
       const { error } = await sb.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: false }
+        options: {
+          shouldCreateUser: false,
+          ...(captchaToken ? { captchaToken } : {})
+        }
       });
       if (error) throw error;
       sessionStorage.setItem('ds_oauth_otp_sent_for', uid);
@@ -848,6 +964,8 @@ async function startGoogleOtpChallenge(session) {
       } else {
         showClientToast(msg || 'Could not send verification code. Tap Resend in 20s.');
       }
+    } finally {
+      resetTurnstileWidget('verify');
     }
   } else {
     startOtpResendCountdown(20);
@@ -939,6 +1057,11 @@ async function handleResendOtp() {
   const email = clientState.pendingVerifyEmail || document.getElementById('verifyEmailText').textContent.trim();
   const verifyType = clientState.pendingVerifyType || 'signup';
   if (!email) return showClientToast('Enter your email on the login or registration screen first.');
+  const captchaToken = turnstileState.verify.token;
+  if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+    ensureTurnstileWidget('verify');
+    return showClientToast('Please complete the security check first.');
+  }
   if (btn) {
     btn.disabled = true;
     btn.textContent = 'Sending...';
@@ -948,8 +1071,18 @@ async function handleResendOtp() {
   }
   try {
     const { error } = verifyType === 'email'
-      ? await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
-      : await sb.auth.resend({ type: 'signup', email });
+      ? await sb.auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: false,
+            ...(captchaToken ? { captchaToken } : {})
+          }
+        })
+      : await sb.auth.resend({
+          type: 'signup',
+          email,
+          options: captchaToken ? { captchaToken } : undefined
+        });
     if (error) throw error;
     clearOtpError();
     startOtpResendCountdown(20);
@@ -964,6 +1097,8 @@ async function handleResendOtp() {
       clearOtpResendCountdown();
       showClientToast(msg || 'Could not resend code right now.');
     }
+  } finally {
+    resetTurnstileWidget('verify');
   }
 }
 
@@ -971,15 +1106,26 @@ async function handleClientForgotPassword() {
   if (!sb) return;
   const email = document.getElementById('loginEmail').value.trim();
   if (!email) return showClientToast('Enter your email address first.');
+  const captchaToken = turnstileState.login.token;
+  if (window.DIALSCENT_TURNSTILE_SITE_KEY && !captchaToken) {
+    ensureTurnstileWidget('login');
+    return showClientToast('Please complete the security check above first.');
+  }
   try {
     const redirectTo = window.location.origin.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`
       : undefined;
-    const { error } = await sb.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
+    const opts = {
+      ...(redirectTo ? { redirectTo } : {}),
+      ...(captchaToken ? { captchaToken } : {})
+    };
+    const { error } = await sb.auth.resetPasswordForEmail(email, Object.keys(opts).length ? opts : undefined);
     if (error) throw error;
     showClientToast('Password reset link sent to your email.');
   } catch (err) {
     showClientToast(err.message || 'Could not send reset email.');
+  } finally {
+    resetTurnstileWidget('login');
   }
 }
 

@@ -3510,6 +3510,15 @@ body.owner-booting .app-shell {
   }
 }
 
+/* Cloudflare Turnstile Widget Container */
+.turnstile-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 10px 0 14px;
+  min-height: 65px;
+}
+
 .owner-sk-nav {
   display: flex;
   align-items: center;
