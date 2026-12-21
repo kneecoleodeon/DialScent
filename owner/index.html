@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DialScent by Auly — Owner Portal</title>
   <link rel="icon" href="../assets/dialscent-logo.png?v=2" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body class="login-mode">
   <div class="app-shell">
@@ -72,11 +72,13 @@
           <button class="icon-circle-btn" id="sidebarOpenBtn" onclick="toggleSidebar()" title="Show menu" aria-expanded="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
           </button>
-          <svg id="brandEmblem" width="46" height="46" viewBox="0 0 36 36" fill="none" style="flex-shrink:0;" aria-hidden="true">
-            <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
-            <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
-            <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
-          </svg>
+          <div class="brand-emblem-wrap" aria-hidden="true">
+            <svg id="brandEmblem" width="26" height="26" viewBox="0 0 36 36" fill="none">
+              <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
+              <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
+              <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
+            </svg>
+          </div>
           <div>
             <div class="topbar-title-row">
               <h1 class="page-title" id="pageTitle">Welcome</h1>
@@ -169,7 +171,7 @@
       <!-- SCREEN 2: DASHBOARD -->
       <section class="screen-view" id="view-dashboard">
         <div class="kpi-grid-3">
-          <div class="kpi-card kpi-clickable accent-sage" onclick="switchScreen('appointments')" role="button" tabindex="0">
+          <div class="kpi-card kpi-clickable card-sage" onclick="switchScreen('appointments')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" role="button" tabindex="0">
             <div class="kpi-head">
               <div class="kpi-head-left">
                 <div class="kpi-icon tint-sage">
@@ -177,12 +179,17 @@
                 </div>
                 <div class="kpi-label">Today's Bookings</div>
               </div>
-              <svg class="kpi-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              <span class="kpi-link-hint" aria-hidden="true">View <svg class="kpi-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
             </div>
-            <div class="kpi-value" id="kpiTotalAppts">0</div>
-            <div class="kpi-foot" id="kpiApptsFoot">0 pending · 0 confirmed</div>
+            <div class="kpi-stat-row">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiTotalAppts">0</span>
+                <span class="kpi-unit">bookings</span>
+              </div>
+              <span class="kpi-status-pill pill-sage" id="kpiApptsFoot">No active yet</span>
+            </div>
           </div>
-          <div class="kpi-card kpi-clickable accent-blush" onclick="switchScreen('loyalty')" role="button" tabindex="0">
+          <div class="kpi-card kpi-clickable card-blush" onclick="switchScreen('loyalty')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" role="button" tabindex="0">
             <div class="kpi-head">
               <div class="kpi-head-left">
                 <div class="kpi-icon tint-blush">
@@ -190,12 +197,17 @@
                 </div>
                 <div class="kpi-label">Active Loyalty Cards</div>
               </div>
-              <svg class="kpi-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              <span class="kpi-link-hint" aria-hidden="true">View <svg class="kpi-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
             </div>
-            <div class="kpi-value" id="kpiActiveCards">0</div>
-            <div class="kpi-foot" id="kpiActiveCardsFoot">0 ready for FREE 30 mins Sauna Bath</div>
+            <div class="kpi-stat-row">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiActiveCards">0</span>
+                <span class="kpi-unit">active</span>
+              </div>
+              <span class="kpi-status-pill pill-magenta" id="kpiActiveCardsFoot">0 free sauna ready</span>
+            </div>
           </div>
-          <div class="kpi-card kpi-clickable accent-olive" onclick="switchScreen('services')" role="button" tabindex="0">
+          <div class="kpi-card kpi-clickable card-olive" onclick="switchScreen('services')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" role="button" tabindex="0">
             <div class="kpi-head">
               <div class="kpi-head-left">
                 <div class="kpi-icon tint-olive">
@@ -203,10 +215,15 @@
                 </div>
                 <div class="kpi-label">Spa Menu Services</div>
               </div>
-              <svg class="kpi-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              <span class="kpi-link-hint" aria-hidden="true">View <svg class="kpi-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
             </div>
-            <div class="kpi-value" id="kpiActiveServices">0</div>
-            <div class="kpi-foot" id="kpiTherapistsFoot">0 therapists available</div>
+            <div class="kpi-stat-row">
+              <div class="kpi-value-group">
+                <span class="kpi-value" id="kpiActiveServices">0</span>
+                <span class="kpi-unit">services</span>
+              </div>
+              <span class="kpi-status-pill pill-olive" id="kpiTherapistsFoot">0 therapists on duty</span>
+            </div>
           </div>
         </div>
 
@@ -876,6 +893,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

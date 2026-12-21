@@ -325,21 +325,37 @@ body.sidebar-hidden #sidebarOpenBtn {
   margin-top: 3px;
 }
 
+.brand-emblem-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #eef5eb, #e3eee0);
+  border: 1px solid #d7e5d2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   position: relative;
 }
 
+.topbar-actions .btn-primary {
+  height: 38px;
+  padding: 0 15px;
+}
+
 .date-text {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: var(--ink-secondary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-card);
-  padding: 6px 12px;
-  border-radius: 999px;
+  color: var(--ink-muted);
+  padding: 0 12px 0 0;
+  margin-right: 2px;
+  border-right: 1px solid var(--border-card);
   white-space: nowrap;
 }
 
@@ -679,6 +695,7 @@ body.sidebar-hidden #sidebarOpenBtn {
 .pill-locked { background: #ecefe9; color: #546157; }
 .pill-sage { background: var(--green-sage); color: var(--green-deep); }
 .pill-magenta { background: var(--magenta-soft); color: var(--magenta); }
+.pill-olive { background: var(--olive); color: #54601b; }
 
 /* Cards & Grids */
 .card {
@@ -732,32 +749,19 @@ body.sidebar-hidden #sidebarOpenBtn {
 .kpi-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-card);
-  border-radius: 16px;
-  padding: 16px 18px 14px;
-  min-height: 0;
-  box-shadow: var(--shadow-card);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px rgba(24, 38, 28, 0.03), 0 6px 20px rgba(47, 82, 55, 0.04);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  gap: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.kpi-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: transparent;
-}
-
-.kpi-card.accent-sage::before { background: var(--green-primary); }
-.kpi-card.accent-blush::before { background: var(--magenta); }
-.kpi-card.accent-olive::before { background: #8b9b3e; }
+.kpi-card.card-sage { background: linear-gradient(160deg, #ffffff 55%, #f5faf3 100%); }
+.kpi-card.card-blush { background: linear-gradient(160deg, #ffffff 55%, #fdf6fa 100%); }
+.kpi-card.card-olive { background: linear-gradient(160deg, #ffffff 55%, #f9faf3 100%); }
 
 .kpi-card.kpi-clickable {
   cursor: pointer;
@@ -765,13 +769,42 @@ body.sidebar-hidden #sidebarOpenBtn {
 
 .kpi-card.kpi-clickable:hover {
   border-color: #c4d5be;
-  box-shadow: 0 8px 22px rgba(47, 82, 55, 0.07);
-  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(47, 82, 55, 0.08);
+  transform: translateY(-2px);
+}
+
+.kpi-card.card-blush.kpi-clickable:hover {
+  border-color: #e4bfd5;
+  box-shadow: 0 10px 26px rgba(163, 31, 116, 0.08);
+}
+
+.kpi-card.card-olive.kpi-clickable:hover {
+  border-color: #d4daa8;
+  box-shadow: 0 10px 26px rgba(84, 96, 27, 0.08);
+}
+
+.kpi-card.kpi-clickable:hover .kpi-link-hint {
+  color: var(--green-deep);
+}
+
+.kpi-card.card-blush.kpi-clickable:hover .kpi-link-hint {
+  color: var(--magenta);
+}
+
+.kpi-card.card-olive.kpi-clickable:hover .kpi-link-hint {
+  color: #54601b;
 }
 
 .kpi-card.kpi-clickable:hover .kpi-arrow {
   transform: translateX(3px);
-  color: var(--green-deep);
+}
+
+.kpi-card.kpi-clickable:focus-visible,
+.btn-primary:focus-visible,
+.quick-link-pill:focus-visible,
+.icon-circle-btn:focus-visible {
+  outline: 2px solid var(--green-primary);
+  outline-offset: 2px;
 }
 
 .kpi-head {
@@ -789,37 +822,71 @@ body.sidebar-hidden #sidebarOpenBtn {
 }
 
 .kpi-label {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0;
   color: var(--ink-secondary);
   line-height: 1.25;
 }
 
-.kpi-arrow {
+.kpi-link-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--ink-muted);
   flex-shrink: 0;
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition: color 0.18s ease;
+}
+
+.kpi-arrow {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.kpi-stat-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kpi-value-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .kpi-value {
-  font-family: var(--font-sans);
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-primary);
-  line-height: 1.05;
-  margin: 2px 0 0;
+  line-height: 1;
+  margin: 0;
 }
 
-.kpi-foot {
+.kpi-unit {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.kpi-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
   font-size: 11.5px;
-  color: var(--ink-secondary);
-  padding-top: 10px;
-  border-top: 1px solid #f0f2ee;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kpi-icon {
@@ -1772,17 +1839,20 @@ body.login-mode .main-area {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 38px;
   border: 1px solid var(--border-input);
   background: #ffffff;
   color: var(--green-deep);
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 0 15px;
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
-.quick-link-pill:hover { border-color: var(--green-primary); }
+.quick-link-pill:hover { border-color: var(--green-primary); background: #f8fbf6; }
 
 .inline-hint-box {
   background: var(--bg-subtle);
@@ -1838,5 +1908,20 @@ body.login-mode .main-area {
 
   #sidebarOpenBtn {
     display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .kpi-link-hint,
+  .kpi-arrow,
+  .quick-link-pill,
+  .btn-primary {
+    transition: none;
+  }
+
+  .kpi-card.kpi-clickable:hover,
+  .kpi-card.kpi-clickable:hover .kpi-arrow {
+    transform: none;
   }
 }

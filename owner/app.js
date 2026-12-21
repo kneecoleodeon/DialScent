@@ -608,11 +608,11 @@ function renderDashboard() {
   document.getElementById('kpiTotalAppts').textContent = activeDay.length;
   document.getElementById('kpiApptsFoot').textContent = apptsParts.length
     ? apptsParts.join(' · ')
-    : '0 pending · 0 confirmed';
+    : 'No active yet';
   document.getElementById('kpiActiveCards').textContent = activeCards;
-  document.getElementById('kpiActiveCardsFoot').textContent = `${rewardReady} ready for FREE 30 mins Sauna Bath`;
+  document.getElementById('kpiActiveCardsFoot').textContent = `${rewardReady} free sauna ready`;
   document.getElementById('kpiActiveServices').textContent = activeServices;
-  document.getElementById('kpiTherapistsFoot').textContent = `${availTherapists} therapist${availTherapists === 1 ? '' : 's'} available`;
+  document.getElementById('kpiTherapistsFoot').textContent = `${availTherapists} therapist${availTherapists === 1 ? '' : 's'} on duty`;
 
   document.getElementById('dashActiveCardCount').textContent = activeCards;
   document.getElementById('dashLockedCardCount').textContent = lockedCards;
