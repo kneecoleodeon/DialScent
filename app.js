@@ -236,6 +236,51 @@ function toggleClientSidebar() {
   if (openBtn) openBtn.setAttribute('aria-expanded', String(!hidden));
 }
 
+function syncClientDesktopTopbar(screenId) {
+  const titleEl = document.getElementById('clientPageTitle');
+  const subEl = document.getElementById('clientPageSubtitle');
+  const ctaEl = document.getElementById('clientTopCta');
+  if (!titleEl || !subEl) return;
+
+  const firstName = typeof getFirstName === 'function' ? getFirstName() : 'Guest';
+  const map = {
+    home: {
+      title: `Welcome, <span class="accent">${escapeHtml(firstName)}</span>`,
+      sub: 'Breathe in the calm today.',
+      cta: true
+    },
+    'book-step1': {
+      title: 'Book <span class="accent">Appointment</span>',
+      sub: 'Choose your treatment, time slot, and preferred therapist.',
+      cta: false
+    },
+    'book-step2': {
+      title: 'Book <span class="accent">Appointment</span>',
+      sub: 'Pick your preferred date, time slot, and staff.',
+      cta: false
+    },
+    about: {
+      title: 'About &amp; <span class="accent">Services</span>',
+      sub: 'Explore our spa menu, operating hours, and location.',
+      cta: true
+    },
+    profile: {
+      title: 'My <span class="accent">Profile</span>',
+      sub: 'Manage your details, loyalty card, and appointments.',
+      cta: true
+    },
+    'loyalty-unlock': {
+      title: 'Loyalty <span class="accent">Card</span>',
+      sub: 'Unlock your 10-stamp digital card with an in-spa code.',
+      cta: true
+    }
+  };
+  const info = map[screenId] || map.home;
+  titleEl.innerHTML = info.title;
+  subEl.textContent = info.sub;
+  if (ctaEl) ctaEl.style.display = info.cta ? 'inline-flex' : 'none';
+}
+
 function showScreen(screenId) {
   if (!clientState.session && ['home', 'profile', 'loyalty-unlock'].includes(screenId)) {
     screenId = 'login';
@@ -254,6 +299,7 @@ function showScreen(screenId) {
   if (clientSidebar) clientSidebar.style.display = isAuth ? 'none' : 'flex';
   if (desktopTopbar) desktopTopbar.style.display = isAuth ? 'none' : 'flex';
   renderTodayDate();
+  if (!isAuth) syncClientDesktopTopbar(screenId);
 
   let activeTab = 'home';
   if (screenId.startsWith('book')) activeTab = 'book';
@@ -489,6 +535,9 @@ function renderAllClientViews() {
   renderLoyaltyCardViews();
   renderAppointmentsViews();
   renderNotifications();
+  if (!['login', 'register', 'verify'].includes(clientState.screen)) {
+    syncClientDesktopTopbar(clientState.screen);
+  }
 }
 
 // =========================================================================
@@ -1613,13 +1662,22 @@ function renderHomeCategories() {
   const grid = document.getElementById('homeCatGrid');
   if (!grid) return;
   grid.innerHTML = getCategoryStats().map(c => `
-    <div class="m-cat-card ${escapeHtml(c.tint)}" data-open-cat="${escapeHtml(c.id)}">
-      <div style="width:34px; height:34px; border-radius:11px; background:rgba(255,255,255,0.62); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+    <div class="m-cat-card ${escapeHtml(c.tint)}" data-open-cat="${escapeHtml(c.id)}" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+      <div class="cat-bento-head">
+        <div class="cat-bento-left">
+          <div class="cat-bento-ico" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+          </div>
+          <span class="cat-bento-title">${escapeHtml(c.label)}</span>
+        </div>
+        <span class="cat-bento-hint" aria-hidden="true">View <svg class="cat-bento-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
       </div>
-      <div style="min-width:0;">
-        <div style="font-size:12px; font-weight:700; line-height:1.2;">${escapeHtml(c.label)}</div>
-        <div style="font-size:10.5px; opacity:0.88; margin-top:3px;">${c.count} items · ${escapeHtml(c.from)}</div>
+      <div class="cat-bento-stat">
+        <div class="cat-bento-num-wrap">
+          <span class="cat-bento-num">${c.count}</span>
+          <span class="cat-bento-unit">items</span>
+        </div>
+        <span class="cat-bento-pill">${escapeHtml(c.from)}</span>
       </div>
     </div>
   `).join('');

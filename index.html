@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=3" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -88,6 +88,7 @@
             </button>
           </div>
 
+          <div class="sidebar-section-label">Menu</div>
           <nav class="client-nav-list" aria-label="Primary navigation">
             <button type="button" class="desktop-nav-tab active" data-tab="home" onclick="handleBottomTab('home')">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -122,13 +123,27 @@
 
       <!-- Main Workspace Wrapper -->
       <div class="client-main-area">
-        <!-- Desktop Top Utility Bar (Sidebar reopen toggle + Today's Date + Notifications) -->
+        <!-- Desktop Top Utility Bar (matches Owner Portal topbar) -->
         <header class="desktop-topbar" id="desktopTopbar" style="display:none;">
-          <button type="button" class="m-circle-btn" id="clientSidebarOpenBtn" onclick="toggleClientSidebar()" title="Show menu" aria-expanded="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-          </button>
+          <div class="desktop-topbar-left">
+            <button type="button" class="m-circle-btn" id="clientSidebarOpenBtn" onclick="toggleClientSidebar()" title="Show menu" aria-expanded="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+            </button>
+            <div class="brand-emblem-wrap" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+                <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
+                <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
+                <path d="M27.8 9.2C22.8 9.2 19.6 12.7 19.6 17.7C24.6 17.7 27.8 14.2 27.8 9.2Z" fill="#8fb395"/>
+              </svg>
+            </div>
+            <div class="desktop-title-wrap">
+              <h1 class="client-page-title" id="clientPageTitle">Welcome</h1>
+              <div class="client-page-subtitle" id="clientPageSubtitle">Breathe in the calm today.</div>
+            </div>
+          </div>
           <div class="desktop-actions">
             <span class="client-date-text" id="clientTopbarDate"></span>
+            <button type="button" class="desktop-cta-btn" id="clientTopCta" onclick="showScreen('book-step1')">+ Book Now</button>
             <button type="button" class="m-circle-btn" onclick="openNotifSheet()" aria-label="Notifications">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               <span class="m-unread-dot" id="notifDotDesktop" style="display:none;"></span>
@@ -416,7 +431,7 @@
         </div>
 
         <div class="m-scroll">
-          <div style="display:flex; align-items:center; justify-content:flex-start; gap:14px; margin-bottom:16px;">
+          <div class="home-mobile-greeting" style="display:flex; align-items:center; justify-content:flex-start; gap:14px; margin-bottom:16px;">
             <svg width="50" height="50" viewBox="0 0 36 36" fill="none" style="flex-shrink:0;" aria-hidden="true">
               <path d="M7 21C7 26.5228 11.9249 31 18 31C24.0751 31 29 26.5228 29 21H7Z" fill="#4f7a56"/>
               <path d="M17.4 7C17.4 7 12.2 12.2 12.2 15.8C12.2 18.6719 14.5281 21 17.4 21C20.2719 21 22.6 18.6719 22.6 15.8C22.6 12.2 17.4 7 17.4 7Z" fill="#a31f74"/>
@@ -623,10 +638,10 @@
         <div class="m-scroll">
           <div class="profile-desktop-grid">
             <div class="profile-col-left">
-              <div style="text-align:center; margin-bottom:14px;">
+              <div class="m-card profile-hero-card">
                 <div id="profileAvatar" style="width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,#dae7d5,#b8cfb0); color:var(--green-deep); font-family:var(--font-serif); font-size:28px; display:inline-flex; align-items:center; justify-content:center;">?</div>
                 <div class="serif-name" id="profileGreeting" style="font-size:26px; margin-top:5px;">Hi!</div>
-                <button type="button" onclick="openEditProfileModal()" style="margin-top:6px; border:1px solid var(--border-input); background:#fff; border-radius:999px; padding:5px 15px; font-size:11.5px; font-weight:600; cursor:pointer;">Edit profile</button>
+                <button type="button" class="profile-edit-btn" onclick="openEditProfileModal()">Edit profile</button>
               </div>
 
               <h2 class="m-sec-title" style="margin-bottom:8px;">Contact information</h2>
@@ -888,6 +903,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=27"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
