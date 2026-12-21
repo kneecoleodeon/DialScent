@@ -74,6 +74,8 @@ const clientState = {
   selectedSigTier: null,
   selectedTherapistId: null,
   bookingQuantity: 1,
+  extraBookingServices: [],
+  addSvcCat: 'Massage Menu',
   selectedTherapistIds: [],
   bookGuestNames: [''],
   isProfileAutoPrompt: false,
@@ -1997,11 +1999,37 @@ function evaluateTherapistStatus(therapist, dateStr, startTime, bookedList) {
   return { available: true, reason: 'Available' };
 }
 
+function getTotalBookingGuests() {
+  const primary = Math.max(1, clientState.bookingQuantity || 1);
+  const extra = (clientState.extraBookingServices || []).reduce((sum, it) => sum + Math.max(1, it.quantity || 1), 0);
+  return primary + extra;
+}
+
+function getServiceOptionByMins(svc, startTime, durationMins) {
+  if (!svc) return { mins: 60, label: '1 hr', price: 0 };
+  const raw = String(svc.rate_text || '');
+  const re = /(\d+(?:\.\d+)?)\s*(?:hrs?|hr|h)\s*₱\s*([\d,]+(?:\.\d+)?)/gi;
+  let match;
+  let firstOpt = null;
+  while ((match = re.exec(raw)) !== null) {
+    const mins = Math.round(Number(match[1]) * 60);
+    if (!mins) continue;
+    let price = Number(String(match[2]).replace(/,/g, ''));
+    if (svc.code === 'MSG-1' && mins === 60 && startTime && startTime >= '17:00:00') {
+      price = 448;
+    }
+    const opt = { mins, label: formatDurationLabel(mins), price };
+    if (!firstOpt) firstOpt = opt;
+    if (durationMins && mins === Number(durationMins)) return opt;
+  }
+  return firstOpt || { mins: Number(svc.duration_mins || 60), label: formatDurationLabel(svc.duration_mins || 60), price: Number(svc.price_php || 0) };
+}
+
 function ensureValidSelectedTime() {
   const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
   const sigTier = getSignatureTimeRestriction(svc, activeDur.mins);
-  const reqQty = Math.max(1, clientState.bookingQuantity || 1);
+  const reqQty = getTotalBookingGuests();
 
   if (!clientState.selectedTimeStart ||
       !evaluateSlotStatus(clientState.selectedTimeStart, clientState.selectedDate, null, clientState.bookedSlots, sigTier, reqQty).available) {
@@ -2445,13 +2473,16 @@ function getMaxBookingQuantity() {
 
 function changeBookingQuantity(delta) {
   const maxQty = getMaxBookingQuantity();
-  const nextQty = Math.max(1, Math.min(maxQty, (clientState.bookingQuantity || 1) + delta));
+  const extraQty = (clientState.extraBookingServices || []).reduce((sum, it) => sum + Math.max(1, it.quantity || 1), 0);
+  const maxPrimary = Math.max(1, maxQty - extraQty);
+  const nextQty = Math.max(1, Math.min(maxPrimary, (clientState.bookingQuantity || 1) + delta));
   if (nextQty === clientState.bookingQuantity) return;
 
   clientState.bookingQuantity = nextQty;
   const bookerName = clientState.bookGuestNames?.[0] ?? (clientState.profile?.full_name || '');
   clientState.bookGuestNames = [bookerName];
-  clientState.selectedTherapistIds = (clientState.selectedTherapistIds || []).slice(0, nextQty);
+  const totalQty = getTotalBookingGuests();
+  clientState.selectedTherapistIds = (clientState.selectedTherapistIds || []).slice(0, totalQty);
   clientState.selectedTherapistId = clientState.selectedTherapistIds[0] || null;
 
   ensureValidSelectedTime();
@@ -2459,19 +2490,171 @@ function changeBookingQuantity(delta) {
   renderTimeSlotsAndSummary();
 }
 
+function openAddServiceModal() {
+  if (getTotalBookingGuests() >= getMaxBookingQuantity()) {
+    return showClientToast(`Maximum of ${getMaxBookingQuantity()} guests per group booking.`);
+  }
+  clientState.addSvcCat = clientState.bookCat || 'Massage Menu';
+  renderAddServiceModal();
+  document.getElementById('addServiceSheet')?.classList.add('open');
+}
+
+function closeAddServiceModal() {
+  document.getElementById('addServiceSheet')?.classList.remove('open');
+}
+
+function renderAddServiceModal() {
+  const pillsEl = document.getElementById('addSvcCatPills');
+  const listEl = document.getElementById('addSvcList');
+  if (pillsEl) {
+    pillsEl.innerHTML = getCategoryStats().map(c => `
+      <button type="button" class="cat-pill ${clientState.addSvcCat === c.id ? 'active' : ''}" data-add-cat="${escapeHtml(c.id)}">
+        ${escapeHtml(c.label)} (${c.count})
+      </button>
+    `).join('');
+    pillsEl.querySelectorAll('[data-add-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clientState.addSvcCat = btn.dataset.addCat;
+        renderAddServiceModal();
+      });
+    });
+  }
+  if (!listEl) return;
+  const items = sortCategoryServices(
+    clientState.addSvcCat,
+    clientState.services.filter(s => s.category === clientState.addSvcCat)
+  );
+  if (!items.length) {
+    listEl.innerHTML = '<div class="m-empty-box">No services available in this category.</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(s => {
+    const opts = getServiceDurationOptions(s, clientState.selectedTimeStart);
+    const optButtons = (opts.length ? opts : [{ mins: s.duration_mins || 60, label: formatDurationLabel(s.duration_mins || 60), price: Number(s.price_php || 0) }]).map(o => `
+      <button type="button" class="add-svc-opt-btn" data-add-svc="${escapeHtml(s.id)}" data-add-mins="${o.mins}">+ ${escapeHtml(o.label)} · ${escapeHtml(formatPhpShort(o.price))}</button>
+    `).join('');
+    return `
+      <div class="add-svc-item">
+        <div class="add-svc-item-info">
+          <div class="add-svc-item-title">${escapeHtml(s.name)}</div>
+          <div class="add-svc-opts">${optButtons}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('[data-add-svc]').forEach(btn => {
+    btn.addEventListener('click', () => addExtraBookingService(btn.dataset.addSvc, Number(btn.dataset.addMins)));
+  });
+}
+
+function addExtraBookingService(serviceId, durationMins) {
+  const maxQty = getMaxBookingQuantity();
+  if (getTotalBookingGuests() >= maxQty) {
+    closeAddServiceModal();
+    return showClientToast(`Maximum of ${maxQty} guests per group booking.`);
+  }
+  if (!Array.isArray(clientState.extraBookingServices)) clientState.extraBookingServices = [];
+  const primarySvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  const primaryDur = getActiveDurationOption(primarySvc, clientState.selectedTimeStart);
+
+  if (serviceId === clientState.selectedServiceId && durationMins === primaryDur.mins) {
+    changeBookingQuantity(1);
+    closeAddServiceModal();
+    return;
+  }
+
+  const existing = clientState.extraBookingServices.find(it => it.serviceId === serviceId && it.durationMins === durationMins);
+  if (existing) {
+    existing.quantity = (existing.quantity || 1) + 1;
+  } else {
+    clientState.extraBookingServices.push({ serviceId, durationMins, quantity: 1 });
+  }
+  closeAddServiceModal();
+  ensureValidSelectedTime();
+  renderGuestDetailsBox();
+  renderTimeSlotsAndSummary();
+}
+
+function changeExtraServiceQty(idx, delta) {
+  const list = clientState.extraBookingServices || [];
+  const item = list[idx];
+  if (!item) return;
+  if (delta > 0 && getTotalBookingGuests() >= getMaxBookingQuantity()) {
+    return showClientToast(`Maximum of ${getMaxBookingQuantity()} guests per group booking.`);
+  }
+  const next = (item.quantity || 1) + delta;
+  if (next <= 0) {
+    list.splice(idx, 1);
+  } else {
+    item.quantity = next;
+  }
+  const totalQty = getTotalBookingGuests();
+  clientState.selectedTherapistIds = (clientState.selectedTherapistIds || []).slice(0, totalQty);
+  clientState.selectedTherapistId = clientState.selectedTherapistIds[0] || null;
+  ensureValidSelectedTime();
+  renderGuestDetailsBox();
+  renderTimeSlotsAndSummary();
+}
+
+function removeExtraService(idx) {
+  if (!Array.isArray(clientState.extraBookingServices)) return;
+  clientState.extraBookingServices.splice(idx, 1);
+  const totalQty = getTotalBookingGuests();
+  clientState.selectedTherapistIds = (clientState.selectedTherapistIds || []).slice(0, totalQty);
+  clientState.selectedTherapistId = clientState.selectedTherapistIds[0] || null;
+  ensureValidSelectedTime();
+  renderGuestDetailsBox();
+  renderTimeSlotsAndSummary();
+}
+
 function renderGuestDetailsBox() {
   const qty = Math.max(1, clientState.bookingQuantity || 1);
+  const extraItems = clientState.extraBookingServices || [];
+  const totalQty = getTotalBookingGuests();
   const maxQty = getMaxBookingQuantity();
+  const primarySvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
+  const primarySubEl = document.getElementById('bookPrimarySvcSub');
   const valEl = document.getElementById('bookQtyVal');
   const hintEl = document.getElementById('bookQtyHint');
   const minusBtn = document.getElementById('bookQtyMinusBtn');
   const plusBtn = document.getElementById('bookQtyPlusBtn');
+  const addBtn = document.getElementById('addAnotherSvcBtn');
+  const extraListEl = document.getElementById('bookExtraServicesList');
   const container = document.getElementById('bookGuestNamesContainer');
 
+  if (primarySubEl) {
+    primarySubEl.textContent = extraItems.length && primarySvc ? primarySvc.name : 'Same date & time slot';
+  }
   if (valEl) valEl.textContent = String(qty);
-  if (hintEl) hintEl.textContent = qty === 1 ? '1 guest' : `${qty} guests`;
+  if (hintEl) hintEl.textContent = totalQty === 1 ? '1 guest' : `${totalQty} guests`;
   if (minusBtn) minusBtn.disabled = qty <= 1;
-  if (plusBtn) plusBtn.disabled = qty >= maxQty;
+  if (plusBtn) plusBtn.disabled = totalQty >= maxQty;
+  if (addBtn) addBtn.disabled = totalQty >= maxQty;
+
+  if (extraListEl) {
+    extraListEl.innerHTML = extraItems.map((it, idx) => {
+      const s = clientState.services.find(x => x.id === it.serviceId);
+      const opt = getServiceOptionByMins(s, clientState.selectedTimeStart, it.durationMins);
+      return `
+        <div class="extra-svc-row">
+          <div class="extra-svc-info">
+            <div class="extra-svc-name">${escapeHtml(s ? s.name : 'Service')}</div>
+            <div class="extra-svc-meta">${escapeHtml(opt.label)} · ${escapeHtml(formatPhpShort(opt.price))}</div>
+          </div>
+          <div class="extra-svc-actions">
+            <div class="qty-stepper compact">
+              <button type="button" class="qty-btn" onclick="changeExtraServiceQty(${idx}, -1)" aria-label="Decrease">−</button>
+              <span class="qty-val">${it.quantity}</span>
+              <button type="button" class="qty-btn" onclick="changeExtraServiceQty(${idx}, 1)" ${totalQty >= maxQty ? 'disabled' : ''} aria-label="Increase">+</button>
+            </div>
+            <button type="button" class="extra-svc-rm" onclick="removeExtraService(${idx})" aria-label="Remove service">×</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   if (!container) return;
 
   if (!Array.isArray(clientState.bookGuestNames) || !clientState.bookGuestNames.length) {
@@ -2504,7 +2687,7 @@ function renderTherapistChoices() {
   const hintEl = document.getElementById('bookTherAvailHint');
   if (!therBox) return;
 
-  const qty = Math.max(1, clientState.bookingQuantity || 1);
+  const qty = getTotalBookingGuests();
 
   if (!clientState.therapists.length) {
     clientState.selectedTherapistId = null;
@@ -2595,7 +2778,9 @@ function renderTimeSlotsAndSummary() {
   const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   const activeDur = getActiveDurationOption(svc, clientState.selectedTimeStart);
   const sigTier = getSignatureTimeRestriction(svc, activeDur.mins);
-  const qty = Math.max(1, clientState.bookingQuantity || 1);
+  const primaryQty = Math.max(1, clientState.bookingQuantity || 1);
+  const extraItems = clientState.extraBookingServices || [];
+  const qty = getTotalBookingGuests();
 
   const timeEl = document.getElementById('clientTimeGrid');
   if (timeEl) {
@@ -2643,6 +2828,7 @@ function renderTimeSlotsAndSummary() {
 
   const svcEl = document.getElementById('bookSummarySvc');
   const durBadge = document.getElementById('bookSummaryDurBadge');
+  const itemsListEl = document.getElementById('bookSummaryItemsList');
   const bookerEl = document.getElementById('bookSummaryBooker');
   const qtyEl = document.getElementById('bookSummaryQty');
   const dateEl = document.getElementById('bookSummaryDate');
@@ -2650,17 +2836,46 @@ function renderTimeSlotsAndSummary() {
   const staffEl = document.getElementById('bookSummaryStaff');
   const priceEl = document.getElementById('bookSummaryPrice');
 
-  if (svcEl) svcEl.textContent = svc ? svc.name : 'Select a service';
-  if (durBadge) {
-    durBadge.style.display = svc ? 'inline-flex' : 'none';
-    durBadge.textContent = activeDur.label;
+  let combinedTotal = svc ? activeDur.price * primaryQty : 0;
+  if (extraItems.length) {
+    const lines = [];
+    if (svc) {
+      const lineTotal = activeDur.price * primaryQty;
+      lines.push(`<div class="receipt-item-line"><span>${escapeHtml(svc.name)} (${escapeHtml(activeDur.label)})${primaryQty > 1 ? ` × ${primaryQty}` : ''}</span><strong>${escapeHtml(formatPhp(lineTotal))}</strong></div>`);
+    }
+    extraItems.forEach(it => {
+      const s = clientState.services.find(x => x.id === it.serviceId);
+      const opt = getServiceOptionByMins(s, clientState.selectedTimeStart, it.durationMins);
+      const lineTotal = opt.price * (it.quantity || 1);
+      combinedTotal += lineTotal;
+      lines.push(`<div class="receipt-item-line"><span>${escapeHtml(s ? s.name : 'Service')} (${escapeHtml(opt.label)})${it.quantity > 1 ? ` × ${it.quantity}` : ''}</span><strong>${escapeHtml(formatPhp(lineTotal))}</strong></div>`);
+    });
+    if (svcEl) svcEl.textContent = 'Multiple Services';
+    if (durBadge) {
+      durBadge.style.display = 'inline-flex';
+      durBadge.textContent = `${qty} guests`;
+    }
+    if (itemsListEl) {
+      itemsListEl.style.display = 'flex';
+      itemsListEl.innerHTML = lines.join('');
+    }
+  } else {
+    if (svcEl) svcEl.textContent = svc ? svc.name : 'Select a service';
+    if (durBadge) {
+      durBadge.style.display = svc ? 'inline-flex' : 'none';
+      durBadge.textContent = activeDur.label;
+    }
+    if (itemsListEl) {
+      itemsListEl.style.display = 'none';
+      itemsListEl.innerHTML = '';
+    }
   }
   if (bookerEl) bookerEl.textContent = bookerText;
   if (qtyEl) qtyEl.textContent = qty === 1 ? '1 guest' : `${qty} guests`;
   if (dateEl) dateEl.textContent = datePretty;
   if (timeSumEl) timeSumEl.textContent = slot ? rangeLabel : 'No available slot';
   if (staffEl) staffEl.textContent = therLabel;
-  if (priceEl) priceEl.textContent = svc ? formatPhp(activeDur.price * qty) : '₱0.00';
+  if (priceEl) priceEl.textContent = svc ? formatPhp(combinedTotal) : '₱0.00';
 
   const confirmBtn = document.getElementById('bookConfirmBtn');
   if (confirmBtn) {
@@ -2681,7 +2896,9 @@ async function confirmClientBooking() {
   }
   const svc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   if (!svc || !clientState.selectedTimeStart) return showClientToast('Choose a service and available time slot.');
-  const qty = Math.max(1, clientState.bookingQuantity || 1);
+  const primaryQty = Math.max(1, clientState.bookingQuantity || 1);
+  const extraItems = clientState.extraBookingServices || [];
+  const qty = getTotalBookingGuests();
   const firstGuest = (clientState.bookGuestNames?.[0] || '').trim();
   if (!firstGuest) {
     document.getElementById('bookGuestNameInp_0')?.focus();
@@ -2691,19 +2908,36 @@ async function confirmClientBooking() {
 
   setBtnBusy('bookConfirmBtn', true, 'Booking...', qty > 1 ? `Book ${qty} guests` : 'Book now');
   try {
-    const { data, error } = await sb.rpc('client_create_booking', {
-      p_service_id: svc.id,
-      p_therapist_id: clientState.selectedTherapistIds?.[0] || null,
-      p_appointment_date: clientState.selectedDate,
-      p_start_time: clientState.selectedTimeStart,
-      p_duration_mins: activeDur.mins,
-      p_quantity: qty,
-      p_guest_names: [firstGuest],
-      p_therapist_ids: clientState.selectedTherapistIds?.length ? clientState.selectedTherapistIds : null
-    });
+    let data;
+    let error;
+    if (extraItems.length > 0) {
+      const pItems = [
+        { service_id: svc.id, duration_mins: activeDur.mins, quantity: primaryQty },
+        ...extraItems.map(it => ({ service_id: it.serviceId, duration_mins: it.durationMins, quantity: it.quantity || 1 }))
+      ];
+      ({ data, error } = await sb.rpc('client_create_group_booking', {
+        p_items: pItems,
+        p_appointment_date: clientState.selectedDate,
+        p_start_time: clientState.selectedTimeStart,
+        p_booker_name: firstGuest,
+        p_therapist_ids: clientState.selectedTherapistIds?.length ? clientState.selectedTherapistIds : null
+      }));
+    } else {
+      ({ data, error } = await sb.rpc('client_create_booking', {
+        p_service_id: svc.id,
+        p_therapist_id: clientState.selectedTherapistIds?.[0] || null,
+        p_appointment_date: clientState.selectedDate,
+        p_start_time: clientState.selectedTimeStart,
+        p_duration_mins: activeDur.mins,
+        p_quantity: primaryQty,
+        p_guest_names: [firstGuest],
+        p_therapist_ids: clientState.selectedTherapistIds?.length ? clientState.selectedTherapistIds : null
+      }));
+    }
     if (error) throw error;
 
     clientState.bookingQuantity = 1;
+    clientState.extraBookingServices = [];
     clientState.selectedTherapistIds = [];
     clientState.selectedTherapistId = null;
     clientState.bookGuestNames = [clientState.profile?.full_name || ''];

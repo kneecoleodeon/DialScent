@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=4" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -587,7 +587,7 @@
                 <div class="qty-stepper-row">
                   <div>
                     <div class="qty-stepper-label">Number of guests</div>
-                    <div class="qty-stepper-sub">Same date &amp; time slot</div>
+                    <div class="qty-stepper-sub" id="bookPrimarySvcSub">Same date &amp; time slot</div>
                   </div>
                   <div class="qty-stepper" role="group" aria-label="Number of guests">
                     <button type="button" class="qty-btn" id="bookQtyMinusBtn" onclick="changeBookingQuantity(-1)" aria-label="Decrease guests">−</button>
@@ -595,6 +595,8 @@
                     <button type="button" class="qty-btn" id="bookQtyPlusBtn" onclick="changeBookingQuantity(1)" aria-label="Increase guests">+</button>
                   </div>
                 </div>
+                <div class="extra-svc-list" id="bookExtraServicesList"></div>
+                <button type="button" class="add-extra-svc-btn" id="addAnotherSvcBtn" onclick="openAddServiceModal()">+ Add another service</button>
                 <div class="guest-name-list" id="bookGuestNamesContainer"></div>
               </div>
 
@@ -609,6 +611,7 @@
                   </div>
                   <span class="receipt-dur-badge" id="bookSummaryDurBadge">1 hr</span>
                 </div>
+                <div class="receipt-items-list" id="bookSummaryItemsList" style="display:none;"></div>
 
                 <div class="receipt-divider"></div>
 
@@ -772,6 +775,19 @@
             </div>
           </div>
           <div id="notifSheetList" style="font-size:12px; display:flex; flex-direction:column; gap:8px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Add Another Service Sheet -->
+      <div class="m-sheet-backdrop" id="addServiceSheet" onclick="if(event.target===this) closeAddServiceModal()">
+        <div class="m-sheet-card add-svc-sheet-card" role="dialog" aria-modal="true" aria-labelledby="addServiceTitle">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong id="addServiceTitle" style="font-size:15px; color:var(--green-deep);">Add another service</strong>
+            <button type="button" class="m-link" onclick="closeAddServiceModal()">Close</button>
+          </div>
+          <p class="m-sub" style="margin:0 0 10px;">Booked for the same date and time slot with another therapist.</p>
+          <div class="cat-pill-row add-svc-cat-row" id="addSvcCatPills"></div>
+          <div class="add-svc-list" id="addSvcList"></div>
         </div>
       </div>
 
@@ -947,6 +963,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=34"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>
