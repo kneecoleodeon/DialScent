@@ -2491,7 +2491,7 @@ function changeBookingQuantity(delta) {
 }
 
 function openAddServiceModal() {
-  if (getTotalBookingGuests() >= getMaxBookingQuantity()) {
+  if (getTotalBookingGuests() >= getMaxBookingQuantity() && (clientState.bookingQuantity || 1) <= 1) {
     return showClientToast(`Maximum of ${getMaxBookingQuantity()} guests per group booking.`);
   }
   clientState.addSvcCat = clientState.bookCat || 'Massage Menu';
@@ -2550,18 +2550,28 @@ function renderAddServiceModal() {
 
 function addExtraBookingService(serviceId, durationMins) {
   const maxQty = getMaxBookingQuantity();
-  if (getTotalBookingGuests() >= maxQty) {
-    closeAddServiceModal();
-    return showClientToast(`Maximum of ${maxQty} guests per group booking.`);
-  }
   if (!Array.isArray(clientState.extraBookingServices)) clientState.extraBookingServices = [];
   const primarySvc = clientState.services.find(s => s.id === clientState.selectedServiceId);
   const primaryDur = getActiveDurationOption(primarySvc, clientState.selectedTimeStart);
 
   if (serviceId === clientState.selectedServiceId && durationMins === primaryDur.mins) {
+    if (getTotalBookingGuests() >= maxQty) {
+      closeAddServiceModal();
+      return showClientToast(`Maximum of ${maxQty} guests per group booking.`);
+    }
     changeBookingQuantity(1);
     closeAddServiceModal();
     return;
+  }
+
+  const willSplitPrimary = (clientState.bookingQuantity || 1) > 1 &&
+    (clientState.extraBookingServices.length === 0 || getTotalBookingGuests() >= maxQty);
+  if (!willSplitPrimary && getTotalBookingGuests() >= maxQty) {
+    closeAddServiceModal();
+    return showClientToast(`Maximum of ${maxQty} guests per group booking.`);
+  }
+  if (willSplitPrimary) {
+    clientState.bookingQuantity = Math.max(1, (clientState.bookingQuantity || 1) - 1);
   }
 
   const existing = clientState.extraBookingServices.find(it => it.serviceId === serviceId && it.durationMins === durationMins);
@@ -2630,7 +2640,10 @@ function renderGuestDetailsBox() {
   if (hintEl) hintEl.textContent = totalQty === 1 ? '1 guest' : `${totalQty} guests`;
   if (minusBtn) minusBtn.disabled = qty <= 1;
   if (plusBtn) plusBtn.disabled = totalQty >= maxQty;
-  if (addBtn) addBtn.disabled = totalQty >= maxQty;
+  if (addBtn) {
+    addBtn.style.display = totalQty > 1 ? 'block' : 'none';
+    addBtn.disabled = totalQty >= maxQty && qty <= 1;
+  }
 
   if (extraListEl) {
     extraListEl.innerHTML = extraItems.map((it, idx) => {
