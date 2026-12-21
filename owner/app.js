@@ -604,7 +604,9 @@ function renderDashboard() {
   const rewardReady = state.loyaltyCards.filter(c => c.card_status === 'active' && c.stamp_count >= 10).length;
   const unusedCodes = state.cardCodes.filter(c => c.state === 'unused').length;
   const activeServices = state.services.filter(s => s.active).length;
-  const availTherapists = state.therapists.filter(t => t.available).length;
+  const availTherapists = state.therapists.filter(t =>
+    t.available && !state.therapistAbsences.some(ab => ab.therapist_id === t.id && ab.absent_date === state.selectedDate)
+  ).length;
 
   const apptsParts = [];
   if (pendingDay > 0) apptsParts.push(`${pendingDay} pending`);
@@ -1144,6 +1146,7 @@ function renderServices() {
       const bookedCnt = state.appointments.filter(a => a.date === state.selectedDate && a.therapistId === t.id && a.status !== 'canceled').length;
       const tAbsences = state.therapistAbsences.filter(ab => ab.therapist_id === t.id);
       const absentSelectedDay = tAbsences.some(ab => ab.absent_date === state.selectedDate);
+      const isOnDutySelectedDay = t.available && !absentSelectedDay;
       const statusPillClass = !t.available ? 'pill-locked' : absentSelectedDay ? 'pill-absent' : 'pill-confirmed';
       const statusPillLabel = !t.available ? 'Off' : absentSelectedDay ? 'Absent' : 'Available';
       const initial = (t.name || 'T').trim().charAt(0).toUpperCase();
@@ -1174,10 +1177,10 @@ function renderServices() {
           <div class="therapist-row-actions">
             <label style="display:inline-flex; align-items:center; gap:7px; font-size:11.5px; font-weight:500; color:var(--ink-secondary); cursor:pointer;">
               <span class="switch" title="Toggle availability">
-                <input type="checkbox" ${t.available ? 'checked' : ''} onchange="toggleTherapistAvailable('${t.id}')" />
+                <input type="checkbox" ${isOnDutySelectedDay ? 'checked' : ''} onchange="toggleTherapistAvailable('${t.id}')" />
                 <span class="slider"></span>
               </span>
-              <span>${t.available ? 'On duty' : 'Unavailable'}</span>
+              <span>${isOnDutySelectedDay ? 'On duty' : (absentSelectedDay ? 'Absent (off duty)' : 'Unavailable')}</span>
             </label>
             <div class="svc-card-actions">
               <button class="svc-btn-absent" onclick="openTherapistAbsenceModal('${t.id}')">Mark Absent</button>
@@ -1358,6 +1361,18 @@ async function saveTherapistModal() {
 async function toggleTherapistAvailable(id) {
   const t = state.therapists.find(item => item.id === id);
   if (!t) return;
+  const dayAbs = state.therapistAbsences.find(ab => ab.therapist_id === id && ab.absent_date === state.selectedDate);
+  if (dayAbs) {
+    const { error: delErr } = await sb.from('therapist_absences').delete().eq('id', dayAbs.id);
+    if (delErr) return showToast(delErr.message);
+    if (!t.available) {
+      const { error: updErr } = await sb.from('therapist_schedules').update({ is_available: true }).eq('id', id);
+      if (updErr) return showToast(updErr.message);
+    }
+    await loadAllFromSupabase();
+    showToast(`Marked ${t.name} back on duty for ${formatShortDate(state.selectedDate)}.`);
+    return;
+  }
   const { error } = await sb.from('therapist_schedules').update({ is_available: !t.available }).eq('id', id);
   if (error) return showToast(error.message);
   await loadAllFromSupabase();
