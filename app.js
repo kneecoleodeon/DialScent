@@ -575,7 +575,7 @@ function goToLoginWithEmail() {
 
 function showSignupCompleteModal(email) {
   clientState.pendingLoginEmail = email || '';
-  ['regName', 'regEmail', 'regPhone', 'regPwd'].forEach(id => {
+  ['regFirstName', 'regLastName', 'regSuffix', 'regEmail', 'regPhone', 'regPwd'].forEach(id => {
     const inp = document.getElementById(id);
     if (inp) inp.value = '';
   });
@@ -600,13 +600,16 @@ async function handleClientRegister(e) {
   e.preventDefault();
   if (!sb) return;
   clearRegEmailWarning();
-  const fullName = document.getElementById('regName').value.trim();
+  const firstName = document.getElementById('regFirstName').value.trim();
+  const lastName = document.getElementById('regLastName').value.trim();
+  const suffix = document.getElementById('regSuffix').value.trim();
+  const fullName = [firstName, lastName, suffix].filter(Boolean).join(' ');
   const email = document.getElementById('regEmail').value.trim();
   const phone = document.getElementById('regPhone').value.trim();
   const password = document.getElementById('regPwd').value;
   const termsOk = document.getElementById('regTerms').checked;
 
-  if (!fullName || !email || !phone) return showClientToast('Please complete all fields.');
+  if (!firstName || !lastName || !email || !phone) return showClientToast('Please complete all required fields.');
   if (password.length < 8) return showClientToast('Password must be at least 8 characters.');
   if (!termsOk) return showClientToast('Please agree to the Terms of Service and Privacy Policy.');
 
@@ -615,7 +618,7 @@ async function handleClientRegister(e) {
     const { data, error } = await sb.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, phone } }
+      options: { data: { full_name: fullName, first_name: firstName, last_name: lastName, suffix: suffix || null, phone } }
     });
     if (error) throw error;
 

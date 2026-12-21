@@ -6,7 +6,7 @@
   <title>DialScent by Auly — Book &amp; Rewards</title>
   <meta name="description" content="Book massage, spa combos, and hotel &amp; home services at DialScent by Auly (Damilag, Manolo Fortich, Bukidnon) and track your 10-stamp sauna loyalty card." />
   <link rel="icon" href="assets/dialscent-logo.png?v=3" type="image/png" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body class="auth-mode app-booting">
   <div class="app-backdrop">
@@ -273,12 +273,50 @@
               <p class="m-sub auth-sub">Book faster and unlock exclusive 10-stamp loyalty rewards</p>
 
               <form onsubmit="handleClientRegister(event)" novalidate>
-                <div class="auth-grid-2">
+                <div class="auth-name-grid">
                   <div class="m-field">
-                    <label class="m-label" for="regName">Full name</label>
+                    <label class="m-label" for="regFirstName">First name</label>
                     <div class="m-input-box">
                       <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-                      <input class="m-input" id="regName" type="text" autocomplete="name" placeholder="Your full name" required />
+                      <input class="m-input" id="regFirstName" type="text" autocomplete="given-name" placeholder="First name" required />
+                    </div>
+                  </div>
+
+                  <div class="m-field">
+                    <label class="m-label" for="regLastName">Last name</label>
+                    <div class="m-input-box">
+                      <input class="m-input no-icon" id="regLastName" type="text" autocomplete="family-name" placeholder="Last name" required />
+                    </div>
+                  </div>
+
+                  <div class="m-field auth-suffix-field">
+                    <label class="m-label" for="regSuffix">Suffix <span class="m-label-opt">(opt.)</span></label>
+                    <select class="resched-select auth-suffix-select" id="regSuffix" aria-label="Suffix (optional)">
+                      <option value="">None</option>
+                      <option value="Jr.">Jr.</option>
+                      <option value="Sr.">Sr.</option>
+                      <option value="II">II</option>
+                      <option value="III">III</option>
+                      <option value="IV">IV</option>
+                      <option value="V">V</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="auth-grid-2">
+                  <div class="m-field">
+                    <label class="m-label" for="regEmail">Email</label>
+                    <div class="m-input-box">
+                      <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                      <input class="m-input" id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" oninput="clearRegEmailWarning()" required />
+                    </div>
+                    <div id="regEmailWarning" class="m-inline-warning" role="alert" style="display:none;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                      <div>
+                        <strong>Email already in use</strong>
+                        <span id="regEmailWarningText">This email is already used. Please log in instead (or sign in with Google).</span><br/>
+                        <button type="button" class="m-inline-warn-btn" onclick="goToLoginWithEmail()">Go to Log in →</button>
+                      </div>
                     </div>
                   </div>
 
@@ -287,22 +325,6 @@
                     <div class="m-input-box">
                       <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
                       <input class="m-input" id="regPhone" type="tel" autocomplete="tel" placeholder="09XX-XXX-XXXX" required />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="m-field">
-                  <label class="m-label" for="regEmail">Email</label>
-                  <div class="m-input-box">
-                    <span class="m-input-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-                    <input class="m-input" id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" oninput="clearRegEmailWarning()" required />
-                  </div>
-                  <div id="regEmailWarning" class="m-inline-warning" role="alert" style="display:none;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    <div>
-                      <strong>Email already in use</strong>
-                      <span id="regEmailWarningText">This email is already used. Please log in instead (or sign in with Google).</span><br/>
-                      <button type="button" class="m-inline-warn-btn" onclick="goToLoginWithEmail()">Go to Log in →</button>
                     </div>
                   </div>
                 </div>
@@ -868,6 +890,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
