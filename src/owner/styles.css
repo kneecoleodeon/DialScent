@@ -2871,7 +2871,7 @@ body.owner-booting .app-shell {
   background: var(--bg-canvas);
   display: flex;
   overflow: hidden;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.08s ease;
 }
 
 .owner-boot-skeleton.hidden {
@@ -2882,7 +2882,7 @@ body.owner-booting .app-shell {
 .owner-sk-block {
   background: linear-gradient(90deg, #edf1e9 25%, #e2e8dc 50%, #edf1e9 75%);
   background-size: 200% 100%;
-  animation: ownerSkShimmer 1.35s ease-in-out infinite;
+  animation: ownerSkShimmer 0.9s ease-in-out infinite;
 }
 
 .owner-sk-sidebar {

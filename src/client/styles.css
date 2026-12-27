@@ -2382,7 +2382,7 @@ select.auth-suffix-select {
 .sk-inline {
   background: linear-gradient(90deg, #edf1e9 25%, #e2e8dc 50%, #edf1e9 75%);
   background-size: 200% 100%;
-  animation: skShimmer 1.35s ease-in-out infinite;
+  animation: skShimmer 0.9s ease-in-out infinite;
 }
 
 .sk-inline {
@@ -2408,7 +2408,7 @@ body.app-booting .m-bottom-nav {
   justify-content: flex-start;
   padding: 0;
   overflow: hidden;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.08s ease;
 }
 
 .app-boot-skeleton.hidden {
@@ -2458,7 +2458,7 @@ body.app-booting .m-bottom-nav {
   background: var(--bg-canvas);
   display: none;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.08s ease;
 }
 
 .dash-skeleton.open {

@@ -2343,11 +2343,10 @@ function hideOwnerBootSkeleton() {
   if (!el) return;
   el.classList.add('hidden');
   el.setAttribute('aria-busy', 'false');
-  setTimeout(() => { el.style.display = 'none'; }, 220);
+  setTimeout(() => { el.style.display = 'none'; }, 90);
 }
 
 (async function boot() {
-  const bootStartedAt = Date.now();
   try {
     document.getElementById('topbarDateText').textContent = formatPrettyDate(getManilaNow().isoDate);
     if (!sb) {
@@ -2361,8 +2360,6 @@ function hideOwnerBootSkeleton() {
     }
     switchScreen('login');
   } finally {
-    const remaining = Math.max(0, 350 - (Date.now() - bootStartedAt));
-    if (remaining > 0) await new Promise(r => setTimeout(r, remaining));
     hideOwnerBootSkeleton();
   }
 })();

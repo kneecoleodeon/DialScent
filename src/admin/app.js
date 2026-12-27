@@ -729,11 +729,10 @@ function hideAdminBootSkeleton() {
   if (!el) return;
   el.classList.add('hidden');
   el.setAttribute('aria-busy', 'false');
-  setTimeout(() => { el.style.display = 'none'; }, 220);
+  setTimeout(() => { el.style.display = 'none'; }, 90);
 }
 
 (async function boot() {
-  const started = Date.now();
   try {
     const nowLabel = new Date().toLocaleDateString('en-US', {
       weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila'
@@ -751,8 +750,6 @@ function hideAdminBootSkeleton() {
     }
     switchScreen('login');
   } finally {
-    const wait = Math.max(0, 350 - (Date.now() - started));
-    if (wait > 0) await new Promise(r => setTimeout(r, wait));
     hideAdminBootSkeleton();
   }
 })();

@@ -397,11 +397,12 @@ async function loadPublicCatalog() {
   }
 
   try {
-    const [svcRes, therRes, absRes, setRes] = await Promise.all([
+    const [svcRes, therRes, absRes, setRes, slotsRes] = await Promise.all([
       sb.from('services').select('*').eq('is_active', true).order('category').order('name'),
       sb.from('therapist_schedules').select('id, therapist_name, shift_label, work_start, work_end, is_available').eq('is_available', true).order('therapist_name'),
       sb.from('therapist_absences').select('therapist_id, absent_date').gte('absent_date', getManilaNow().isoDate),
-      sb.from('spa_settings').select('*').eq('id', 1).maybeSingle()
+      sb.from('spa_settings').select('*').eq('id', 1).maybeSingle(),
+      sb.rpc('get_booked_slots', { p_date: clientState.selectedDate, p_therapist_id: null })
     ]);
 
     if (svcRes.error) throw svcRes.error;
@@ -413,6 +414,7 @@ async function loadPublicCatalog() {
     clientState.therapists = therRes.data || [];
     clientState.therapistAbsences = absRes.data || [];
     clientState.spaSettings = setRes.data || null;
+    if (!slotsRes.error) clientState.bookedSlots = slotsRes.data || [];
 
     if (clientState.selectedTherapistId && !clientState.therapists.some(t => t.id === clientState.selectedTherapistId)) {
       clientState.selectedTherapistId = null;
@@ -428,7 +430,8 @@ async function loadPublicCatalog() {
     renderAboutScreen();
     renderBookingSteps();
     renderLoyaltyGuide();
-    await fetchBookedSlots();
+    ensureValidSelectedTime();
+    renderTimeSlotsAndSummary();
   } catch (err) {
     console.error('Catalog load error:', err);
     showClientToast('Could not load live spa menu. Please refresh.');
@@ -596,7 +599,7 @@ function hideDashboardSkeleton() {
   el.setAttribute('aria-busy', 'false');
   setTimeout(() => {
     el.classList.remove('open', 'fading');
-  }, 210);
+  }, 90);
 }
 
 // =========================================================================
@@ -3366,11 +3369,10 @@ function hideBootSkeleton() {
   if (!el) return;
   el.classList.add('hidden');
   el.setAttribute('aria-busy', 'false');
-  setTimeout(() => { el.style.display = 'none'; }, 220);
+  setTimeout(() => { el.style.display = 'none'; }, 90);
 }
 
 async function initApp() {
-  const bootStartedAt = Date.now();
   try {
     renderTodayDate();
     wireOtpInputs();
@@ -3388,10 +3390,12 @@ async function initApp() {
       });
     }
 
-    await loadPublicCatalog();
+    // Run public catalog fetch and session check concurrently to cut refresh latency.
+    const catalogPromise = loadPublicCatalog();
     subscribeCatalogRealtime();
 
     if (hasRecoveryHash || clientState.isPasswordRecovery) {
+      await catalogPromise;
       renderAllClientViews();
       showScreen('login');
       document.getElementById('resetPwdSheet')?.classList.add('open');
@@ -3409,11 +3413,13 @@ async function initApp() {
           const oauthPending = sessionStorage.getItem('ds_oauth_pending') === '1';
           const alreadyVerified = sessionStorage.getItem('ds_oauth_verified_uid') === user?.id;
           if (oauthPending || (isGoogleUser && !alreadyVerified)) {
+            await catalogPromise;
             await startGoogleOtpChallenge(data.session);
             return;
           }
           clientState.session = data.session;
-          await loadClientData();
+          await Promise.all([catalogPromise, loadClientData()]);
+          renderAllClientViews();
           subscribeClientRealtime();
           const allowedScreens = ['home', 'about', 'book-step1', 'book-step2', 'profile', 'loyalty-unlock'];
           let savedScreen = null;
@@ -3446,11 +3452,10 @@ async function initApp() {
       }
     }
 
+    await catalogPromise;
     renderAllClientViews();
     showScreen('login');
   } finally {
-    const remaining = Math.max(0, 350 - (Date.now() - bootStartedAt));
-    if (remaining > 0) await new Promise(r => setTimeout(r, remaining));
     hideBootSkeleton();
   }
 }
